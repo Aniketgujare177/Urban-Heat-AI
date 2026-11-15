@@ -1,0 +1,172 @@
+# 🌍 Urban Heat AI
+### Turning Urban Heat Data into Intelligent Climate Action
+
+**Urban Heat AI** is an AI-powered urban climate intelligence platform designed to analyze, visualize and predict urban heat risks across city neighbourhoods. The project aims to support climate-aware urban planning by combining Machine Learning, satellite imagery, vegetation analysis and weather information.
+
+> 🚧 **Project Status: Work in Progress**
+>
+> Urban Heat AI is currently under development. The present version includes an interactive dashboard and several working analysis modules. Some features, data integrations and model improvements are still being developed and tested. This is not yet a completed or production-ready system.
+
+---
+
+## 🎯 Project Objective
+
+Urban areas are increasingly affected by rising temperatures due to rapid urbanization, dense infrastructure, reduced vegetation and changing climatic conditions.
+
+The objective of Urban Heat AI is to develop an intelligent platform that can:
+
+- Identify potential urban heat-risk areas.
+- Analyze neighbourhood-level environmental conditions.
+- Study vegetation patterns using satellite imagery.
+- Integrate weather information for environmental analysis.
+- Generate AI-based heat-risk predictions.
+- Provide recommendations to support urban cooling and climate resilience.
+
+## ✨ Key Features
+
+### 1. Interactive Dashboard
+- City-level climate information.
+- Overview of environmental indicators.
+- Visual representation of urban heat-related information.
+
+### 2. Interactive Heat Map
+- Geographical visualization of neighbourhoods.
+- Interactive map-based exploration.
+- Heat-risk visualization for supported locations.
+
+### 3. Neighbourhood Area Analysis
+- Neighbourhood-level environmental analysis.
+- Temperature and weather information.
+- Vegetation analysis using NDVI.
+- Satellite-based area insights.
+
+### 4. AI-Based Heat Predictions
+- Machine Learning-based heat-risk classification.
+- Random Forest model integration.
+- Prediction results with confidence information.
+
+### 5. Intelligent Recommendations
+- Suggestions for urban cooling.
+- Vegetation and green-space improvement ideas.
+- Climate-conscious mitigation strategies.
+
+### 6. Reports and Visualization
+- Environmental data summaries.
+- Visual insights for analysis.
+- Report-related functionality under development.
+
+---
+
+## 🛠️ Technology Stack
+
+| Category | Technologies |
+|---|---|
+| Programming Language | Python |
+| Backend | Flask |
+| Frontend | HTML, CSS, Bootstrap, JavaScript |
+| Machine Learning | Scikit-learn, Random Forest |
+| Data Processing | Pandas, NumPy |
+| Geospatial Visualization | Folium |
+| Weather Data | Open-Meteo |
+| Satellite Imagery | Sentinel-2 |
+| Development Environment | VS Code |
+
+---
+
+## 🧠 Machine Learning
+
+The current prototype integrates a Random Forest classification model for urban heat-risk analysis.
+
+**Initial model experiment:**
+- Training samples: 4,000
+- Testing samples: 1,000
+- Initial test accuracy: 95%
+
+**Important:** These results were obtained using synthetic data. They should not be interpreted as validated real-world prediction accuracy. Further training, real-world dataset integration and independent validation are required.
+
+---
+
+## 🛰️ Satellite and Vegetation Analysis
+
+Urban Heat AI incorporates Sentinel-2 satellite imagery to explore vegetation conditions through the Normalized Difference Vegetation Index (NDVI).
+
+NDVI helps estimate vegetation presence and distribution in a selected area.
+
+The platform aims to use vegetation insights alongside weather and other environmental indicators to support urban heat analysis.
+
+---
+
+## 🏙️ Supported Cities
+
+The current prototype includes sample city configurations for:
+
+- Nashik
+- Pune
+- Mumbai
+- Nagpur
+
+Additional cities and improved location-level data coverage are planned.
+
+---
+
+## 🚧 Current Development Status
+
+Urban Heat AI is an ongoing development project.
+
+**Currently implemented / available in the prototype:**
+- Flask-based web application.
+- Interactive dashboard.
+- Interactive heat map.
+- Neighbourhood analysis interface.
+- Weather data integration using Open-Meteo.
+- Sentinel-2 satellite analysis pipeline.
+- Initial Random Forest model.
+- Recommendation and report interfaces.
+
+**Still in progress:**
+- Expanding and validating real-world datasets.
+- Improving prediction reliability.
+- Enhancing satellite data coverage.
+- Optimizing application performance.
+- Completing multilingual support.
+- Improving report generation.
+- Testing and refining all application modules.
+
+Features may change as development continues.
+
+---
+
+## 🔮 Future Improvements
+
+- Integration of more reliable historical and real-time environmental datasets.
+- Improved AI/ML model training and validation.
+- Expanded satellite-based environmental analysis.
+- Support for additional cities and neighbourhoods.
+- Enhanced prediction and visualization capabilities.
+- Improved multilingual experience in English, Marathi and Hindi.
+- More advanced climate mitigation recommendations.
+- Further performance and usability improvements.
+
+---
+
+## 💡 Project Vision
+
+Urban Heat AI aims to transform environmental data into meaningful insights that can help people understand urban heat patterns and explore practical climate adaptation strategies.
+
+The long-term vision is to build a scalable climate intelligence platform that supports greener, cooler and more sustainable cities.
+
+---
+
+## 📌 Development Note
+
+This repository represents an actively evolving prototype. It is being developed for learning, experimentation and climate-focused innovation. The application is not yet a fully validated environmental monitoring or decision-making system.
+
+**Contributions, feedback and suggestions are welcome.**
+
+---
+
+**Developed by:** Aniket Gujare
+
+**Project:** Urban Heat AI
+
+**Tagline:** Turning Urban Heat Data into Intelligent Climate Action.
