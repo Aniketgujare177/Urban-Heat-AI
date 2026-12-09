@@ -458,6 +458,26 @@ def _read_landsat_lst_scene(item, bbox, area_name):
 
     qa_pixel, st_qa, qa_radsat = aligned_qa
 
+    # Diagnostic breakdown is logged when a scene has no usable pixels.
+    # This helps distinguish a genuinely cloudy scene from an overly strict
+    # ST uncertainty threshold or an alignment/QA issue.
+    st_present = st_dn > 0
+    qa_clear_land = (
+        (qa_pixel.astype("uint16") & LANDSAT_REJECT_QA_PIXEL_MASK) == 0
+    )
+    uncertainty_k = st_qa.astype("float32") * LANDSAT_ST_QA_SCALE
+    uncertainty_present = (
+        (st_qa >= 0) &
+        np.isfinite(uncertainty_k)
+    )
+    uncertainty_within_limit = (
+        uncertainty_present &
+        (uncertainty_k <= LANDSAT_MAX_ST_UNCERTAINTY_K)
+    )
+    terrain_clear = (
+        (qa_radsat.astype("uint16") & LANDSAT_REJECT_QA_RADSAT_MASK) == 0
+    )
+
     valid = _landsat_lst_valid_mask(
         st_dn,
         qa_pixel,
@@ -465,6 +485,32 @@ def _read_landsat_lst_scene(item, bbox, area_name):
         qa_radsat=qa_radsat
     )
     if not np.any(valid):
+        uncertainty_samples = uncertainty_k[
+            st_present & uncertainty_present
+        ]
+        if uncertainty_samples.size:
+            uncertainty_summary = (
+                f"ST_QA_K[min/median/p90/max]="
+                f"{np.min(uncertainty_samples):.2f}/"
+                f"{np.median(uncertainty_samples):.2f}/"
+                f"{np.percentile(uncertainty_samples, 90):.2f}/"
+                f"{np.max(uncertainty_samples):.2f}"
+            )
+        else:
+            uncertainty_summary = "ST_QA_K=no valid samples"
+
+        print(
+            f"Landsat QA breakdown for {area_name}: "
+            f"total={st_dn.size}, "
+            f"ST_B10_present={np.count_nonzero(st_present)}, "
+            f"clear_land_QA={np.count_nonzero(st_present & qa_clear_land)}, "
+            f"ST_QA_present={np.count_nonzero(st_present & uncertainty_present)}, "
+            f"ST_QA_within_{LANDSAT_MAX_ST_UNCERTAINTY_K:g}K="
+            f"{np.count_nonzero(st_present & uncertainty_within_limit)}, "
+            f"terrain_clear={np.count_nonzero(st_present & terrain_clear)}, "
+            f"all_filters={np.count_nonzero(valid)}, "
+            f"{uncertainty_summary}"
+        )
         raise RuntimeError(
             "No Landsat pixels passed the clear-land and uncertainty filters."
         )
