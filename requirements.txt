@@ -5,7 +5,8 @@ requests>=2.31
 # Data processing and machine learning
 numpy>=1.26
 pandas>=2.2
-scikit-learn>=1.4
+# Keep aligned with the serialized Random Forest classifier pickle.
+scikit-learn==1.9.1
 plotly>=5.20
 
 # Maps and PDF reports
