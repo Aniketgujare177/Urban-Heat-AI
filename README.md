@@ -110,7 +110,9 @@ Landsat surface temperature is a daytime satellite observation of the land surfa
 
 A timestamp-aligned historical weather service has been added as an ML data-pipeline building block. For a Landsat acquisition timestamp, it requests hourly temperature at 2 m, relative humidity at 2 m and wind speed at 10 m from the [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api), using the ERA5-Land reanalysis model. It matches the closest hourly UTC record and rejects the match when it is more than 90 minutes from the satellite acquisition time. The returned record retains the weather-model name, source, matched timestamp, time difference and weather-grid coordinates. ERA5-Land values are reanalysis estimates at a grid cell, not measurements from a weather station in the selected neighbourhood.
 
-This service is currently a standalone component: it is **not yet connected to a historical training-dataset builder**, and the Random Forest still uses synthetic training data. Historical Sentinel-2 vegetation must also be matched to the Landsat observation date before it is used as a training feature. No real-world model accuracy is claimed at this stage.
+The timestamp-aligned weather service is now used by a dataset collector. For every retained Landsat monthly observation, the collector requests historical ERA5-Land weather at the Landsat acquisition time and requests a Sentinel-2 vegetation scene from the **15 days before** that Landsat pass (nearest date first, cloud cover as a tie-breaker). It also includes ESA WorldCover 2021 built-up coverage, which is a static reference layer. Scene identifiers, acquisition/matched timestamps, grid coordinates, source names, model metadata and weather units are retained in each row.
+
+The resulting CSV is an **experimental land-surface-temperature regression dataset**: the target is Landsat mean LST in °C. It is not a human heat-stress label or a validated heat-risk training set. The current app Random Forest remains trained on synthetic classification data, and no real-world model accuracy is claimed. Dataset collection is a first step; sample volume, temporal coverage, spatial independence, data quality and a defensible model evaluation design must be reviewed before model training.
 ---
 
 ## 🏙️ Supported Cities
@@ -187,6 +189,22 @@ This repository represents an actively evolving prototype. It is being developed
 **Project:** Urban Heat AI
 
 **Tagline:** Turning Urban Heat Data into Intelligent Climate Action.
+
+---
+
+## 📥 Collect a real-world LST dataset
+
+The initial collector operates on one configured neighbourhood at a time and defaults to a one-year Landsat archive. Run it from the repository root after installing the project dependencies:
+
+```powershell
+python -m models.collect_real_world_dataset --city Nashik --area "College Road" --years 1
+```
+
+Use `--years 2` or `--years 3` to request a longer Landsat archive. The supported city and neighbourhood names are defined in `app/routes.py`; the area name must match exactly. The collector skips observations when a valid aligned weather or Sentinel-2 record cannot be obtained and does not fill missing values.
+
+The output is `data/real_world_training_data.csv`. It is intentionally excluded from Git because it is generated from external data services and may contain a changing set of observations. Run the command again to update existing observations by Landsat scene ID.
+
+**Important limitations:** Landsat mean LST is the target, while historical weather values are ERA5-Land grid-cell reanalysis estimates and Sentinel-2 NDVI is from a nearby earlier acquisition. Built-up coverage uses the static 2021 ESA WorldCover reference. These data sources have different spatial resolutions and measurement characteristics. The CSV is a research/engineering dataset for an experimental LST regression task, not direct training data for human heat-health risk classification. The synthetic Random Forest classifier remains unchanged until there is enough data for an appropriate independent validation design.
 
 ---
 
