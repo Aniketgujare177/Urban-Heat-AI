@@ -66,3 +66,64 @@ def test_report_download_returns_pdf(client):
     assert response.status_code == 200
     assert response.mimetype == "application/pdf"
     assert response.data.startswith(b"%PDF")
+
+
+
+def test_prediction_post_displays_exact_model_inputs(client, monkeypatch):
+    sample_weather = {
+        "temperature": 34.2,
+        "humidity": 55,
+        "feels_like": 35.0,
+        "wind_speed": 8.0,
+        "weather_code": 1,
+        "time": "2026-12-09T09:00",
+        "source": "Open-Meteo",
+        "is_live": True,
+    }
+    captured_inputs = {}
+
+    monkeypatch.setattr(
+        routes, "get_location_weather",
+        lambda latitude, longitude: sample_weather.copy()
+    )
+
+    def fake_predict_heat_risk(**kwargs):
+        captured_inputs.update(kwargs)
+        return {
+            "risk": "Medium",
+            "confidence": 72.5,
+            "probabilities": {
+                "High": 10.0,
+                "Medium": 72.5,
+                "Low": 17.5,
+            },
+            "model_type": "Random Forest",
+            "data_type": "Synthetic training data",
+        }
+
+    monkeypatch.setattr(
+        routes, "predict_heat_risk", fake_predict_heat_risk
+    )
+
+    response = client.post(
+        "/predictions",
+        data={
+            "city": "Nashik",
+            "area": "College Road",
+            "vegetation": "24",
+            "built_up_density": "85",
+        },
+    )
+
+    assert response.status_code == 200
+    assert captured_inputs == {
+        "temperature": 34.2,
+        "humidity": 55,
+        "vegetation": 24.0,
+        "wind_speed": 8.0,
+        "built_up_density": 85.0,
+    }
+    assert b"Top-class probability" in response.data
+    assert b"Input Data Used" in response.data
+    assert b"Open-Meteo" in response.data
+    assert b"Manual input" in response.data
