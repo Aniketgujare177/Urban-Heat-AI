@@ -94,6 +94,22 @@ def test_prediction_post_uses_satellite_environmental_inputs(client, monkeypatch
         "source": "ESA WorldCover 2021 v200",
         "attribution": "© ESA WorldCover project 2021",
     }
+    lst_data = {
+        "mean_lst_c": 36.4,
+        "median_lst_c": 35.8,
+        "p90_lst_c": 39.2,
+        "valid_pixels": 8,
+        "total_pixels": 10,
+        "valid_pixel_percentage": 80.0,
+        "observation_date": "2026-12-01T05:00:00Z",
+        "scene_id": "LC09_L2SP_TEST",
+        "scene_cloud_cover": 4.2,
+        "nominal_resolution_m": 100,
+        "max_st_uncertainty_k": 2.0,
+        "source": "Landsat 8/9 Collection 2 Level-2 ST_B10",
+        "qa_mask": "cloud and uncertainty masks applied",
+        "image": None,
+    }
     captured_inputs = {}
 
     monkeypatch.setattr(
@@ -107,6 +123,10 @@ def test_prediction_post_uses_satellite_environmental_inputs(client, monkeypatch
     monkeypatch.setattr(
         routes, "analyze_built_up_coverage",
         lambda area_name, latitude, longitude: built_up_data.copy()
+    )
+    monkeypatch.setattr(
+        routes, "analyze_land_surface_temperature",
+        lambda area_name, latitude, longitude: lst_data.copy()
     )
 
     def fake_predict_heat_risk(**kwargs):
@@ -146,6 +166,9 @@ def test_prediction_post_uses_satellite_environmental_inputs(client, monkeypatch
     assert b"ESA WorldCover 2021 v200" in response.data
     assert b"ESA WorldCover project 2021" in response.data
     assert b"Share of valid mapped pixels" in response.data
+    assert b"Land Surface Temperature (Landsat)" in response.data
+    assert b"36.4Â°C" in response.data
+    assert b"not yet an input to the existing Random Forest model" in response.data
     assert b"32.5%" in response.data
     assert b"61.2%" in response.data
     assert b"Manual input" not in response.data
@@ -178,6 +201,12 @@ def test_prediction_is_blocked_when_satellite_data_is_missing(client, monkeypatc
     monkeypatch.setattr(
         routes, "analyze_built_up_coverage",
         lambda *args, **kwargs: {"built_up_percentage": 55.0}
+    )
+    monkeypatch.setattr(
+        routes, "analyze_land_surface_temperature",
+        lambda *args, **kwargs: (_ for _ in ()).throw(
+            RuntimeError("Landsat unavailable")
+        )
     )
 
     def fake_predict_heat_risk(**kwargs):
