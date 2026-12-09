@@ -69,7 +69,7 @@ def test_report_download_returns_pdf(client):
 
 
 
-def test_prediction_post_displays_exact_model_inputs(client, monkeypatch):
+def test_prediction_post_uses_satellite_environmental_inputs(client, monkeypatch):
     sample_weather = {
         "temperature": 34.2,
         "humidity": 55,
@@ -80,11 +80,32 @@ def test_prediction_post_displays_exact_model_inputs(client, monkeypatch):
         "source": "Open-Meteo",
         "is_live": True,
     }
+    vegetation_data = {
+        "vegetation_percentage": 32.5,
+        "mean_ndvi": 0.43,
+        "satellite_date": "2026-12-08T05:12:00Z",
+        "cloud_cover": 2.1,
+        "source": "Sentinel-2 L2A",
+    }
+    built_up_data = {
+        "built_up_percentage": 61.2,
+        "dataset_year": 2021,
+        "product_version": "v200",
+        "source": "ESA WorldCover 2021 v200",
+    }
     captured_inputs = {}
 
     monkeypatch.setattr(
         routes, "get_location_weather",
         lambda latitude, longitude: sample_weather.copy()
+    )
+    monkeypatch.setattr(
+        routes, "analyze_vegetation",
+        lambda area_name, latitude, longitude: vegetation_data.copy()
+    )
+    monkeypatch.setattr(
+        routes, "analyze_built_up_coverage",
+        lambda area_name, latitude, longitude: built_up_data.copy()
     )
 
     def fake_predict_heat_risk(**kwargs):
@@ -107,23 +128,70 @@ def test_prediction_post_displays_exact_model_inputs(client, monkeypatch):
 
     response = client.post(
         "/predictions",
-        data={
-            "city": "Nashik",
-            "area": "College Road",
-            "vegetation": "24",
-            "built_up_density": "85",
-        },
+        data={"city": "Nashik", "area": "College Road"},
     )
 
     assert response.status_code == 200
     assert captured_inputs == {
         "temperature": 34.2,
         "humidity": 55,
-        "vegetation": 24.0,
+        "vegetation": 32.5,
         "wind_speed": 8.0,
-        "built_up_density": 85.0,
+        "built_up_density": 61.2,
     }
     assert b"Top-class probability" in response.data
     assert b"Input Data Used" in response.data
-    assert b"Open-Meteo" in response.data
-    assert b"Manual input" in response.data
+    assert b"Sentinel-2 L2A" in response.data
+    assert b"ESA WorldCover 2021 v200" in response.data
+    assert b"32.5%" in response.data
+    assert b"61.2%" in response.data
+    assert b"Manual input" not in response.data
+
+
+def test_prediction_is_blocked_when_satellite_data_is_missing(client, monkeypatch):
+    sample_weather = {
+        "temperature": 34.2,
+        "humidity": 55,
+        "feels_like": 35.0,
+        "wind_speed": 8.0,
+        "weather_code": 1,
+        "time": "2026-12-09T09:00",
+        "source": "Open-Meteo",
+        "is_live": True,
+    }
+    predictor_called = False
+
+    monkeypatch.setattr(
+        routes, "get_location_weather",
+        lambda latitude, longitude: sample_weather.copy()
+    )
+
+    def unavailable_vegetation(*args, **kwargs):
+        raise RuntimeError("Sentinel-2 unavailable")
+
+    monkeypatch.setattr(
+        routes, "analyze_vegetation", unavailable_vegetation
+    )
+    monkeypatch.setattr(
+        routes, "analyze_built_up_coverage",
+        lambda *args, **kwargs: {"built_up_percentage": 55.0}
+    )
+
+    def fake_predict_heat_risk(**kwargs):
+        nonlocal predictor_called
+        predictor_called = True
+        return {}
+
+    monkeypatch.setattr(
+        routes, "predict_heat_risk", fake_predict_heat_risk
+    )
+
+    response = client.post(
+        "/predictions",
+        data={"city": "Nashik", "area": "College Road"},
+    )
+
+    assert response.status_code == 200
+    assert not predictor_called
+    assert b"Prediction was not run" in response.data
+    assert b"Sentinel-2 vegetation analysis is unavailable" in response.data
