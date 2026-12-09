@@ -236,3 +236,89 @@ def test_prediction_is_blocked_when_satellite_data_is_missing(client, monkeypatc
     assert not predictor_called
     assert b"Prediction was not run" in response.data
     assert b"Sentinel-2 vegetation analysis is unavailable" in response.data
+
+
+def test_historical_analysis_renders_monthly_landsat_observations(
+    client, monkeypatch
+):
+    sample_history = {
+        "area_name": "College Road",
+        "source": "Landsat 8/9 Collection 2 Level-2 ST_B10",
+        "period_start": "2023-12-09",
+        "period_end": "2026-12-09",
+        "years_requested": 3,
+        "observations": [
+            {
+                "month": "2026-10",
+                "observation_date": "2026-10-15T05:00:00Z",
+                "scene_id": "LC08_L2SP_TEST_OCT",
+                "mean_lst_c": 33.4,
+                "median_lst_c": 33.1,
+                "p90_lst_c": 35.0,
+                "valid_pixels": 1000,
+                "total_pixels": 1295,
+                "valid_pixel_percentage": 77.22,
+                "scene_cloud_cover": 8.0,
+            },
+            {
+                "month": "2026-11",
+                "observation_date": "2026-11-08T05:00:00Z",
+                "scene_id": "LC09_L2SP_TEST_NOV",
+                "mean_lst_c": 34.2,
+                "median_lst_c": 33.9,
+                "p90_lst_c": 35.88,
+                "valid_pixels": 1295,
+                "total_pixels": 1295,
+                "valid_pixel_percentage": 100.0,
+                "scene_cloud_cover": 0.53,
+            },
+        ],
+        "months_with_data": 2,
+        "months_without_usable_data": ["2026-09"],
+        "scenes_evaluated": 6,
+        "usable_scenes_compared": 2,
+        "minimum_valid_coverage_percentage": 20.0,
+        "max_candidates_per_month": 2,
+        "selection_strategy": (
+            "Best valid-pixel coverage per calendar month; "
+            "newest acquisition wins coverage ties"
+        ),
+        "product_grid_resolution_m": 30,
+        "native_thermal_resolution_m": 100,
+        "max_st_uncertainty_k": 3.5,
+        "qa_mask": "quality filters",
+    }
+    captured = {}
+
+    def fake_history(**kwargs):
+        captured.update(kwargs)
+        return sample_history
+
+    monkeypatch.setattr(
+        routes,
+        "analyze_land_surface_temperature_history",
+        fake_history,
+    )
+
+    response = client.get(
+        "/historical-analysis?city=Nashik&area=College%20Road"
+    )
+
+    assert response.status_code == 200
+    assert captured["area_name"] == "College Road"
+    assert captured["years"] == 3
+    assert captured["min_valid_coverage"] == 0.20
+    assert b"Historical Land Surface Temperature" in response.data
+    assert b"2026-10" in response.data
+    assert b"2026-11" in response.data
+    assert b"34.2" in response.data
+    assert b"1000/1295" in response.data
+    assert b"Do not interpret this chart alone" in response.data
+
+
+def test_historical_analysis_requires_a_selected_neighbourhood(client):
+    response = client.get("/historical-analysis?city=Nashik")
+
+    assert response.status_code == 200
+    assert b"Select Neighbourhood" in response.data
+    assert b"Choose neighbourhood" in response.data
