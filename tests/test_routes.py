@@ -379,3 +379,36 @@ def test_historical_analysis_accepts_selected_one_year_period(client, monkeypatc
     assert captured["years"] == 1
     assert captured["max_candidates_per_month"] == 2
     assert b"Historical LST" in response.data
+
+
+def test_historical_chart_uses_real_month_spacing_and_breaks_missing_months():
+    observations = [
+        {"month": "2026-02", "mean_lst_c": 36.45, "scene_id": "FEB"},
+        {"month": "2026-03", "mean_lst_c": 41.19, "scene_id": "MAR"},
+        {"month": "2026-04", "mean_lst_c": 46.32, "scene_id": "APR"},
+        {"month": "2026-05", "mean_lst_c": 43.09, "scene_id": "MAY"},
+        {"month": "2026-11", "mean_lst_c": 34.22, "scene_id": "NOV"},
+    ]
+
+    points, segments, _y_ticks, x_labels = routes._build_historical_chart(
+        observations
+    )
+
+    assert len(points) == 5
+    assert points[0]["x"] == pytest.approx(76.0)
+    assert points[-1]["x"] == pytest.approx(960.0)
+
+    # February-to-March is one month; May-to-November is six months.
+    feb_to_mar = points[1]["x"] - points[0]["x"]
+    may_to_nov = points[4]["x"] - points[3]["x"]
+    assert may_to_nov == pytest.approx(feb_to_mar * 6)
+
+    # Feb-May is one continuous monthly run. November is isolated after
+    # the June-October data gap and must not be joined with a line.
+    assert len(segments) == 1
+    assert len(segments[0].split()) == 4
+    assert "960.0" not in segments[0]
+
+    assert [item["label"] for item in x_labels] == [
+        "2026-02", "2026-05", "2026-08", "2026-11"
+    ]
