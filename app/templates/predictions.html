@@ -373,9 +373,9 @@
                 </div>
 
                 <div class="stat-card">
-                    <div class="stat-heading">Model Confidence</div>
+                    <div class="stat-heading">Top-class probability</div>
                     <h2>{{ prediction.confidence }}%</h2>
-                    <p>Estimated class probability</p>
+                    <p>Probability assigned to the predicted category</p>
                 </div>
 
             </div>
@@ -419,6 +419,48 @@
                 {% endfor %}
 
             </div>
+
+            <!-- INPUT DATA USED -->
+            {% if prediction_inputs %}
+            <div style="margin-top:28px;">
+                <h3>Input Data Used</h3>
+                <p style="font-size:12px;color:#8290a5;">
+                    These are the exact values passed to the Random Forest model.
+                </p>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-heading">Air Temperature</div>
+                        <h2>{{ prediction_inputs.temperature }}°C</h2>
+                        <p>Open-Meteo · Live weather</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-heading">Relative Humidity</div>
+                        <h2>{{ prediction_inputs.humidity }}%</h2>
+                        <p>Open-Meteo · Live weather</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-heading">Wind Speed</div>
+                        <h2>{{ prediction_inputs.wind_speed }} km/h</h2>
+                        <p>Open-Meteo · Live weather</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-heading">Vegetation Coverage</div>
+                        <h2>{{ prediction_inputs.vegetation }}%</h2>
+                        <p>Manual input · Not satellite-derived yet</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-heading">Built-up Density</div>
+                        <h2>{{ prediction_inputs.built_up_density }}%</h2>
+                        <p>Manual input · Demonstration estimate</p>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
 
             <!-- MODEL INFORMATION -->
             <div style="margin-top:28px;padding:16px;background:var(--card-bg);border-radius:12px;">
