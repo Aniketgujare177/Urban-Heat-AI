@@ -326,7 +326,7 @@ def test_historical_analysis_renders_monthly_landsat_observations(
     assert b"Same-month comparison across years" in response.data
     assert b"Seasonal heat comparison" in response.data
     assert b"Southwest monsoon" in response.data
-    assert b"At least two-thirds" in response.data
+    assert b"at least two-thirds of its months" in response.data
     assert b"November" in response.data
     assert b"2025" in response.data
     assert b"2026" in response.data
