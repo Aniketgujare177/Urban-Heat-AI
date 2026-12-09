@@ -412,3 +412,70 @@ def test_historical_chart_uses_real_month_spacing_and_breaks_missing_months():
     assert [item["label"] for item in x_labels] == [
         "2026-02", "2026-05", "2026-08", "2026-11"
     ]
+
+
+def test_same_month_comparison_compares_only_observed_years():
+    observations = [
+        {
+            "month": "2024-02",
+            "mean_lst_c": 36.55,
+            "valid_pixel_percentage": 100.0,
+        },
+        {
+            "month": "2025-02",
+            "mean_lst_c": 35.65,
+            "valid_pixel_percentage": 100.0,
+        },
+        {
+            "month": "2026-02",
+            "mean_lst_c": 36.45,
+            "valid_pixel_percentage": 100.0,
+        },
+        {
+            "month": "2024-03",
+            "mean_lst_c": 44.06,
+            "valid_pixel_percentage": 100.0,
+        },
+        {
+            "month": "2026-03",
+            "mean_lst_c": 41.19,
+            "valid_pixel_percentage": 100.0,
+        },
+        {
+            "month": "2026-11",
+            "mean_lst_c": 34.22,
+            "valid_pixel_percentage": 100.0,
+        },
+    ]
+
+    years, comparisons = routes._build_same_month_comparison(observations)
+    by_month = {row["month_name"]: row for row in comparisons}
+
+    assert years == [2024, 2025, 2026]
+    assert by_month["February"]["temperatures"] == {
+        "2024": 36.55,
+        "2025": 35.65,
+        "2026": 36.45,
+    }
+    assert by_month["February"]["change_c"] == -0.10
+    assert by_month["February"]["comparison_start_year"] == 2024
+    assert by_month["February"]["comparison_end_year"] == 2026
+
+    # March compares its actual 2024 and 2026 observations; no 2025
+    # value is invented or interpolated.
+    assert by_month["March"]["temperatures"] == {
+        "2024": 44.06,
+        "2026": 41.19,
+    }
+    assert by_month["March"]["change_c"] == -2.87
+
+    # A single November observation is displayed but has no year-to-year delta.
+    assert by_month["November"]["temperatures"] == {"2026": 34.22}
+    assert by_month["November"]["change_c"] is None
+
+
+def test_same_month_comparison_handles_empty_history():
+    years, comparisons = routes._build_same_month_comparison([])
+
+    assert years == []
+    assert comparisons == []
