@@ -504,9 +504,7 @@ def historical_analysis():
                 longitude=selected_area["lon"],
                 years=selected_years,
                 min_valid_coverage=0.20,
-                max_candidates_per_month=(
-                    1 if selected_years == 1 else 2
-                )
+                max_candidates_per_month=2
             )
 
             observations = historical_data["observations"]
