@@ -463,6 +463,70 @@ def area_analysis():
 # HISTORICAL LAND SURFACE TEMPERATURE ANALYSIS
 # --------------------------------------------------
 
+def _build_same_month_comparison(observations):
+    """
+    Compare observed mean LST for the same calendar month across years.
+
+    Missing year/month combinations remain None; they are never interpolated.
+    The change for each month compares its earliest and latest available
+    observations, and labels those exact years.
+    """
+    month_names = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+    ]
+    grouped = {}
+    all_years = set()
+
+    for record in observations:
+        year_text, month_text = record["month"].split("-")
+        year = int(year_text)
+        month_number = int(month_text)
+        all_years.add(year)
+        grouped.setdefault(month_number, {})[year] = record
+
+    years = sorted(all_years)
+    comparisons = []
+
+    for month_number in sorted(grouped):
+        records_by_year = grouped[month_number]
+        observed_years = sorted(records_by_year)
+        temperatures = {
+            str(year): records_by_year[year]["mean_lst_c"]
+            for year in observed_years
+        }
+        coverage = {
+            str(year): records_by_year[year]["valid_pixel_percentage"]
+            for year in observed_years
+        }
+
+        if len(observed_years) >= 2:
+            first_year = observed_years[0]
+            last_year = observed_years[-1]
+            change_c = round(
+                records_by_year[last_year]["mean_lst_c"]
+                - records_by_year[first_year]["mean_lst_c"],
+                2
+            )
+        else:
+            first_year = None
+            last_year = None
+            change_c = None
+
+        comparisons.append({
+            "month_number": month_number,
+            "month_name": month_names[month_number - 1],
+            "temperatures": temperatures,
+            "coverage": coverage,
+            "observed_years": observed_years,
+            "comparison_start_year": first_year,
+            "comparison_end_year": last_year,
+            "change_c": change_c
+        })
+
+    return years, comparisons
+
+
 def _build_historical_chart(observations):
     """Build a calendar-spaced chart and break lines across missing months."""
     if not observations:
@@ -582,6 +646,8 @@ def historical_analysis():
     chart_segments = []
     y_ticks = []
     x_labels = []
+    seasonal_years = []
+    seasonal_comparisons = []
 
     selected_years = 1
 
@@ -601,6 +667,9 @@ def historical_analysis():
             )
 
             observations = historical_data["observations"]
+            seasonal_years, seasonal_comparisons = (
+                _build_same_month_comparison(observations)
+            )
             (
                 chart_points,
                 chart_segments,
@@ -630,6 +699,8 @@ def historical_analysis():
         chart_segments=chart_segments,
         y_ticks=y_ticks,
         x_labels=x_labels,
+        seasonal_years=seasonal_years,
+        seasonal_comparisons=seasonal_comparisons,
         selected_years=selected_years,
         load_requested=load_requested,
         error=error
