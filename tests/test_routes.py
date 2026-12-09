@@ -360,7 +360,7 @@ def test_historical_analysis_accepts_selected_one_year_period(client, monkeypatc
             "scenes_evaluated": 0,
             "usable_scenes_compared": 0,
             "minimum_valid_coverage_percentage": 20.0,
-            "max_candidates_per_month": 2,
+            "max_candidates_per_month": 1,
             "product_grid_resolution_m": 30,
             "native_thermal_resolution_m": 100,
         }
