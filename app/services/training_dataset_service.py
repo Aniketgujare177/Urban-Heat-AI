@@ -24,6 +24,9 @@ DATASET_FIELDS = [
     "weather_matched_datetime",
     "weather_time_difference_minutes",
     "weather_model",
+    "weather_temperature_unit",
+    "weather_humidity_unit",
+    "weather_wind_speed_unit",
     "weather_grid_latitude",
     "weather_grid_longitude",
     "vegetation",
@@ -97,7 +100,7 @@ def build_real_world_training_record(
 
     The target is Landsat mean land-surface temperature (°C), not an
     independently validated human heat-risk label. Historical weather must
-    match the Landsat timestamp; Sentinel-2 must be within +/- 15 days.
+    match the Landsat timestamp; Sentinel-2 must be from the 15 days before it.
     """
     observation_time = _parse_aware_datetime(
         lst_observation.get("observation_date"),
@@ -137,13 +140,13 @@ def build_real_world_training_record(
             "alignment limit or its reported offset is inconsistent."
         )
 
-    vegetation_difference_days = abs(
-        (sentinel_time - observation_time).total_seconds()
-    ) / 86400
-    if vegetation_difference_days > 15:
+    vegetation_age_days = (
+        observation_time - sentinel_time
+    ).total_seconds() / 86400
+    if not 0 <= vegetation_age_days <= 15:
         raise ValueError(
-            "Sentinel-2 observation is outside the +/- 15-day "
-            "Landsat alignment window."
+            "Sentinel-2 observation must be from the 15 days before "
+            "the Landsat acquisition; future scenes are not allowed."
         )
 
     features = {
@@ -185,6 +188,19 @@ def build_real_world_training_record(
     if dataset_year is None:
         raise ValueError("WorldCover dataset year is required.")
 
+    mean_ndvi = _finite_number(
+        vegetation_observation.get("mean_ndvi"), "mean_ndvi"
+    )
+    if not -1 <= mean_ndvi <= 1:
+        raise ValueError("mean_ndvi must be between -1 and 1.")
+
+    weather_model = str(weather_observation.get("model", "")).strip()
+    weather_source = str(weather_observation.get("source", "")).strip()
+    vegetation_source = str(vegetation_observation.get("source", "")).strip()
+    built_up_source = str(built_up_observation.get("source", "")).strip()
+    if not all((weather_model, weather_source, vegetation_source, built_up_source)):
+        raise ValueError("Weather, Sentinel-2 and WorldCover source metadata are required.")
+
     sample_id = f"{city}|{area_name}|{scene_id}"
 
     return {
@@ -209,16 +225,17 @@ def build_real_world_training_record(
         **features,
         "weather_matched_datetime": weather_match_time.isoformat(),
         "weather_time_difference_minutes": round(weather_difference, 1),
-        "weather_model": str(weather_observation.get("model", "")),
+        "weather_model": weather_model,
+        "weather_temperature_unit": str(weather_observation.get("temperature_unit", "")),
+        "weather_humidity_unit": str(weather_observation.get("humidity_unit", "")),
+        "weather_wind_speed_unit": str(weather_observation.get("wind_speed_unit", "")),
         "weather_grid_latitude": weather_observation.get(
             "weather_grid_latitude"
         ),
         "weather_grid_longitude": weather_observation.get(
             "weather_grid_longitude"
         ),
-        "mean_ndvi": _finite_number(
-            vegetation_observation.get("mean_ndvi"), "mean_ndvi"
-        ),
+        "mean_ndvi": mean_ndvi,
         "sentinel_satellite_date": sentinel_time.isoformat(),
         "sentinel_scene_id": str(sentinel_scene_id),
         "sentinel_cloud_cover": vegetation_observation.get("cloud_cover"),
@@ -226,9 +243,9 @@ def build_real_world_training_record(
             vegetation_observation.get("valid_pixels", 0)
         ),
         "worldcover_dataset_year": int(dataset_year),
-        "weather_source": str(weather_observation.get("source", "")),
-        "vegetation_source": str(vegetation_observation.get("source", "")),
-        "built_up_source": str(built_up_observation.get("source", "")),
+        "weather_source": weather_source,
+        "vegetation_source": vegetation_source,
+        "built_up_source": built_up_source,
         "lst_source": "Landsat 8/9 Collection 2 Level-2 ST_B10",
     }
 
