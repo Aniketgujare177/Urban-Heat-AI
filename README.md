@@ -94,9 +94,9 @@ Urban Heat AI uses multiple satellite products for neighbourhood-level environme
 
 - **Sentinel-2 Level-2A:** vegetation coverage is estimated from clear land pixels with NDVI greater than 0.3.
 - **ESA WorldCover 2021 v200:** built-up coverage is calculated from valid 10 m land-cover pixels classified as class 50. This is a static 2021 reference map, not live built-up change data.
-- **Landsat 8/9 Collection 2 Level-2:** land surface temperature is calculated from the ST_B10 band after applying the USGS scale factor and offset. Cloud, cirrus, shadow, snow, water, fill, terrain-occluded and high-uncertainty pixels are excluded. The current maximum ST_QA uncertainty is set to 3.5 K based on observed Nashik scenes; this is a project-selected screening threshold, not a USGS-mandated cutoff.
+- **Landsat 8/9 Collection 2 Level-2:** land surface temperature is calculated from the ST_B10 band after applying the USGS scale factor and offset. Cloud, cirrus, shadow, snow, water, fill, terrain-occluded and high-uncertainty pixels are excluded. The current maximum ST_QA uncertainty is set to 3.5 K based on observed Nashik scenes; this is a project-selected screening threshold, not a USGS-mandated cutoff. The Level-2 product is distributed on a 30 m grid, while the TIRS thermal measurement is natively 100 m and resampled to that grid.
 
-Landsat surface temperature is a daytime satellite observation of the land surface, not current atmospheric air temperature. It is shown separately and is not yet an input to the current Random Forest model. The app searches recent scenes, but the acquisition can be days or weeks old and availability depends on scene quality and surface-temperature product coverage.
+Landsat surface temperature is a daytime satellite observation of the land surface, not current atmospheric air temperature. It is shown separately and is not yet an input to the current Random Forest model. The app compares recent candidate scenes by the share of valid pixels after quality filtering, then prefers the newest acquisition when coverage ties. The app may stop early when a 100% coverage scene is found. Acquisition can be days or weeks old and availability depends on scene quality and surface-temperature product coverage.
 
 ---
 
