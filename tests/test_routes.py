@@ -301,7 +301,7 @@ def test_historical_analysis_renders_monthly_landsat_observations(
     )
 
     response = client.get(
-        "/historical-analysis?city=Nashik&area=College%20Road"
+        "/historical-analysis?city=Nashik&area=College%20Road&load=1&years=3"
     )
 
     assert response.status_code == 200
@@ -322,3 +322,60 @@ def test_historical_analysis_requires_a_selected_neighbourhood(client):
     assert response.status_code == 200
     assert b"Select Neighbourhood" in response.data
     assert b"Choose neighbourhood" in response.data
+
+
+def test_historical_navigation_does_not_start_archive_scan(client, monkeypatch):
+    def unexpected_archive_scan(**kwargs):
+        raise AssertionError("Archive scan must wait for explicit Load action")
+
+    monkeypatch.setattr(
+        routes,
+        "analyze_land_surface_temperature_history",
+        unexpected_archive_scan,
+    )
+
+    response = client.get(
+        "/historical-analysis?city=Nashik&area=College%20Road"
+    )
+
+    assert response.status_code == 200
+    assert b"Ready to scan the Landsat archive" in response.data
+    assert b"1 year" in response.data
+    assert b"Load Historical Analysis" in response.data
+
+
+def test_historical_analysis_accepts_selected_one_year_period(client, monkeypatch):
+    captured = {}
+
+    def fake_history(**kwargs):
+        captured.update(kwargs)
+        return {
+            "area_name": "College Road",
+            "source": "Landsat",
+            "period_start": "2025-12-09",
+            "period_end": "2026-12-09",
+            "observations": [],
+            "months_with_data": 0,
+            "months_without_usable_data": [],
+            "scenes_evaluated": 0,
+            "usable_scenes_compared": 0,
+            "minimum_valid_coverage_percentage": 20.0,
+            "max_candidates_per_month": 2,
+            "product_grid_resolution_m": 30,
+            "native_thermal_resolution_m": 100,
+        }
+
+    monkeypatch.setattr(
+        routes,
+        "analyze_land_surface_temperature_history",
+        fake_history,
+    )
+
+    response = client.get(
+        "/historical-analysis?city=Nashik&area=College%20Road&load=1&years=1"
+    )
+
+    assert response.status_code == 200
+    assert captured["years"] == 1
+    assert captured["max_candidates_per_month"] == 2
+    assert b"Historical LST" in response.data
