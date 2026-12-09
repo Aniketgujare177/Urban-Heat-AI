@@ -29,10 +29,10 @@ def _observations():
         "temperature_unit": "°C",
         "humidity_unit": "%",
         "wind_speed_unit": "m/s",
-        "model": "era5_land",
+        "model": "era5_seamless",
         "weather_grid_latitude": 20.0,
         "weather_grid_longitude": 73.75,
-        "source": "Open-Meteo Historical Weather API (ERA5-Land reanalysis)",
+        "source": "Open-Meteo Historical Weather API (ERA5-Seamless reanalysis)",
     }
     vegetation = {
         "satellite_date": "2026-11-03T05:00:00+00:00",
@@ -77,7 +77,7 @@ def test_build_real_world_record_uses_landsat_lst_as_regression_target():
     assert record["landsat_scene_id"] == "LC09_TEST_SCENE"
     assert record["sentinel_scene_id"] == "S2_TEST_SCENE"
     assert record["worldcover_dataset_year"] == 2021
-    assert record["weather_model"] == "era5_land"
+    assert record["weather_model"] == "era5_seamless"
 
 
 def test_build_real_world_record_rejects_weather_from_a_different_pass_time():
