@@ -1,7 +1,8 @@
 """Historical weather observations aligned to satellite acquisition times.
 
-ERA5-Land is a reanalysis product, not a neighbourhood weather-station
-measurement. Returned values must retain this provenance in any dataset.
+ERA5-Seamless combines ERA5-Land temperature/humidity with ERA5 wind data.
+These are reanalysis estimates, not neighbourhood weather-station readings.
+Returned values must retain this mixed-model provenance in any dataset.
 """
 
 from datetime import datetime, timezone
@@ -11,7 +12,7 @@ import requests
 
 
 HISTORICAL_WEATHER_URL = "https://archive-api.open-meteo.com/v1/archive"
-HISTORICAL_WEATHER_MODEL = "era5_land"
+HISTORICAL_WEATHER_MODEL = "era5_seamless"
 DEFAULT_MAX_TIME_DIFFERENCE_MINUTES = 90
 
 
@@ -46,7 +47,7 @@ def get_historical_weather_at_time(
     observation_datetime,
     max_time_difference_minutes=DEFAULT_MAX_TIME_DIFFERENCE_MINUTES,
 ):
-    """Return the nearest hourly ERA5-Land weather values to a satellite pass.
+    """Return the nearest hourly ERA5-Seamless weather values to a satellite pass.
 
     The requested weather timestamp is matched in UTC. A result is rejected
     when the nearest available hourly value is farther away than the supplied
@@ -173,7 +174,8 @@ def get_historical_weather_at_time(
         "weather_grid_latitude": payload.get("latitude"),
         "weather_grid_longitude": payload.get("longitude"),
         "model": HISTORICAL_WEATHER_MODEL,
-        "source": "Open-Meteo Historical Weather API (ERA5-Land reanalysis)",
+        "source": ("Open-Meteo Historical Weather API (ERA5-Seamless: "
+                   "ERA5-Land temperature/humidity + ERA5 wind reanalysis)"),
         "temperature_unit": "°C",
         "humidity_unit": "%",
         "wind_speed_unit": "m/s",
