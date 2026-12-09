@@ -249,6 +249,18 @@ def test_historical_analysis_renders_monthly_landsat_observations(
         "years_requested": 3,
         "observations": [
             {
+                "month": "2025-11",
+                "observation_date": "2025-11-08T05:00:00Z",
+                "scene_id": "LC09_L2SP_TEST_NOV_2025",
+                "mean_lst_c": 33.5,
+                "median_lst_c": 33.2,
+                "p90_lst_c": 35.1,
+                "valid_pixels": 900,
+                "total_pixels": 1295,
+                "valid_pixel_percentage": 69.5,
+                "scene_cloud_cover": 5.0,
+            },
+            {
                 "month": "2026-10",
                 "observation_date": "2026-10-15T05:00:00Z",
                 "scene_id": "LC08_L2SP_TEST_OCT",
@@ -311,6 +323,10 @@ def test_historical_analysis_renders_monthly_landsat_observations(
     assert b"Historical Land Surface Temperature" in response.data
     assert b"2026-10" in response.data
     assert b"2026-11" in response.data
+    assert b"Same-month comparison across years" in response.data
+    assert b"November" in response.data
+    assert b"2025" in response.data
+    assert b"2026" in response.data
     assert b"34.2" in response.data
     assert b"1000/1295" in response.data
     assert b"Do not interpret this chart alone" in response.data
