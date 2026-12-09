@@ -28,6 +28,45 @@ IMAGE_DIR.mkdir(parents=True, exist_ok=True)
 
 
 @lru_cache(maxsize=64)
+def _parse_vegetation_target_datetime(value):
+    """Parse an ISO timestamp and require an explicit timezone offset."""
+    if isinstance(value, datetime):
+        target = value
+    elif isinstance(value, str):
+        normalized = value[:-1] + "+00:00" if value.endswith("Z") else value
+        try:
+            target = datetime.fromisoformat(normalized)
+        except ValueError as exc:
+            raise ValueError(
+                "Vegetation target time must be a valid ISO-8601 timestamp."
+            ) from exc
+    else:
+        raise TypeError(
+            "Vegetation target time must be a datetime or ISO-8601 string."
+        )
+
+    if target.tzinfo is None or target.utcoffset() is None:
+        raise ValueError(
+            "Vegetation target time must include a timezone offset."
+        )
+
+    return target.astimezone(timezone.utc)
+
+
+def _rank_sentinel_items_by_time(items, target_datetime):
+    """Rank Sentinel-2 scenes by temporal proximity, then cloud cover."""
+    def rank(item):
+        if item.datetime is None:
+            return (float("inf"), 100.0, item.id)
+        time_difference = abs(
+            (item.datetime - target_datetime).total_seconds()
+        )
+        cloud_cover = item.properties.get("eo:cloud_cover", 100)
+        return (time_difference, cloud_cover, item.id)
+
+    return sorted(items, key=rank)
+
+
 def analyze_vegetation(area_name, latitude, longitude):
 
     # Approximately 500 metres around the selected location
