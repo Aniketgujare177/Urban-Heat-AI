@@ -8,9 +8,9 @@ from app.services.satellite_service import (
 
 
 def test_landsat_collection_2_surface_temperature_scaling():
-    # USGS example DN 44,947 scales to 302.6 K, or 29.45 C.
+    # USGS example DN 44,947 gives 302.6298 K, or 29.4798 C.
     result = _landsat_st_to_celsius(np.array([44947], dtype=np.uint16))
-    assert result[0] == pytest.approx(29.45, abs=0.02)
+    assert result[0] == pytest.approx(29.4798, abs=0.001)
 
 
 def test_landsat_mask_rejects_cloud_water_fill_and_high_uncertainty():
