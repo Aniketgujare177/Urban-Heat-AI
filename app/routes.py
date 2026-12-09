@@ -20,7 +20,10 @@ from reportlab.platypus import (
 
 from .services.prediction_service import predict_heat_risk
 from .services.weather_service import get_location_weather
-from .services.satellite_service import analyze_vegetation
+from .services.satellite_service import (
+    analyze_vegetation,
+    analyze_built_up_coverage,
+)
 
 main = Blueprint("main", __name__)
 
@@ -475,26 +478,53 @@ def predictions():
     )
 
     weather = None
+    vegetation_data = None
+    built_up_data = None
+    satellite_error = None
     prediction = None
     prediction_inputs = None
     error = None
 
-    form_values = {
-        "vegetation": CITY_DATA[selected_city]["vegetation"],
-        "built_up_density": 85
-    }
-
-    # Fetch live weather when a neighbourhood is selected
+    # Fetch live weather and satellite-derived land-cover metrics
+    # whenever a valid neighbourhood is selected.
     if selected_area:
-        weather = get_location_weather(
-            selected_area["lat"],
-            selected_area["lon"]
-        )
+        latitude = selected_area["lat"]
+        longitude = selected_area["lon"]
+
+        weather = get_location_weather(latitude, longitude)
+
+        satellite_errors = []
+
+        try:
+            vegetation_data = analyze_vegetation(
+                area_name=selected_area["name"],
+                latitude=latitude,
+                longitude=longitude
+            )
+        except Exception as exc:
+            print(f"Sentinel-2 vegetation analysis error: {exc}")
+            satellite_errors.append(
+                "Sentinel-2 vegetation analysis is unavailable."
+            )
+
+        try:
+            built_up_data = analyze_built_up_coverage(
+                area_name=selected_area["name"],
+                latitude=latitude,
+                longitude=longitude
+            )
+        except Exception as exc:
+            print(f"ESA WorldCover analysis error: {exc}")
+            satellite_errors.append(
+                "ESA WorldCover built-up analysis is unavailable."
+            )
+
+        if satellite_errors:
+            satellite_error = " ".join(satellite_errors)
 
     if request.method == "POST":
 
         try:
-
             if not selected_area:
                 raise ValueError("Please select a neighbourhood first.")
 
@@ -503,41 +533,25 @@ def predictions():
                     "Live weather is unavailable. Please try again."
                 )
 
-            form_values = {
-                "vegetation": float(request.form["vegetation"]),
-                "built_up_density": float(
-                    request.form["built_up_density"]
+            if not vegetation_data or not built_up_data:
+                raise ValueError(
+                    "Prediction was not run because satellite land-cover "
+                    "data is unavailable. Please retry when both satellite "
+                    "sources are available."
                 )
-            }
 
-            limits = {
-                "vegetation": (5, 80),
-                "built_up_density": (10, 100)
-            }
-
-            for field, (minimum, maximum) in limits.items():
-
-                value = form_values[field]
-
-                if not minimum <= value <= maximum:
-                    raise ValueError(
-                        f"{field.replace('_', ' ').title()} "
-                        f"must be between {minimum} and {maximum}."
-                    )
-
-            # Keep a record of the exact features sent to the model.
-            # Weather fields are live; land-cover fields are manual for now.
+            # Use computed satellite percentages, never form defaults.
             prediction_inputs = {
                 "temperature": weather["temperature"],
                 "humidity": weather["humidity"],
-                "vegetation": form_values["vegetation"],
+                "vegetation": vegetation_data["vegetation_percentage"],
                 "wind_speed": weather["wind_speed"],
-                "built_up_density": form_values["built_up_density"]
+                "built_up_density": built_up_data["built_up_percentage"]
             }
 
             prediction = predict_heat_risk(**prediction_inputs)
 
-        except (ValueError, KeyError) as exc:
+        except ValueError as exc:
             error = str(exc)
 
         except (FileNotFoundError, OSError) as exc:
@@ -551,9 +565,11 @@ def predictions():
         selected_area_name=selected_area_name,
         selected_area=selected_area,
         weather=weather,
+        vegetation_data=vegetation_data,
+        built_up_data=built_up_data,
+        satellite_error=satellite_error,
         prediction=prediction,
         prediction_inputs=prediction_inputs,
-        form_values=form_values,
         error=error
     )
 
