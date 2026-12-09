@@ -748,3 +748,201 @@ def analyze_land_surface_temperature(area_name, latitude, longitude):
             "water, terrain occlusion and ST uncertainty above 3.5 K excluded"
         )
     }
+
+
+# --------------------------------------------------
+# HISTORICAL LAND SURFACE TEMPERATURE OBSERVATIONS
+# --------------------------------------------------
+
+@lru_cache(maxsize=32)
+def analyze_land_surface_temperature_history(
+    area_name,
+    latitude,
+    longitude,
+    years=3,
+    min_valid_coverage=0.20,
+    max_candidates_per_month=2
+):
+    """
+    Build a monthly archive of best-quality single-scene Landsat LST
+    observations for the selected neighbourhood.
+
+    For each calendar month, evaluate up to max_candidates_per_month
+    recent-first scenes and retain the candidate with the highest valid
+    pixel coverage. Only scenes meeting min_valid_coverage are included.
+
+    Each record is one daytime satellite overpass, not a monthly mean
+    or multi-date composite. Seasonal differences must be considered
+    when interpreting the time series.
+    """
+
+    if not isinstance(years, int) or not 1 <= years <= 5:
+        raise ValueError("Historical analysis years must be between 1 and 5.")
+
+    if not 0 < min_valid_coverage <= 1:
+        raise ValueError("Minimum valid pixel coverage must be between 0 and 1.")
+
+    if not isinstance(max_candidates_per_month, int) or max_candidates_per_month < 1:
+        raise ValueError("At least one candidate scene per month must be allowed.")
+
+    bbox = [
+        longitude - 0.005,
+        latitude - 0.005,
+        longitude + 0.005,
+        latitude + 0.005
+    ]
+
+    end = datetime.now(timezone.utc)
+    start = end - timedelta(days=365 * years)
+
+    catalog = Client.open(CATALOG_URL)
+    search = catalog.search(
+        collections=["landsat-c2-l2"],
+        bbox=bbox,
+        datetime=f"{start.date()}/{end.date()}",
+        query={"eo:cloud_cover": {"lt": 80}},
+        max_items=240
+    )
+
+    items = [
+        item for item in search.items()
+        if item.id.startswith(("LC08_L2SP_", "LC09_L2SP_"))
+        and item.datetime is not None
+        and all(key in item.assets for key in (
+            "lwir11", "qa_pixel", "qa", "qa_radsat"
+        ))
+    ]
+
+    items.sort(key=lambda item: item.datetime, reverse=True)
+
+    if not items:
+        raise RuntimeError(
+            f"No Landsat 8/9 surface-temperature scenes were found for "
+            f"{area_name} in the requested historical period."
+        )
+
+    # Group scene candidates by calendar month.
+    monthly_candidates = {}
+    for item in items:
+        month_key = item.datetime.strftime("%Y-%m")
+        monthly_candidates.setdefault(month_key, []).append(item)
+
+    observations = []
+    scenes_evaluated = 0
+    usable_scenes = 0
+    months_without_usable_data = []
+
+    for month_key in sorted(monthly_candidates):
+        candidates = monthly_candidates[month_key][
+            :max_candidates_per_month
+        ]
+        usable_month_candidates = []
+
+        for candidate in candidates:
+            scenes_evaluated += 1
+            try:
+                signed_item = planetary_computer.sign_inplace(candidate)
+                scene_result = _read_landsat_lst_scene(
+                    signed_item,
+                    bbox,
+                    area_name
+                )
+
+                valid_pixels = scene_result["valid_pixels"]
+                total_pixels = scene_result["total_pixels"]
+                coverage = (
+                    valid_pixels / total_pixels
+                    if total_pixels else 0.0
+                )
+
+                if valid_pixels < 3 or coverage < min_valid_coverage:
+                    print(
+                        f"Historical Landsat scene below coverage threshold "
+                        f"for {area_name} ({candidate.id}): "
+                        f"{valid_pixels}/{total_pixels} "
+                        f"({coverage * 100:.2f}%; required "
+                        f"{min_valid_coverage * 100:.1f}%)."
+                    )
+                    continue
+
+                usable_month_candidates.append((signed_item, scene_result))
+
+            except Exception as exc:
+                print(
+                    f"Historical Landsat scene skipped for {area_name} "
+                    f"({candidate.id}): {exc}"
+                )
+
+        if not usable_month_candidates:
+            months_without_usable_data.append(month_key)
+            continue
+
+        selected_item, selected_result = _select_best_landsat_scene(
+            usable_month_candidates
+        )
+        usable_scenes += len(usable_month_candidates)
+
+        values = selected_result["valid_temperatures"]
+        coverage = (
+            selected_result["valid_pixels"]
+            / selected_result["total_pixels"] * 100
+        )
+
+        observations.append({
+            "month": month_key,
+            "observation_date": selected_item.datetime.isoformat(),
+            "scene_id": selected_item.id,
+            "mean_lst_c": round(float(np.mean(values)), 2),
+            "median_lst_c": round(float(np.median(values)), 2),
+            "p90_lst_c": round(float(np.percentile(values, 90)), 2),
+            "valid_pixels": selected_result["valid_pixels"],
+            "total_pixels": selected_result["total_pixels"],
+            "valid_pixel_percentage": round(coverage, 2),
+            "scene_cloud_cover": selected_item.properties.get(
+                "eo:cloud_cover"
+            )
+        })
+
+        print(
+            f"Historical Landsat month selected for {area_name} "
+            f"({month_key}): {selected_item.id}, "
+            f"{selected_result['valid_pixels']}/"
+            f"{selected_result['total_pixels']} valid pixels "
+            f"({coverage:.2f}%)."
+        )
+
+    if not observations:
+        raise RuntimeError(
+            f"No monthly Landsat observations met the "
+            f"{min_valid_coverage * 100:.1f}% valid-pixel coverage "
+            f"requirement for {area_name}."
+        )
+
+    return {
+        "area_name": area_name,
+        "source": "Landsat 8/9 Collection 2 Level-2 ST_B10",
+        "period_start": start.date().isoformat(),
+        "period_end": end.date().isoformat(),
+        "years_requested": years,
+        "observations": observations,
+        "months_with_data": len(observations),
+        "months_without_usable_data": months_without_usable_data,
+        "scenes_evaluated": scenes_evaluated,
+        "usable_scenes_compared": usable_scenes,
+        "minimum_valid_coverage_percentage": round(
+            min_valid_coverage * 100, 1
+        ),
+        "max_candidates_per_month": max_candidates_per_month,
+        "selection_strategy": (
+            "Best valid-pixel coverage per calendar month; "
+            "newest acquisition wins coverage ties"
+        ),
+        "product_grid_resolution_m": 30,
+        "native_thermal_resolution_m": 100,
+        "max_st_uncertainty_k": LANDSAT_MAX_ST_UNCERTAINTY_K,
+        "qa_mask": (
+            "Fill, dilated cloud, cirrus, cloud, cloud shadow, snow, "
+            "water, terrain occlusion and ST uncertainty above "
+            f"{LANDSAT_MAX_ST_UNCERTAINTY_K:g} K excluded"
+        )
+    }
