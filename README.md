@@ -170,3 +170,46 @@ This repository represents an actively evolving prototype. It is being developed
 **Project:** Urban Heat AI
 
 **Tagline:** Turning Urban Heat Data into Intelligent Climate Action.
+---
+
+## 💻 Local Development Setup
+
+### Requirements
+
+- Python 3.12 (the current continuous-integration baseline)
+- Git
+
+### Windows PowerShell
+
+```powershell
+git clone https://github.com/Aniketgujare177/Urban-Heat-AI.git
+cd Urban-Heat-AI
+
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+
+python -m pip install --upgrade pip
+python -m pip install -r requirements-dev.txt
+
+# Optional but recommended: set a persistent local secret for Flask
+$env:SECRET_KEY = python -c "import secrets; print(secrets.token_hex(32))"
+
+python -m app.run
+```
+
+Open `http://127.0.0.1:5000` in your browser.
+
+### Run the automated checks
+
+```powershell
+python -m pytest -q
+```
+
+The route smoke tests mock weather responses so they do not depend on an external weather API.
+
+### Configuration and data notes
+
+- Set the `SECRET_KEY` environment variable before deploying. When it is not set, the app creates a temporary random key for local development; sessions will reset when the process restarts.
+- Satellite analysis requires internet access to Microsoft Planetary Computer and Sentinel-2 assets.
+- Current neighbourhood risk labels and several vegetation/built-up values are demonstration inputs. Live weather observations do not make those sample labels live measurements.
+- The Random Forest model is trained on synthetic data; its reported accuracy is not real-world validation.
