@@ -326,3 +326,282 @@ def analyze_built_up_coverage(area_name, latitude, longitude):
             "WorldCover consortium"
         )
     }
+
+
+# --------------------------------------------------
+# LAND SURFACE TEMPERATURE FROM LANDSAT COLLECTION 2
+# --------------------------------------------------
+
+LANDSAT_ST_SCALE = 0.00341802
+LANDSAT_ST_OFFSET_K = 149.0
+LANDSAT_ST_QA_SCALE = 0.01
+LANDSAT_MAX_ST_UNCERTAINTY_K = 2.0
+
+# Landsat 8/9 QA_PIXEL bits to reject:
+# 0 fill, 1 dilated cloud, 2 cirrus, 3 cloud,
+# 4 cloud shadow, 5 snow/ice, 7 water.
+LANDSAT_REJECT_QA_PIXEL_MASK = sum(
+    1 << bit for bit in (0, 1, 2, 3, 4, 5, 7)
+)
+
+
+def _landsat_st_to_celsius(digital_numbers):
+    """Convert Landsat Collection 2 ST_B10 DN values to degrees Celsius."""
+    digital_numbers = np.asarray(digital_numbers, dtype="float32")
+    kelvin = (
+        digital_numbers * LANDSAT_ST_SCALE
+        + LANDSAT_ST_OFFSET_K
+    )
+    return kelvin - 273.15
+
+
+def _landsat_lst_valid_mask(
+    st_dn,
+    qa_pixel,
+    st_qa,
+    max_uncertainty_k=LANDSAT_MAX_ST_UNCERTAINTY_K
+):
+    """Return pixels passing fill, cloud, water and ST uncertainty checks."""
+    st_dn = np.asarray(st_dn)
+    qa_pixel = np.asarray(qa_pixel, dtype="uint16")
+    st_qa = np.asarray(st_qa)
+
+    if not (st_dn.shape == qa_pixel.shape == st_qa.shape):
+        raise ValueError("Landsat temperature and QA arrays must have matching shapes.")
+
+    qa_is_clear_land = (
+        (qa_pixel & LANDSAT_REJECT_QA_PIXEL_MASK) == 0
+    )
+
+    # ST_QA is uncertainty in Kelvin stored at 0.01 K per DN.
+    uncertainty_k = st_qa.astype("float32") * LANDSAT_ST_QA_SCALE
+    qa_has_valid_uncertainty = (
+        (st_qa >= 0) &
+        np.isfinite(uncertainty_k) &
+        (uncertainty_k <= max_uncertainty_k)
+    )
+
+    return (
+        (st_dn > 0) &
+        qa_is_clear_land &
+        qa_has_valid_uncertainty
+    )
+
+
+def _read_landsat_lst_scene(item, bbox, area_name):
+    """Read and align ST_B10, QA_PIXEL and ST_QA for one Landsat scene."""
+    required_assets = ("lwir11", "qa_pixel", "qa")
+    missing = [
+        key for key in required_assets
+        if key not in item.assets
+    ]
+    if missing:
+        raise RuntimeError(
+            "Landsat scene is missing required assets: "
+            + ", ".join(missing)
+        )
+
+    with rasterio.open(item.assets["lwir11"].href) as st_src:
+        bounds = transform_bounds(
+            "EPSG:4326",
+            st_src.crs,
+            *bbox
+        )
+
+        window = from_bounds(
+            *bounds,
+            transform=st_src.transform
+        ).round_offsets().round_lengths()
+
+        window = window.intersection(
+            Window(0, 0, st_src.width, st_src.height)
+        )
+
+        if window.width <= 0 or window.height <= 0:
+            raise RuntimeError(
+                f"No Landsat surface-temperature pixels overlap {area_name}."
+            )
+
+        st_dn = st_src.read(1, window=window)
+        target_transform = st_src.window_transform(window)
+        target_crs = st_src.crs
+
+    aligned_qa = []
+    for asset_key in ("qa_pixel", "qa"):
+        with rasterio.open(item.assets[asset_key].href) as qa_src:
+            with WarpedVRT(
+                qa_src,
+                crs=target_crs,
+                transform=target_transform,
+                width=st_dn.shape[1],
+                height=st_dn.shape[0],
+                resampling=Resampling.nearest
+            ) as vrt:
+                aligned_qa.append(vrt.read(1))
+
+    qa_pixel, st_qa = aligned_qa
+
+    valid = _landsat_lst_valid_mask(st_dn, qa_pixel, st_qa)
+    if not np.any(valid):
+        raise RuntimeError(
+            "No Landsat pixels passed the clear-land and uncertainty filters."
+        )
+
+    lst_celsius = _landsat_st_to_celsius(st_dn)
+    valid_temperatures = lst_celsius[valid]
+
+    return {
+        "temperature_array": lst_celsius,
+        "valid_mask": valid,
+        "valid_temperatures": valid_temperatures,
+        "total_pixels": int(st_dn.size),
+        "valid_pixels": int(valid_temperatures.size),
+    }
+
+
+@lru_cache(maxsize=64)
+def analyze_land_surface_temperature(area_name, latitude, longitude):
+    """
+    Calculate a neighbourhood LST summary from the latest usable
+    Landsat 8/9 Collection 2 Level-2 surface-temperature scene.
+
+    The ST_B10 asset is nominally 100 m. Cloud, cirrus, shadow, snow,
+    water, fill, and ST uncertainty > 2 K pixels are excluded.
+    This is a single-scene daytime surface-temperature observation,
+    not current air temperature or a multi-date climatology.
+    """
+
+    bbox = [
+        longitude - 0.005,
+        latitude - 0.005,
+        longitude + 0.005,
+        latitude + 0.005
+    ]
+
+    catalog = Client.open(CATALOG_URL)
+    end = datetime.now(timezone.utc)
+    start = end - timedelta(days=180)
+
+    search = catalog.search(
+        collections=["landsat-c2-l2"],
+        bbox=bbox,
+        datetime=f"{start.date()}/{end.date()}",
+        query={"eo:cloud_cover": {"lt": 80}},
+        max_items=60
+    )
+
+    items = [
+        item for item in search.items()
+        if item.id.startswith(("LC08_L2SP_", "LC09_L2SP_"))
+        and all(key in item.assets for key in ("lwir11", "qa_pixel", "qa"))
+    ]
+
+    items.sort(
+        key=lambda item: item.datetime or datetime.min.replace(
+            tzinfo=timezone.utc
+        ),
+        reverse=True
+    )
+
+    if not items:
+        raise RuntimeError(
+            f"No Landsat 8/9 Level-2 surface-temperature scenes were found for {area_name}."
+        )
+
+    selected_item = None
+    selected_result = None
+    scene_errors = []
+
+    # Try the newest scenes first. A scene can have no usable ST pixels
+    # because of clouds, shadows, water, missing auxiliary data or QA.
+    for candidate in items[:20]:
+        try:
+            signed_item = planetary_computer.sign_inplace(candidate)
+            scene_result = _read_landsat_lst_scene(
+                signed_item,
+                bbox,
+                area_name
+            )
+
+            # A handful of 100 m pixels is not a stable neighbourhood summary.
+            if scene_result["valid_pixels"] < 3:
+                raise RuntimeError(
+                    "Fewer than 3 valid 100 m surface-temperature pixels remain."
+                )
+
+            selected_item = signed_item
+            selected_result = scene_result
+            break
+
+        except Exception as exc:
+            scene_errors.append(str(exc))
+            print(
+                f"Landsat LST scene skipped for {area_name} "
+                f"({candidate.id}): {exc}"
+            )
+
+    if selected_item is None or selected_result is None:
+        detail = scene_errors[-1] if scene_errors else "No usable scene."
+        raise RuntimeError(
+            f"No usable Landsat surface-temperature scene was found for "
+            f"{area_name}. Last issue: {detail}"
+        )
+
+    values = selected_result["valid_temperatures"]
+    mean_lst = float(np.mean(values))
+    median_lst = float(np.median(values))
+    p90_lst = float(np.percentile(values, 90))
+
+    slug = re.sub(
+        r"[^a-z0-9]+",
+        "_",
+        area_name.lower()
+    ).strip("_")
+
+    image_filename = f"lst_{slug}.png"
+    image_path = IMAGE_DIR / image_filename
+
+    plot_values = np.where(
+        selected_result["valid_mask"],
+        selected_result["temperature_array"],
+        np.nan
+    )
+
+    fig, ax = plt.subplots(figsize=(9, 7))
+    image = ax.imshow(plot_values, cmap="inferno")
+    fig.colorbar(image, ax=ax, label="Land surface temperature (°C)")
+    ax.set_title(f"{area_name} - Landsat Land Surface Temperature")
+    ax.axis("off")
+    fig.savefig(
+        image_path,
+        dpi=180,
+        bbox_inches="tight"
+    )
+    plt.close(fig)
+
+    return {
+        "area_name": area_name,
+        "mean_lst_c": round(mean_lst, 2),
+        "median_lst_c": round(median_lst, 2),
+        "p90_lst_c": round(p90_lst, 2),
+        "valid_pixels": selected_result["valid_pixels"],
+        "total_pixels": selected_result["total_pixels"],
+        "valid_pixel_percentage": round(
+            selected_result["valid_pixels"]
+            / selected_result["total_pixels"] * 100,
+            2
+        ),
+        "observation_date": selected_item.datetime.isoformat(),
+        "scene_id": selected_item.id,
+        "scene_cloud_cover": selected_item.properties.get(
+            "eo:cloud_cover"
+        ),
+        "nominal_resolution_m": 100,
+        "max_st_uncertainty_k": LANDSAT_MAX_ST_UNCERTAINTY_K,
+        "source": "Landsat 8/9 Collection 2 Level-2 ST_B10",
+        "image": f"images/{image_filename}",
+        "qa_mask": (
+            "Fill, dilated cloud, cirrus, cloud, cloud shadow, snow, "
+            "water and ST uncertainty above 2 K excluded"
+        )
+    }
