@@ -61,7 +61,8 @@
                 <span class="status-tag">LANDSAT ARCHIVE</span>
             </div>
 
-            <form method="GET" action="{{ url_for('main.historical_analysis') }}">
+            <form method="GET" action="{{ url_for('main.historical_analysis') }}"
+                  onsubmit="const button=this.querySelector('button[type=submit]'); if(button){button.disabled=true; button.innerHTML='<i class=&quot;bi bi-hourglass-split&quot;></i> Scanning Landsat archive... Keep this page open';}">
                 <input type="hidden" name="load" value="1">
                 <div class="stats-grid">
                     <div class="stat-card">
@@ -97,7 +98,8 @@
                             <option value="3" {% if selected_years == 3 %}selected{% endif %}>3 years · More data</option>
                         </select>
                         <p style="font-size:12px;color:#8290a5;margin-top:8px;">
-                            Longer periods require more satellite scenes to be processed.
+                            One year checks one candidate per month for speed.
+                            Two- and three-year searches compare up to two candidates per month.
                         </p>
                     </div>
                 </div>
