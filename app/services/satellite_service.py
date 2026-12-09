@@ -531,14 +531,40 @@ def _read_landsat_lst_scene(item, bbox, area_name):
     }
 
 
+def _landsat_scene_rank(candidate):
+    """Rank a usable scene by valid-pixel coverage, then by recency."""
+    item, scene_result = candidate
+    total_pixels = scene_result["total_pixels"]
+    valid_pixels = scene_result["valid_pixels"]
+    coverage = valid_pixels / total_pixels if total_pixels else 0.0
+    acquired_at = item.datetime
+    timestamp = (
+        acquired_at.timestamp()
+        if acquired_at is not None
+        else float("-inf")
+    )
+    return (coverage, valid_pixels, timestamp)
+
+
+def _select_best_landsat_scene(candidates):
+    """
+    Select the scene with the highest valid-pixel coverage.
+    If coverage ties, prefer more valid pixels, then the newest acquisition.
+    """
+    if not candidates:
+        raise ValueError("At least one usable Landsat scene is required.")
+    return max(candidates, key=_landsat_scene_rank)
+
+
 @lru_cache(maxsize=64)
 def analyze_land_surface_temperature(area_name, latitude, longitude):
     """
     Calculate a neighbourhood LST summary from the latest usable
     Landsat 8/9 Collection 2 Level-2 surface-temperature scene.
 
-    The ST_B10 asset is nominally 100 m. Cloud, cirrus, shadow, snow,
-    water, fill, and ST uncertainty > 3.5 K pixels are excluded.
+    The delivered Level-2 grid is 30 m; the TIRS thermal measurement
+    is natively 100 m and resampled to that grid. Cloud, cirrus, shadow,
+    snow, water, fill, and ST uncertainty > 3.5 K pixels are excluded.
     This is a single-scene daytime surface-temperature observation,
     not current air temperature or a multi-date climatology.
     """
@@ -582,13 +608,14 @@ def analyze_land_surface_temperature(area_name, latitude, longitude):
             f"No Landsat 8/9 Level-2 surface-temperature scenes were found for {area_name}."
         )
 
-    selected_item = None
-    selected_result = None
+    usable_candidates = []
     scene_errors = []
+    scenes_evaluated = 0
 
-    # Try the newest scenes first. A scene can have no usable ST pixels
-    # because of clouds, shadows, water, missing auxiliary data or QA.
+    # Search newest-first, but compare coverage across candidates rather
+    # than taking the first scene with a few passing pixels.
     for candidate in items[:20]:
+        scenes_evaluated += 1
         try:
             signed_item = planetary_computer.sign_inplace(candidate)
             scene_result = _read_landsat_lst_scene(
@@ -597,15 +624,34 @@ def analyze_land_surface_temperature(area_name, latitude, longitude):
                 area_name
             )
 
-            # A handful of 100 m pixels is not a stable neighbourhood summary.
+            # Require at least three valid product-grid pixels for a summary.
             if scene_result["valid_pixels"] < 3:
                 raise RuntimeError(
-                    "Fewer than 3 valid 100 m surface-temperature pixels remain."
+                    "Fewer than 3 valid 30 m product-grid pixels remain."
                 )
 
-            selected_item = signed_item
-            selected_result = scene_result
-            break
+            usable_candidates.append((signed_item, scene_result))
+            coverage = (
+                scene_result["valid_pixels"]
+                / scene_result["total_pixels"]
+                * 100
+            )
+            print(
+                f"Landsat candidate scored for {area_name} "
+                f"({candidate.id}): "
+                f"{scene_result['valid_pixels']}/"
+                f"{scene_result['total_pixels']} valid pixels "
+                f"({coverage:.2f}%)."
+            )
+
+            # A 100% coverage scene is the maximum possible. Since the
+            # search is newest-first, no unvisited scene can beat it.
+            if scene_result["valid_pixels"] == scene_result["total_pixels"]:
+                print(
+                    f"Landsat scene search reached full coverage for "
+                    f"{area_name}; stopping at newest full-coverage scene."
+                )
+                break
 
         except Exception as exc:
             scene_errors.append(str(exc))
@@ -614,12 +660,29 @@ def analyze_land_surface_temperature(area_name, latitude, longitude):
                 f"({candidate.id}): {exc}"
             )
 
-    if selected_item is None or selected_result is None:
+    if not usable_candidates:
         detail = scene_errors[-1] if scene_errors else "No usable scene."
         raise RuntimeError(
             f"No usable Landsat surface-temperature scene was found for "
             f"{area_name}. Last issue: {detail}"
         )
+
+    selected_item, selected_result = _select_best_landsat_scene(
+        usable_candidates
+    )
+    selected_coverage = (
+        selected_result["valid_pixels"]
+        / selected_result["total_pixels"]
+        * 100
+    )
+    print(
+        f"Selected Landsat scene for {area_name}: {selected_item.id} "
+        f"with {selected_result['valid_pixels']}/"
+        f"{selected_result['total_pixels']} valid pixels "
+        f"({selected_coverage:.2f}%), after evaluating "
+        f"{scenes_evaluated} scene(s) and comparing "
+        f"{len(usable_candidates)} usable candidate(s)."
+    )
 
     values = selected_result["valid_temperatures"]
     mean_lst = float(np.mean(values))
@@ -670,7 +733,13 @@ def analyze_land_surface_temperature(area_name, latitude, longitude):
         "scene_cloud_cover": selected_item.properties.get(
             "eo:cloud_cover"
         ),
-        "nominal_resolution_m": 100,
+        "product_grid_resolution_m": 30,
+        "native_thermal_resolution_m": 100,
+        "scenes_evaluated": scenes_evaluated,
+        "usable_scenes_compared": len(usable_candidates),
+        "selection_strategy": (
+            "Highest valid-pixel coverage; newest acquisition wins ties"
+        ),
         "max_st_uncertainty_k": LANDSAT_MAX_ST_UNCERTAINTY_K,
         "source": "Landsat 8/9 Collection 2 Level-2 ST_B10",
         "image": f"images/{image_filename}",
