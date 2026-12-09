@@ -75,7 +75,7 @@ def test_historical_weather_rejects_a_distant_hour(monkeypatch):
         lambda *args, **kwargs: FakeResponse(_payload()),
     )
 
-    with pytest.raises(ValueError, match="not close enough"):
+    with pytest.raises(ValueError, match="close enough to the satellite pass"):
         get_historical_weather_at_time(
             20.0059,
             73.7621,
