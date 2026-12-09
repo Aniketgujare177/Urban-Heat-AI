@@ -468,6 +468,8 @@ def historical_analysis():
 
     selected_city = request.args.get("city", "Nashik")
     selected_area_name = request.args.get("area", "")
+    load_requested = request.args.get("load") == "1"
+    requested_years = request.args.get("years", "1")
 
     if selected_city not in CITY_DATA:
         selected_city = "Nashik"
@@ -488,13 +490,19 @@ def historical_analysis():
     y_ticks = []
     x_labels = []
 
-    if selected_area:
+    selected_years = 1
+
+    if load_requested and selected_area:
         try:
+            selected_years = int(requested_years)
+            if selected_years not in (1, 2, 3):
+                raise ValueError("Choose a historical period of 1, 2 or 3 years.")
+
             historical_data = analyze_land_surface_temperature_history(
                 area_name=selected_area["name"],
                 latitude=selected_area["lat"],
                 longitude=selected_area["lon"],
-                years=3,
+                years=selected_years,
                 min_valid_coverage=0.20,
                 max_candidates_per_month=2
             )
@@ -587,6 +595,8 @@ def historical_analysis():
         chart_polyline=chart_polyline,
         y_ticks=y_ticks,
         x_labels=x_labels,
+        selected_years=selected_years,
+        load_requested=load_requested,
         error=error
     )
 
