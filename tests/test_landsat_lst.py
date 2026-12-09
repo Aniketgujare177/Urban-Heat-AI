@@ -22,13 +22,19 @@ def test_landsat_mask_rejects_cloud_water_fill_and_high_uncertainty():
             0,          # fill ST DN
             1 << 7,     # water
             0,          # high ST uncertainty
-            1 << 2,     # cirrus
+            0,          # terrain occlusion is carried by QA_RADSAT
         ]],
         dtype=np.uint16,
     )
     st_qa = np.array([[100, 100, 100, 100, 201, 100]], dtype=np.int16)
+    qa_radsat = np.array(
+        [[0, 0, 0, 0, 0, 1 << 11]],
+        dtype=np.uint16,
+    )
 
-    valid = _landsat_lst_valid_mask(st_dn, qa_pixel, st_qa)
+    valid = _landsat_lst_valid_mask(
+        st_dn, qa_pixel, st_qa, qa_radsat=qa_radsat
+    )
 
     assert valid.tolist() == [[True, False, False, False, False, False]]
 
@@ -49,4 +55,5 @@ def test_landsat_quality_arrays_must_have_matching_shapes():
             np.ones((2, 2), dtype=np.uint16),
             np.zeros((2, 2), dtype=np.uint16),
             np.zeros((1, 2), dtype=np.int16),
+            np.zeros((2, 2), dtype=np.uint16),
         )
