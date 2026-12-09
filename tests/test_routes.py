@@ -377,5 +377,5 @@ def test_historical_analysis_accepts_selected_one_year_period(client, monkeypatc
 
     assert response.status_code == 200
     assert captured["years"] == 1
-    assert captured["max_candidates_per_month"] == 2
+    assert captured["max_candidates_per_month"] == 1
     assert b"Historical LST" in response.data
