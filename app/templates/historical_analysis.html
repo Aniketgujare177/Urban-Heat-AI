@@ -198,6 +198,77 @@
             </div>
 
             <div style="margin-top:28px;">
+                <h3>Seasonal heat comparison</h3>
+                <p style="font-size:12px;color:#8290a5;">
+                    Seasons follow the India Meteorological Department's four-season grouping.
+                    Each seasonal value is the unweighted average of the available monthly scene means.
+                    A season is shown only when at least two-thirds of its months have qualifying observations.
+                    This is a comparison of sampled daytime land-surface temperatures, not an air-temperature or climate-normal series.
+                </p>
+
+                {% if season_years %}
+                <div style="overflow-x:auto;">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Season</th>
+                                <th>Months</th>
+                                {% for year in season_years %}
+                                <th>{{ year }}</th>
+                                {% endfor %}
+                                <th>Observed change</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in season_comparisons %}
+                            <tr>
+                                <td><strong>{{ row.season_name }}</strong></td>
+                                <td style="font-size:12px;">
+                                    {{ row.required_month_count }}/{{ row.expected_month_count }} required
+                                </td>
+                                {% for year in season_years %}
+                                <td>
+                                    {% set value = row.yearly_values.get(year|string) %}
+                                    {% set detail = row.yearly_details.get(year|string) %}
+                                    {% if value is not none %}
+                                    <strong>{{ value }}°C</strong>
+                                    <div style="font-size:11px;color:#8290a5;">
+                                        {{ detail.observed_month_count }}/{{ detail.expected_month_count }} months ·
+                                        {{ detail.mean_valid_pixel_percentage }}% avg coverage
+                                    </div>
+                                    {% else %}
+                                    <span style="color:#8290a5;">
+                                        Insufficient data
+                                    </span>
+                                    <div style="font-size:11px;color:#8290a5;">
+                                        {{ detail.observed_month_count }}/{{ detail.required_month_count }} required months
+                                    </div>
+                                    {% endif %}
+                                </td>
+                                {% endfor %}
+                                <td>
+                                    {% if row.change_c is not none %}
+                                    <strong>
+                                        {% if row.change_c > 0 %}+{% endif %}{{ row.change_c }}°C
+                                    </strong>
+                                    <div style="font-size:11px;color:#8290a5;">
+                                        {{ row.comparison_start_year }} → {{ row.comparison_end_year }}
+                                    </div>
+                                    {% else %}
+                                    <span style="color:#8290a5;">Need 2 qualifying years</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p>Seasonal comparison is not available for this selection.</p>
+                {% endif %}
+            </div>
+
+            <div style="margin-top:28px;">
                 <h3>Same-month comparison across years</h3>
                 <p style="font-size:12px;color:#8290a5;">
                     Compare the same calendar month across the selected years.
