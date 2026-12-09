@@ -292,6 +292,74 @@
             {% endif %}
             {% endif %}
 
+            <!-- LANDSAT LAND SURFACE TEMPERATURE -->
+            {% if lst_data %}
+            <div style="margin-top:24px;">
+                <h3>Land Surface Temperature (Landsat)</h3>
+                <p style="font-size:12px;color:#8290a5;">
+                    Surface temperature from a Landsat daytime satellite overpass.
+                    This is different from live atmospheric air temperature.
+                </p>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-heading">Mean Surface Temperature</div>
+                        <h2>{{ lst_data.mean_lst_c }}°C</h2>
+                        <p>Landsat 8/9 · ST_B10 · nominal 100 m</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-heading">Median Surface Temperature</div>
+                        <h2>{{ lst_data.median_lst_c }}°C</h2>
+                        <p>Median of valid pixels</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-heading">90th Percentile</div>
+                        <h2>{{ lst_data.p90_lst_c }}°C</h2>
+                        <p>Upper-tail surface temperature</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-heading">Valid LST Pixels</div>
+                        <h2>{{ lst_data.valid_pixels }} / {{ lst_data.total_pixels }}</h2>
+                        <p>{{ lst_data.valid_pixel_percentage }}% passed quality checks</p>
+                    </div>
+                </div>
+
+                <p style="font-size:12px;color:#8290a5;margin-top:12px;">
+                    Acquisition: {{ lst_data.observation_date }}
+                    · Scene: {{ lst_data.scene_id }}
+                    · Scene cloud cover: {{ lst_data.scene_cloud_cover|default('N/A', true) }}%
+                </p>
+
+                {% if lst_data.image %}
+                <img
+                    src="{{ url_for('static', filename=lst_data.image) }}"
+                    alt="Landsat land surface temperature map for {{ selected_area_name }}"
+                    style="display:block;width:100%;max-width:720px;border-radius:12px;margin-top:16px;"
+                >
+                {% endif %}
+
+                <p style="font-size:12px;color:#8290a5;margin-top:12px;">
+                    Quality filtering: {{ lst_data.qa_mask }}.
+                    Maximum accepted ST_QA uncertainty:
+                    {{ lst_data.max_st_uncertainty_k }} K.
+                </p>
+
+                <p style="font-size:12px;color:#8290a5;">
+                    This is a historical satellite surface-temperature observation,
+                    not current air temperature. It is displayed for analysis only
+                    and is not yet an input to the existing Random Forest model.
+                </p>
+            </div>
+            {% elif lst_error %}
+            <p style="color:#dc3545;margin-top:12px;">
+                <i class="bi bi-exclamation-circle"></i>
+                {{ lst_error }}
+            </p>
+            {% endif %}
+
             {% if satellite_error %}
             <p style="color:#dc3545;margin-top:12px;">
                 <i class="bi bi-exclamation-circle"></i>
