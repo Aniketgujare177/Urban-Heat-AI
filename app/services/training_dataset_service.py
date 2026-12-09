@@ -194,6 +194,17 @@ def build_real_world_training_record(
     if not -1 <= mean_ndvi <= 1:
         raise ValueError("mean_ndvi must be between -1 and 1.")
 
+    expected_weather_units = {
+        "temperature_unit": "°C",
+        "humidity_unit": "%",
+        "wind_speed_unit": "m/s",
+    }
+    for field, expected_unit in expected_weather_units.items():
+        if weather_observation.get(field) != expected_unit:
+            raise ValueError(
+                f"{field} must be {expected_unit!r} for this dataset."
+            )
+
     weather_model = str(weather_observation.get("model", "")).strip()
     weather_source = str(weather_observation.get("source", "")).strip()
     vegetation_source = str(vegetation_observation.get("source", "")).strip()
