@@ -152,3 +152,11 @@ def test_dataset_csv_refuses_an_unexpected_existing_schema(tmp_path):
             [_build_record()],
             output_path,
         )
+
+
+def test_build_real_world_record_rejects_mixed_weather_units():
+    observations = _observations()
+    observations[1]["wind_speed_unit"] = "km/h"
+
+    with pytest.raises(ValueError, match="wind_speed_unit must be 'm/s'"):
+        _build_record(observations)
