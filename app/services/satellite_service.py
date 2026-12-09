@@ -54,17 +54,31 @@ def _parse_vegetation_target_datetime(value):
 
 
 def _rank_sentinel_items_by_time(items, target_datetime):
-    """Rank Sentinel-2 scenes by temporal proximity, then cloud cover."""
-    def rank(item):
+    """Rank scenes within +/- 15 days by proximity, then cloud cover."""
+    ranked = []
+    for item in items:
         if item.datetime is None:
-            return (float("inf"), 100.0, item.id)
-        time_difference = abs(
-            (item.datetime - target_datetime).total_seconds()
-        )
-        cloud_cover = item.properties.get("eo:cloud_cover", 100)
-        return (time_difference, cloud_cover, item.id)
+            continue
 
-    return sorted(items, key=rank)
+        time_difference = abs(item.datetime - target_datetime)
+        if time_difference > timedelta(days=15):
+            continue
+
+        cloud_cover = item.properties.get("eo:cloud_cover")
+        try:
+            cloud_cover = float(cloud_cover)
+        except (TypeError, ValueError):
+            cloud_cover = 100.0
+
+        ranked.append((
+            time_difference.total_seconds(),
+            cloud_cover,
+            item.id,
+            item,
+        ))
+
+    ranked.sort(key=lambda entry: entry[:3])
+    return [entry[3] for entry in ranked]
 
 
 def analyze_vegetation(area_name, latitude, longitude):
