@@ -58,11 +58,11 @@ def test_historical_weather_matches_nearest_hour_and_keeps_provenance(
     assert result["wind_speed"] == 2.8
     assert result["time_difference_minutes"] == 20.0
     assert result["matched_datetime"] == "2026-11-08T06:00:00+00:00"
-    assert result["model"] == "era5_land"
+    assert result["model"] == "era5_seamless"
     assert "reanalysis" in result["source"]
     assert result["wind_speed_unit"] == "m/s"
 
-    assert captured["params"]["models"] == "era5_land"
+    assert captured["params"]["models"] == "era5_seamless"
     assert captured["params"]["timezone"] == "UTC"
     assert captured["params"]["wind_speed_unit"] == "ms"
     assert captured["params"]["start_date"] == "2026-11-08"
