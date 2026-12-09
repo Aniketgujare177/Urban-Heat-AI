@@ -235,6 +235,9 @@
                                     <div style="font-size:11px;color:#8290a5;">
                                         {{ detail.observed_month_count }}/{{ detail.expected_month_count }} months ·
                                         {{ detail.mean_valid_pixel_percentage }}% avg coverage
+                                        <div style="font-size:10px;color:#8290a5;">
+                                            Observed: {{ detail.observed_months|join(", ") }}
+                                        </div>
                                     </div>
                                     {% else %}
                                     <span style="color:#8290a5;">
