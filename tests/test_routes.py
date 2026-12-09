@@ -167,7 +167,7 @@ def test_prediction_post_uses_satellite_environmental_inputs(client, monkeypatch
     assert b"ESA WorldCover project 2021" in response.data
     assert b"Share of valid mapped pixels" in response.data
     assert b"Land Surface Temperature (Landsat)" in response.data
-    assert b"36.4Â°C" in response.data
+    assert "36.4°C".encode("utf-8") in response.data
     assert b"not yet an input to the existing Random Forest model" in response.data
     assert b"32.5%" in response.data
     assert b"61.2%" in response.data
