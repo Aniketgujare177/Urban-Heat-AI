@@ -104,8 +104,12 @@ def test_prediction_post_uses_satellite_environmental_inputs(client, monkeypatch
         "observation_date": "2026-12-01T05:00:00Z",
         "scene_id": "LC09_L2SP_TEST",
         "scene_cloud_cover": 4.2,
-        "nominal_resolution_m": 100,
-        "max_st_uncertainty_k": 2.0,
+        "product_grid_resolution_m": 30,
+        "native_thermal_resolution_m": 100,
+        "scenes_evaluated": 5,
+        "usable_scenes_compared": 3,
+        "selection_strategy": "Highest valid-pixel coverage; newest acquisition wins ties",
+        "max_st_uncertainty_k": 3.5,
         "source": "Landsat 8/9 Collection 2 Level-2 ST_B10",
         "qa_mask": "cloud and uncertainty masks applied",
         "image": None,
@@ -168,6 +172,11 @@ def test_prediction_post_uses_satellite_environmental_inputs(client, monkeypatch
     assert b"Share of valid mapped pixels" in response.data
     assert b"Land Surface Temperature (Landsat)" in response.data
     assert "36.4°C".encode("utf-8") in response.data
+    assert b"30 m product grid" in response.data
+    assert b"native resolution: 100 m" in response.data
+    assert b"Highest valid-pixel coverage" in response.data
+    assert b"Evaluated 5 scene(s)" in response.data
+    assert b"Maximum accepted ST_QA uncertainty:" in response.data
     assert b"not yet an input to the existing Random Forest model" in response.data
     assert b"32.5%" in response.data
     assert b"61.2%" in response.data
