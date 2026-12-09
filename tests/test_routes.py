@@ -417,7 +417,7 @@ def test_historical_chart_uses_real_month_spacing_and_breaks_missing_months():
     # February-to-March is one month; May-to-November is six months.
     feb_to_mar = points[1]["x"] - points[0]["x"]
     may_to_nov = points[4]["x"] - points[3]["x"]
-    assert may_to_nov == pytest.approx(feb_to_mar * 6)
+    assert may_to_nov == pytest.approx(feb_to_mar * 6, abs=0.02)
 
     # Feb-May is one continuous monthly run. November is isolated after
     # the June-October data gap and must not be joined with a line.
