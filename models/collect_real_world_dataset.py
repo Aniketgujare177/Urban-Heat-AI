@@ -6,6 +6,7 @@ Run from the repository root:
 """
 
 import argparse
+from datetime import datetime
 from pathlib import Path
 
 from app.routes import CITY_DATA
@@ -107,14 +108,16 @@ def collect_area_records(city, area_name, years=1):
                 built_up_observation=built_up,
             )
             records.append(record)
+            sentinel_offset_days = abs(
+                (
+                    datetime.fromisoformat(record["sentinel_satellite_date"])
+                    - datetime.fromisoformat(record["observation_datetime"])
+                ).total_seconds()
+            ) / 86400
             print(
                 f"  Added: LST={record['target_lst_c']:.2f} °C, "
                 f"weather offset={record['weather_time_difference_minutes']:.1f} min, "
-                f"Sentinel offset="
-                f"{abs((__import__('datetime').datetime.fromisoformat("
-                f"record['sentinel_satellite_date']) - "
-                f"__import__('datetime').datetime.fromisoformat("
-                f"record['observation_datetime'])).total_seconds()) / 86400:.1f} days"
+                f"Sentinel offset={sentinel_offset_days:.1f} days"
             )
         except Exception as exc:
             skipped.append((month, str(exc)))
