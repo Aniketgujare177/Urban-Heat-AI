@@ -32,12 +32,12 @@ def test_sentinel_scene_ranking_prefers_nearest_date_before_cloud_cover():
     target = datetime(2026, 11, 8, 5, 0, tzinfo=timezone.utc)
     clearest_but_far = _item(
         "S2_CLEAR_FAR",
-        datetime(2026, 11, 20, 5, 0, tzinfo=timezone.utc),
+        datetime(2026, 11, 2, 5, 0, tzinfo=timezone.utc),
         1.0,
     )
     nearest_but_cloudier = _item(
         "S2_NEAREST",
-        datetime(2026, 11, 9, 5, 0, tzinfo=timezone.utc),
+        datetime(2026, 11, 6, 5, 0, tzinfo=timezone.utc),
         12.0,
     )
     equally_near_clearer = _item(
@@ -58,16 +58,16 @@ def test_sentinel_scene_ranking_prefers_nearest_date_before_cloud_cover():
     ]
 
 
-def test_sentinel_scene_ranking_excludes_scenes_outside_15_day_window():
+def test_sentinel_scene_ranking_uses_only_scenes_before_target_within_15_days():
     target = datetime(2026, 11, 8, 5, 0, tzinfo=timezone.utc)
     inside_window = _item(
         "S2_IN",
-        datetime(2026, 11, 23, 5, 0, tzinfo=timezone.utc),
+        datetime(2026, 11, 3, 5, 0, tzinfo=timezone.utc),
         8.0,
     )
     outside_window = _item(
         "S2_OUT",
-        datetime(2026, 11, 23, 5, 1, tzinfo=timezone.utc),
+        datetime(2026, 10, 23, 4, 59, tzinfo=timezone.utc),
         0.1,
     )
 
@@ -80,7 +80,7 @@ def test_sentinel_scene_ranking_excludes_scenes_outside_15_day_window():
 
 
 def test_sentinel_scene_ranking_uses_cloud_cover_as_a_tie_breaker():
-    target = datetime(2026, 11, 8, 5, 0, tzinfo=timezone.utc)
+    target = datetime(2026, 11, 8, 10, 0, tzinfo=timezone.utc)
     clear = _item(
         "S2_CLEAR",
         datetime(2026, 11, 8, 10, 0, tzinfo=timezone.utc),
