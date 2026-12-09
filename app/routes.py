@@ -463,6 +463,99 @@ def area_analysis():
 # HISTORICAL LAND SURFACE TEMPERATURE ANALYSIS
 # --------------------------------------------------
 
+def _build_historical_chart(observations):
+    """Build a calendar-spaced chart and break lines across missing months."""
+    if not observations:
+        return [], [], [], []
+
+    temperatures = [record["mean_lst_c"] for record in observations]
+    y_min = float(floor(min(temperatures) - 1))
+    y_max = float(ceil(max(temperatures) + 1))
+    if y_max <= y_min:
+        y_max = y_min + 2
+
+    left, right = 76, 960
+    top, bottom = 34, 270
+    plot_width = right - left
+    plot_height = bottom - top
+
+    month_numbers = [
+        int(record["month"][:4]) * 12 + int(record["month"][5:7]) - 1
+        for record in observations
+    ]
+    first_month = month_numbers[0]
+    last_month = month_numbers[-1]
+    month_span = last_month - first_month
+
+    chart_points = []
+    chart_segments = []
+    current_segment = []
+    previous_month = None
+
+    for month_number, record in zip(month_numbers, observations):
+        if month_span == 0:
+            x = left + plot_width / 2
+        else:
+            x = left + (
+                (month_number - first_month) / month_span
+            ) * plot_width
+
+        y = bottom - (
+            (record["mean_lst_c"] - y_min) / (y_max - y_min)
+        ) * plot_height
+
+        chart_points.append({
+            "x": round(x, 2),
+            "y": round(y, 2),
+            "month": record["month"],
+            "mean_lst_c": record["mean_lst_c"],
+            "scene_id": record["scene_id"]
+        })
+
+        # Do not draw a line over missing calendar months.
+        if previous_month is not None and month_number - previous_month > 1:
+            if len(current_segment) >= 2:
+                chart_segments.append(" ".join(current_segment))
+            current_segment = []
+
+        current_segment.append(f"{round(x, 2)},{round(y, 2)}")
+        previous_month = month_number
+
+    if len(current_segment) >= 2:
+        chart_segments.append(" ".join(current_segment))
+
+    y_ticks = []
+    for tick_index in range(5):
+        value = y_min + ((y_max - y_min) * tick_index / 4)
+        y = bottom - ((value - y_min) / (y_max - y_min)) * plot_height
+        y_ticks.append({
+            "y": round(y, 2),
+            "value": round(value, 1)
+        })
+
+    tick_step = 3 if month_span <= 18 else 6
+    tick_months = list(range(first_month, last_month + 1, tick_step))
+    if not tick_months or tick_months[-1] != last_month:
+        tick_months.append(last_month)
+
+    x_labels = []
+    for month_number in tick_months:
+        year, month_zero_based = divmod(month_number, 12)
+        x = (
+            left + plot_width / 2
+            if month_span == 0
+            else left + (
+                (month_number - first_month) / month_span
+            ) * plot_width
+        )
+        x_labels.append({
+            "x": round(x, 2),
+            "label": f"{year}-{month_zero_based + 1:02d}"
+        })
+
+    return chart_points, chart_segments, y_ticks, x_labels
+
+
 @main.route("/historical-analysis")
 def historical_analysis():
 
@@ -486,7 +579,7 @@ def historical_analysis():
     historical_data = None
     error = None
     chart_points = []
-    chart_polyline = ""
+    chart_segments = []
     y_ticks = []
     x_labels = []
 
@@ -508,70 +601,12 @@ def historical_analysis():
             )
 
             observations = historical_data["observations"]
-            temperatures = [
-                record["mean_lst_c"] for record in observations
-            ]
-
-            if observations:
-                y_min = float(floor(min(temperatures) - 1))
-                y_max = float(ceil(max(temperatures) + 1))
-                if y_max <= y_min:
-                    y_max = y_min + 2
-
-                left, right = 76, 960
-                top, bottom = 34, 270
-                plot_width = right - left
-                plot_height = bottom - top
-
-                for index, record in enumerate(observations):
-                    if len(observations) == 1:
-                        x = left + plot_width / 2
-                    else:
-                        x = left + (
-                            index / (len(observations) - 1)
-                        ) * plot_width
-
-                    y = bottom - (
-                        (record["mean_lst_c"] - y_min)
-                        / (y_max - y_min)
-                    ) * plot_height
-
-                    chart_points.append({
-                        "x": round(x, 2),
-                        "y": round(y, 2),
-                        "month": record["month"],
-                        "mean_lst_c": record["mean_lst_c"],
-                        "scene_id": record["scene_id"]
-                    })
-
-                chart_polyline = " ".join(
-                    f"{point['x']},{point['y']}"
-                    for point in chart_points
-                )
-
-                for tick_index in range(5):
-                    value = y_min + (
-                        (y_max - y_min) * tick_index / 4
-                    )
-                    y = bottom - (
-                        (value - y_min) / (y_max - y_min)
-                    ) * plot_height
-                    y_ticks.append({
-                        "y": round(y, 2),
-                        "value": round(value, 1)
-                    })
-
-                label_indices = sorted(set([
-                    0,
-                    len(observations) // 2,
-                    len(observations) - 1
-                ]))
-                for index in label_indices:
-                    point = chart_points[index]
-                    x_labels.append({
-                        "x": point["x"],
-                        "label": point["month"]
-                    })
+            (
+                chart_points,
+                chart_segments,
+                y_ticks,
+                x_labels
+            ) = _build_historical_chart(observations)
 
         except Exception as exc:
             print(
@@ -592,7 +627,7 @@ def historical_analysis():
         selected_area_name=selected_area_name,
         historical_data=historical_data,
         chart_points=chart_points,
-        chart_polyline=chart_polyline,
+        chart_segments=chart_segments,
         y_ticks=y_ticks,
         x_labels=x_labels,
         selected_years=selected_years,
