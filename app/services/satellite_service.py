@@ -27,7 +27,6 @@ IMAGE_DIR = PROJECT_ROOT / "app" / "static" / "images"
 IMAGE_DIR.mkdir(parents=True, exist_ok=True)
 
 
-@lru_cache(maxsize=64)
 def _parse_vegetation_target_datetime(value):
     """Parse an ISO timestamp and require an explicit timezone offset."""
     if isinstance(value, datetime):
@@ -81,9 +80,20 @@ def _rank_sentinel_items_by_time(items, target_datetime):
     return [entry[3] for entry in ranked]
 
 
-def analyze_vegetation(area_name, latitude, longitude):
+@lru_cache(maxsize=128)
+def analyze_vegetation(
+    area_name,
+    latitude,
+    longitude,
+    observation_datetime=None
+):
+    """Estimate vegetation with optional past-only alignment to Landsat.
 
-    # Approximately 500 metres around the selected location
+    With no observation time, search the preceding 90 days and choose the
+    clearest scene, preserving the current area-analysis behaviour. When a
+    Landsat time is supplied, search only the 15 days before that pass and
+    prioritize the closest date, then cloud cover.
+    """
     bbox = [
         longitude - 0.005,
         latitude - 0.005,
@@ -93,8 +103,16 @@ def analyze_vegetation(area_name, latitude, longitude):
 
     catalog = Client.open(CATALOG_URL)
 
-    end = datetime.now(timezone.utc)
-    start = end - timedelta(days=90)
+    target_datetime = None
+    if observation_datetime is None:
+        end = datetime.now(timezone.utc)
+        start = end - timedelta(days=90)
+    else:
+        target_datetime = _parse_vegetation_target_datetime(
+            observation_datetime
+        )
+        start = target_datetime - timedelta(days=15)
+        end = target_datetime
 
     search = catalog.search(
         collections=["sentinel-2-l2a"],
@@ -108,14 +126,21 @@ def analyze_vegetation(area_name, latitude, longitude):
 
     if not items:
         raise RuntimeError(
-            f"No suitable satellite image found for {area_name}."
+            f"No suitable satellite image found for {area_name} "
+            "within the requested date window."
         )
 
-    items.sort(
-        key=lambda item: item.properties.get(
-            "eo:cloud_cover", 100
+    if target_datetime is None:
+        items.sort(
+            key=lambda item: item.properties.get("eo:cloud_cover", 100)
         )
-    )
+    else:
+        items = _rank_sentinel_items_by_time(items, target_datetime)
+        if not items:
+            raise RuntimeError(
+                f"No Sentinel-2 scene acquired in the 15 days before "
+                f"the Landsat pass was found for {area_name}."
+            )
 
     item = planetary_computer.sign_inplace(items[0])
 
