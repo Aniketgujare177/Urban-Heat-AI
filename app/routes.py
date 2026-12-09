@@ -2,6 +2,7 @@
 from flask import Blueprint, render_template, request, send_file
 from datetime import datetime
 from io import BytesIO
+from math import ceil, floor
 
 import folium
 import requests
@@ -504,8 +505,8 @@ def historical_analysis():
             ]
 
             if observations:
-                y_min = float(np.floor(min(temperatures) - 1))
-                y_max = float(np.ceil(max(temperatures) + 1))
+                y_min = float(floor(min(temperatures) - 1))
+                y_max = float(ceil(max(temperatures) + 1))
                 if y_max <= y_min:
                     y_max = y_min + 2
 
