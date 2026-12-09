@@ -476,6 +476,7 @@ def predictions():
 
     weather = None
     prediction = None
+    prediction_inputs = None
     error = None
 
     form_values = {
@@ -524,14 +525,17 @@ def predictions():
                         f"must be between {minimum} and {maximum}."
                     )
 
-            # Use live weather with manually supplied land data
-            prediction = predict_heat_risk(
-                temperature=weather["temperature"],
-                humidity=weather["humidity"],
-                vegetation=form_values["vegetation"],
-                wind_speed=weather["wind_speed"],
-                built_up_density=form_values["built_up_density"]
-            )
+            # Keep a record of the exact features sent to the model.
+            # Weather fields are live; land-cover fields are manual for now.
+            prediction_inputs = {
+                "temperature": weather["temperature"],
+                "humidity": weather["humidity"],
+                "vegetation": form_values["vegetation"],
+                "wind_speed": weather["wind_speed"],
+                "built_up_density": form_values["built_up_density"]
+            }
+
+            prediction = predict_heat_risk(**prediction_inputs)
 
         except (ValueError, KeyError) as exc:
             error = str(exc)
@@ -548,6 +552,7 @@ def predictions():
         selected_area=selected_area,
         weather=weather,
         prediction=prediction,
+        prediction_inputs=prediction_inputs,
         form_values=form_values,
         error=error
     )
