@@ -28,6 +28,9 @@ def _weather():
         "temperature": 31.2,
         "humidity": 48.0,
         "wind_speed": 2.4,
+        "temperature_unit": "°C",
+        "humidity_unit": "%",
+        "wind_speed_unit": "m/s",
         "model": "era5_land",
         "weather_grid_latitude": 20.0,
         "weather_grid_longitude": 73.75,
@@ -37,7 +40,7 @@ def _weather():
 
 def _vegetation():
     return {
-        "satellite_date": "2026-11-13T05:00:00+00:00",
+        "satellite_date": "2026-11-03T05:00:00+00:00",
         "scene_id": "S2_TEST_SCENE",
         "vegetation_percentage": 23.4,
         "mean_ndvi": 0.45,
