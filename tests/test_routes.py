@@ -92,6 +92,7 @@ def test_prediction_post_uses_satellite_environmental_inputs(client, monkeypatch
         "dataset_year": 2021,
         "product_version": "v200",
         "source": "ESA WorldCover 2021 v200",
+        "attribution": "© ESA WorldCover project 2021",
     }
     captured_inputs = {}
 
@@ -143,6 +144,8 @@ def test_prediction_post_uses_satellite_environmental_inputs(client, monkeypatch
     assert b"Input Data Used" in response.data
     assert b"Sentinel-2 L2A" in response.data
     assert b"ESA WorldCover 2021 v200" in response.data
+    assert b"ESA WorldCover project 2021" in response.data
+    assert b"Share of valid mapped pixels" in response.data
     assert b"32.5%" in response.data
     assert b"61.2%" in response.data
     assert b"Manual input" not in response.data
