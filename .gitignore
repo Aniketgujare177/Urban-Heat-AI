@@ -8,6 +8,11 @@ __pycache__/
 *.py[cod]
 *.pyo
 
+# Test and coverage artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+
 # Environment variables and secrets
 .env
 .env.*
