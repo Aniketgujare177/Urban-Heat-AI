@@ -276,6 +276,7 @@ def analyze_vegetation(
             float(vegetation_percentage), 2
         ),
         "valid_pixels": int(total_pixels),
+        "scene_id": item.id,
         "satellite_date": item.datetime.isoformat(),
         "cloud_cover": item.properties.get(
             "eo:cloud_cover"
