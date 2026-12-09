@@ -463,6 +463,120 @@ def area_analysis():
 # HISTORICAL LAND SURFACE TEMPERATURE ANALYSIS
 # --------------------------------------------------
 
+def _build_seasonal_comparison(observations):
+    """
+    Summarize selected monthly scene means into IMD meteorological seasons.
+
+    Seasonal values are the unweighted mean of observed monthly scene means.
+    To avoid presenting a very incomplete season as representative, require
+    at least two-thirds of the season's calendar months:
+      - Winter: 2 of 2 months
+      - Pre-monsoon: 2 of 3 months
+      - Southwest monsoon: 3 of 4 months
+      - Post-monsoon: 2 of 3 months
+
+    A year/season with insufficient observations remains None. No values
+    are interpolated, and changes compare the earliest and latest qualifying
+    years for that season.
+    """
+    seasons = [
+        ("Winter", (1, 2), 2),
+        ("Pre-monsoon", (3, 4, 5), 2),
+        ("Southwest monsoon", (6, 7, 8, 9), 3),
+        ("Post-monsoon", (10, 11, 12), 2),
+    ]
+
+    grouped = {}
+    all_years = set()
+
+    for record in observations:
+        year_text, month_text = record["month"].split("-")
+        year = int(year_text)
+        month = int(month_text)
+        all_years.add(year)
+        grouped.setdefault((year, month), []).append(record)
+
+    years = sorted(all_years)
+    comparisons = []
+
+    for season_name, season_months, required_months in seasons:
+        yearly_values = {}
+        yearly_details = {}
+
+        for year in years:
+            monthly_records = [
+                grouped[(year, month)][-1]
+                for month in season_months
+                if (year, month) in grouped
+            ]
+            observed_count = len(monthly_records)
+            monthly_names = [
+                record["month"] for record in monthly_records
+            ]
+
+            sufficient = observed_count >= required_months
+            seasonal_mean = (
+                round(
+                    sum(record["mean_lst_c"] for record in monthly_records)
+                    / observed_count,
+                    2
+                )
+                if sufficient else None
+            )
+
+            yearly_values[str(year)] = seasonal_mean
+            yearly_details[str(year)] = {
+                "observed_month_count": observed_count,
+                "required_month_count": required_months,
+                "expected_month_count": len(season_months),
+                "observed_months": monthly_names,
+                "mean_valid_pixel_percentage": (
+                    round(
+                        sum(
+                            record["valid_pixel_percentage"]
+                            for record in monthly_records
+                        ) / observed_count,
+                        1
+                    )
+                    if monthly_records else None
+                ),
+                "sufficient": sufficient
+            }
+
+        qualifying_years = [
+            year for year in years
+            if yearly_values[str(year)] is not None
+        ]
+
+        if len(qualifying_years) >= 2:
+            first_year = qualifying_years[0]
+            last_year = qualifying_years[-1]
+            change_c = round(
+                yearly_values[str(last_year)]
+                - yearly_values[str(first_year)],
+                2
+            )
+        else:
+            first_year = None
+            last_year = None
+            change_c = None
+
+        comparisons.append({
+            "season_name": season_name,
+            "months": season_months,
+            "required_month_count": required_months,
+            "expected_month_count": len(season_months),
+            "yearly_values": yearly_values,
+            "yearly_details": yearly_details,
+            "qualifying_years": qualifying_years,
+            "comparison_start_year": first_year,
+            "comparison_end_year": last_year,
+            "change_c": change_c
+        })
+
+    return years, comparisons
+
+
 def _build_same_month_comparison(observations):
     """
     Compare observed mean LST for the same calendar month across years.
@@ -648,6 +762,8 @@ def historical_analysis():
     x_labels = []
     seasonal_years = []
     seasonal_comparisons = []
+    season_years = []
+    season_comparisons = []
 
     selected_years = 1
 
@@ -669,6 +785,9 @@ def historical_analysis():
             observations = historical_data["observations"]
             seasonal_years, seasonal_comparisons = (
                 _build_same_month_comparison(observations)
+            )
+            season_years, season_comparisons = (
+                _build_seasonal_comparison(observations)
             )
             (
                 chart_points,
@@ -701,6 +820,8 @@ def historical_analysis():
         x_labels=x_labels,
         seasonal_years=seasonal_years,
         seasonal_comparisons=seasonal_comparisons,
+        season_years=season_years,
+        season_comparisons=season_comparisons,
         selected_years=selected_years,
         load_requested=load_requested,
         error=error
