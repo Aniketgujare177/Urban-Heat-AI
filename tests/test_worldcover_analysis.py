@@ -53,7 +53,7 @@ def test_built_up_coverage_counts_worldcover_class_50_and_ignores_nodata(
         count=1,
         dtype="uint8",
         crs="EPSG:4326",
-        transform=from_origin(73.755, 20.005, 0.002, 0.002),
+        transform=from_origin(73.745, 20.005, 0.002, 0.002),
         nodata=0,
     ) as dataset:
         dataset.write(land_cover, 1)
