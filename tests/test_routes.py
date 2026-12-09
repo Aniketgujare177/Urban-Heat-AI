@@ -324,6 +324,9 @@ def test_historical_analysis_renders_monthly_landsat_observations(
     assert b"2026-10" in response.data
     assert b"2026-11" in response.data
     assert b"Same-month comparison across years" in response.data
+    assert b"Seasonal heat comparison" in response.data
+    assert b"Southwest monsoon" in response.data
+    assert b"At least two-thirds" in response.data
     assert b"November" in response.data
     assert b"2025" in response.data
     assert b"2026" in response.data
@@ -495,3 +498,77 @@ def test_same_month_comparison_handles_empty_history():
 
     assert years == []
     assert comparisons == []
+
+
+
+def test_seasonal_comparison_uses_imd_month_groups_and_requires_coverage():
+    def record(month, mean, coverage=100.0):
+        return {
+            "month": month,
+            "mean_lst_c": mean,
+            "valid_pixel_percentage": coverage,
+        }
+
+    observations = [
+        # Winter: Jan-Feb (both months required)
+        record("2024-01", 30.0), record("2024-02", 32.0),
+        record("2025-01", 31.0), record("2025-02", 33.0),
+        record("2026-01", 32.0), record("2026-02", 34.0),
+
+        # Pre-monsoon: March-May (2 of 3 required)
+        record("2024-03", 40.0), record("2024-04", 42.0),
+        record("2025-03", 41.0),  # Insufficient: only 1 of 3
+        record("2026-03", 42.0), record("2026-04", 43.0),
+        record("2026-05", 44.0),
+
+        # Southwest monsoon: June-September (3 of 4 required)
+        record("2024-06", 34.0), record("2024-07", 35.0),
+        record("2024-08", 36.0),
+        record("2025-06", 36.0), record("2025-07", 37.0),
+        record("2025-09", 38.0),
+        record("2026-06", 35.0),  # Insufficient: only 1 of 4
+
+        # Post-monsoon: October-December (2 of 3 required)
+        record("2024-10", 32.0), record("2024-11", 31.0),
+        record("2025-10", 33.0), record("2025-12", 32.0),
+        record("2026-10", 31.0), record("2026-11", 30.0),
+        record("2026-12", 29.0),
+    ]
+
+    years, seasons = routes._build_seasonal_comparison(observations)
+    by_name = {season["season_name"]: season for season in seasons}
+
+    assert years == [2024, 2025, 2026]
+
+    winter = by_name["Winter"]
+    assert winter["yearly_values"] == {
+        "2024": 31.0, "2025": 32.0, "2026": 33.0
+    }
+    assert winter["change_c"] == 2.0
+
+    pre_monsoon = by_name["Pre-monsoon"]
+    assert pre_monsoon["yearly_values"]["2024"] == 41.0
+    assert pre_monsoon["yearly_values"]["2025"] is None
+    assert pre_monsoon["yearly_values"]["2026"] == 43.0
+    assert pre_monsoon["change_c"] == 2.0
+    assert pre_monsoon["yearly_details"]["2025"]["sufficient"] is False
+
+    monsoon = by_name["Southwest monsoon"]
+    assert monsoon["yearly_values"]["2024"] == 35.0
+    assert monsoon["yearly_values"]["2025"] == 37.0
+    assert monsoon["yearly_values"]["2026"] is None
+    assert monsoon["change_c"] == 2.0
+
+    post_monsoon = by_name["Post-monsoon"]
+    assert post_monsoon["yearly_values"]["2024"] == 31.5
+    assert post_monsoon["yearly_values"]["2025"] == 32.5
+    assert post_monsoon["yearly_values"]["2026"] == 30.0
+    assert post_monsoon["change_c"] == -1.5
+
+
+def test_seasonal_comparison_handles_empty_observations():
+    years, seasons = routes._build_seasonal_comparison([])
+
+    assert years == []
+    assert len(seasons) == 4
+    assert all(season["change_c"] is None for season in seasons)
