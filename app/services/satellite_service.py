@@ -54,14 +54,14 @@ def _parse_vegetation_target_datetime(value):
 
 
 def _rank_sentinel_items_by_time(items, target_datetime):
-    """Rank scenes within +/- 15 days by proximity, then cloud cover."""
+    """Rank scenes from the 15 days before the target, closest first."""
     ranked = []
     for item in items:
         if item.datetime is None:
             continue
 
-        time_difference = abs(item.datetime - target_datetime)
-        if time_difference > timedelta(days=15):
+        time_difference = target_datetime - item.datetime
+        if time_difference < timedelta(0) or time_difference > timedelta(days=15):
             continue
 
         cloud_cover = item.properties.get("eo:cloud_cover")
