@@ -228,85 +228,88 @@
 
         </section>
 
-        <!-- ENVIRONMENTAL INPUTS -->
+        <!-- SATELLITE ENVIRONMENTAL ANALYSIS -->
         <section class="content-card" style="margin-bottom:24px;">
 
             <div class="card-heading">
                 <div>
                     <h3>
-                        <i class="bi bi-sliders"></i>
-                        Environmental Parameters
+                        <i class="bi bi-globe-asia-australia"></i>
+                        Satellite Environmental Analysis
                     </h3>
-                    <p>Provide the remaining environmental information.</p>
+                    <p>Land-cover measurements calculated for the selected neighbourhood.</p>
+                </div>
+
+                {% if vegetation_data and built_up_data %}
+                    <span class="status-tag">SATELLITE DATA READY</span>
+                {% else %}
+                    <span class="status-tag">DATA INCOMPLETE</span>
+                {% endif %}
+            </div>
+
+            {% if vegetation_data %}
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-heading">Vegetation Coverage</div>
+                    <h2>{{ vegetation_data.vegetation_percentage }}%</h2>
+                    <p>Sentinel-2 L2A · NDVI above 0.3</p>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-heading">Mean NDVI</div>
+                    <h2>{{ vegetation_data.mean_ndvi }}</h2>
+                    <p>Sentinel-2 L2A</p>
                 </div>
             </div>
 
-            {% if weather and weather.is_live %}
+            <p style="font-size:12px;color:#8290a5;margin-top:12px;">
+                Sentinel-2 image date: {{ vegetation_data.satellite_date }}
+                · Cloud cover: {{ vegetation_data.cloud_cover }}%
+            </p>
+            {% endif %}
 
-            <form method="POST" action="{{ url_for('main.predictions') }}">
+            {% if built_up_data %}
+            <div class="stats-grid" style="margin-top:16px;">
+                <div class="stat-card">
+                    <div class="stat-heading">Built-up Coverage</div>
+                    <h2>{{ built_up_data.built_up_percentage }}%</h2>
+                    <p>ESA WorldCover class 50 · 10 m map</p>
+                </div>
+            </div>
 
+            <p style="font-size:12px;color:#8290a5;margin-top:12px;">
+                Reference dataset: ESA WorldCover {{ built_up_data.dataset_year }}
+                {{ built_up_data.product_version }}.
+                This is a static land-cover reference map, not live data.
+            </p>
+            {% endif %}
+
+            {% if satellite_error %}
+            <p style="color:#dc3545;margin-top:12px;">
+                <i class="bi bi-exclamation-circle"></i>
+                {{ satellite_error }}
+            </p>
+            {% endif %}
+
+            {% if weather and weather.is_live and vegetation_data and built_up_data %}
+            <form method="POST" action="{{ url_for('main.predictions') }}"
+                  style="margin-top:24px;">
                 <input type="hidden" name="city" value="{{ selected_city }}">
                 <input type="hidden" name="area" value="{{ selected_area_name }}">
 
-                <div class="stats-grid">
-
-                    <!-- VEGETATION -->
-                    <div class="stat-card">
-                        <div class="stat-heading">
-                            Vegetation Coverage (%)
-                            <i class="bi bi-tree"></i>
-                        </div>
-
-                        <input type="number"
-                               class="form-control"
-                               name="vegetation"
-                               min="5"
-                               max="80"
-                               step="0.1"
-                               value="{{ form_values.vegetation }}"
-                               required>
-
-                        <p>Allowed range: 5–80%</p>
-                    </div>
-
-                    <!-- BUILT-UP DENSITY -->
-                    <div class="stat-card">
-                        <div class="stat-heading">
-                            Built-up Density (%)
-                            <i class="bi bi-buildings"></i>
-                        </div>
-
-                        <input type="number"
-                               class="form-control"
-                               name="built_up_density"
-                               min="10"
-                               max="100"
-                               step="0.1"
-                               value="{{ form_values.built_up_density }}"
-                               required>
-
-                        <p>Allowed range: 10–100%</p>
-                    </div>
-
-                </div>
-
-                <p style="font-size:12px;color:#8290a5;margin-top:15px;">
-                    Temperature, humidity and wind speed will be taken
-                    automatically from the live weather service.
-                    Vegetation and built-up density are manual inputs for now.
-                </p>
-
-                <div style="margin-top:24px;">
-
-                    <button type="submit" class="btn btn-success btn-lg">
-                        <i class="bi bi-cpu"></i>
-                        Predict Heat Risk
-                    </button>
-
-                </div>
-
+                <button type="submit" class="btn btn-success btn-lg">
+                    <i class="bi bi-cpu"></i>
+                    Predict Heat Risk Using Satellite Data
+                </button>
             </form>
-
+            {% elif not (weather and weather.is_live) %}
+            <p style="margin-top:16px;color:#8290a5;">
+                A prediction requires live weather data and both satellite measurements.
+            </p>
+            {% elif not (vegetation_data and built_up_data) %}
+            <p style="margin-top:16px;color:#8290a5;">
+                Prediction is disabled until both satellite measurements are available.
+            </p>
             {% endif %}
 
         </section>
@@ -450,13 +453,13 @@
                     <div class="stat-card">
                         <div class="stat-heading">Vegetation Coverage</div>
                         <h2>{{ prediction_inputs.vegetation }}%</h2>
-                        <p>Manual input · Not satellite-derived yet</p>
+                        <p>Sentinel-2 L2A · NDVI above 0.3</p>
                     </div>
 
                     <div class="stat-card">
                         <div class="stat-heading">Built-up Density</div>
                         <h2>{{ prediction_inputs.built_up_density }}%</h2>
-                        <p>Manual input · Demonstration estimate</p>
+                        <p>ESA WorldCover 2021 v200 · Static reference map</p>
                     </div>
                 </div>
             </div>
