@@ -343,6 +343,7 @@ LANDSAT_MAX_ST_UNCERTAINTY_K = 2.0
 LANDSAT_REJECT_QA_PIXEL_MASK = sum(
     1 << bit for bit in (0, 1, 2, 3, 4, 5, 7)
 )
+LANDSAT_REJECT_QA_RADSAT_MASK = 1 << 11  # Landsat 8/9 terrain occlusion
 
 
 def _landsat_st_to_celsius(digital_numbers):
@@ -359,6 +360,7 @@ def _landsat_lst_valid_mask(
     st_dn,
     qa_pixel,
     st_qa,
+    qa_radsat=None,
     max_uncertainty_k=LANDSAT_MAX_ST_UNCERTAINTY_K
 ):
     """Return pixels passing fill, cloud, water and ST uncertainty checks."""
@@ -366,7 +368,11 @@ def _landsat_lst_valid_mask(
     qa_pixel = np.asarray(qa_pixel, dtype="uint16")
     st_qa = np.asarray(st_qa)
 
-    if not (st_dn.shape == qa_pixel.shape == st_qa.shape):
+    shapes_match = (
+        st_dn.shape == qa_pixel.shape == st_qa.shape
+        and (qa_radsat is None or st_dn.shape == np.asarray(qa_radsat).shape)
+    )
+    if not shapes_match:
         raise ValueError("Landsat temperature and QA arrays must have matching shapes.")
 
     qa_is_clear_land = (
@@ -381,16 +387,27 @@ def _landsat_lst_valid_mask(
         (uncertainty_k <= max_uncertainty_k)
     )
 
+    if qa_radsat is None:
+        qa_has_no_terrain_occlusion = np.ones(
+            st_dn.shape, dtype=bool
+        )
+    else:
+        qa_radsat = np.asarray(qa_radsat, dtype="uint16")
+        qa_has_no_terrain_occlusion = (
+            (qa_radsat & LANDSAT_REJECT_QA_RADSAT_MASK) == 0
+        )
+
     return (
         (st_dn > 0) &
         qa_is_clear_land &
-        qa_has_valid_uncertainty
+        qa_has_valid_uncertainty &
+        qa_has_no_terrain_occlusion
     )
 
 
 def _read_landsat_lst_scene(item, bbox, area_name):
     """Read and align ST_B10, QA_PIXEL and ST_QA for one Landsat scene."""
-    required_assets = ("lwir11", "qa_pixel", "qa")
+    required_assets = ("lwir11", "qa_pixel", "qa", "qa_radsat")
     missing = [
         key for key in required_assets
         if key not in item.assets
@@ -427,7 +444,7 @@ def _read_landsat_lst_scene(item, bbox, area_name):
         target_crs = st_src.crs
 
     aligned_qa = []
-    for asset_key in ("qa_pixel", "qa"):
+    for asset_key in ("qa_pixel", "qa", "qa_radsat"):
         with rasterio.open(item.assets[asset_key].href) as qa_src:
             with WarpedVRT(
                 qa_src,
@@ -439,9 +456,14 @@ def _read_landsat_lst_scene(item, bbox, area_name):
             ) as vrt:
                 aligned_qa.append(vrt.read(1))
 
-    qa_pixel, st_qa = aligned_qa
+    qa_pixel, st_qa, qa_radsat = aligned_qa
 
-    valid = _landsat_lst_valid_mask(st_dn, qa_pixel, st_qa)
+    valid = _landsat_lst_valid_mask(
+        st_dn,
+        qa_pixel,
+        st_qa,
+        qa_radsat=qa_radsat
+    )
     if not np.any(valid):
         raise RuntimeError(
             "No Landsat pixels passed the clear-land and uncertainty filters."
@@ -493,7 +515,9 @@ def analyze_land_surface_temperature(area_name, latitude, longitude):
     items = [
         item for item in search.items()
         if item.id.startswith(("LC08_L2SP_", "LC09_L2SP_"))
-        and all(key in item.assets for key in ("lwir11", "qa_pixel", "qa"))
+        and all(key in item.assets for key in (
+            "lwir11", "qa_pixel", "qa", "qa_radsat"
+        ))
     ]
 
     items.sort(
@@ -602,6 +626,6 @@ def analyze_land_surface_temperature(area_name, latitude, longitude):
         "image": f"images/{image_filename}",
         "qa_mask": (
             "Fill, dilated cloud, cirrus, cloud, cloud shadow, snow, "
-            "water and ST uncertainty above 2 K excluded"
+            "water, terrain occlusion and ST uncertainty above 2 K excluded"
         )
     }
