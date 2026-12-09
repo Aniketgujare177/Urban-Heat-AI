@@ -1,9 +1,13 @@
+from datetime import datetime, timezone
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
 from app.services.satellite_service import (
     _landsat_lst_valid_mask,
     _landsat_st_to_celsius,
+    _select_best_landsat_scene,
 )
 
 
@@ -57,3 +61,57 @@ def test_landsat_quality_arrays_must_have_matching_shapes():
             np.zeros((1, 2), dtype=np.int16),
             np.zeros((2, 2), dtype=np.uint16),
         )
+
+
+
+def _candidate(scene_id, acquired_at, valid_pixels, total_pixels):
+    item = SimpleNamespace(
+        id=scene_id,
+        datetime=datetime.fromisoformat(acquired_at).replace(
+            tzinfo=timezone.utc
+        ),
+    )
+    result = {
+        "valid_pixels": valid_pixels,
+        "total_pixels": total_pixels,
+    }
+    return item, result
+
+
+def test_landsat_scene_selection_prefers_highest_valid_pixel_coverage():
+    newest_but_sparse = _candidate(
+        "LC08_NEWEST", "2026-11-16T05:00:00", 52, 1295
+    )
+    older_full_coverage = _candidate(
+        "LC09_BEST", "2026-11-08T05:00:00", 1295, 1295
+    )
+    older_partial = _candidate(
+        "LC08_PARTIAL", "2026-10-31T05:00:00", 1011, 1295
+    )
+
+    selected = _select_best_landsat_scene(
+        [newest_but_sparse, older_full_coverage, older_partial]
+    )
+
+    assert selected[0].id == "LC09_BEST"
+    assert selected[1]["valid_pixels"] == 1295
+
+
+def test_landsat_scene_selection_prefers_newest_when_coverage_ties():
+    older_full_coverage = _candidate(
+        "LC08_OLDER", "2026-11-08T05:00:00", 1295, 1295
+    )
+    newer_full_coverage = _candidate(
+        "LC09_NEWER", "2026-11-16T05:00:00", 1295, 1295
+    )
+
+    selected = _select_best_landsat_scene(
+        [older_full_coverage, newer_full_coverage]
+    )
+
+    assert selected[0].id == "LC09_NEWER"
+
+
+def test_landsat_scene_selection_requires_at_least_one_candidate():
+    with pytest.raises(ValueError, match="At least one usable"):
+        _select_best_landsat_scene([])
