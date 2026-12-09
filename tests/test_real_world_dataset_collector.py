@@ -31,10 +31,10 @@ def _weather():
         "temperature_unit": "°C",
         "humidity_unit": "%",
         "wind_speed_unit": "m/s",
-        "model": "era5_land",
+        "model": "era5_seamless",
         "weather_grid_latitude": 20.0,
         "weather_grid_longitude": 73.75,
-        "source": "Open-Meteo Historical Weather API (ERA5-Land reanalysis)",
+        "source": "Open-Meteo Historical Weather API (ERA5-Seamless: ERA5-Land temperature/humidity + ERA5 wind reanalysis)",
     }
 
 
