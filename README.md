@@ -94,7 +94,7 @@ Urban Heat AI uses multiple satellite products for neighbourhood-level environme
 
 - **Sentinel-2 Level-2A:** vegetation coverage is estimated from clear land pixels with NDVI greater than 0.3.
 - **ESA WorldCover 2021 v200:** built-up coverage is calculated from valid 10 m land-cover pixels classified as class 50. This is a static 2021 reference map, not live built-up change data.
-- **Landsat 8/9 Collection 2 Level-2:** land surface temperature is calculated from the ST_B10 band after applying the USGS scale factor and offset. Cloud, cirrus, shadow, snow, water, fill and high-uncertainty pixels are excluded.
+- **Landsat 8/9 Collection 2 Level-2:** land surface temperature is calculated from the ST_B10 band after applying the USGS scale factor and offset. Cloud, cirrus, shadow, snow, water, fill, terrain-occluded and high-uncertainty pixels are excluded. The current maximum ST_QA uncertainty is set to 3.5 K based on observed Nashik scenes; this is a project-selected screening threshold, not a USGS-mandated cutoff.
 
 Landsat surface temperature is a daytime satellite observation of the land surface, not current atmospheric air temperature. It is shown separately and is not yet an input to the current Random Forest model. The app searches recent scenes, but the acquisition can be days or weeks old and availability depends on scene quality and surface-temperature product coverage.
 
@@ -219,6 +219,6 @@ The route smoke tests mock weather responses so they do not depend on an externa
 - Set the `SECRET_KEY` environment variable before deploying. When it is not set, the app creates a temporary random key for local development; sessions will reset when the process restarts.
 - Satellite analysis requires internet access to Microsoft Planetary Computer and the relevant Sentinel-2, Landsat and ESA WorldCover assets.
 - Sentinel-2 vegetation and ESA WorldCover built-up coverage are calculated for a neighbourhood analysis window around the selected point. ESA WorldCover is a static 2021 reference.
-- Landsat LST is a single-scene daytime surface-temperature observation. It is not live air temperature; the chosen scene date and valid-pixel statistics are shown in the app.
+- Landsat LST is a single-scene daytime surface-temperature observation. It is not live air temperature; the chosen scene date and valid-pixel statistics are shown in the app. The 3.5 K ST_QA limit is an application-level filter based on observed scene uncertainty values and should be reviewed as more locations and dates are tested.
 - The current dashboard/heat-map risk labels and sample area temperatures remain demonstration data.
 - The Random Forest model is trained on synthetic data. Replacing manual land-cover inputs with satellite-derived measurements does not validate the model; reported probabilities and accuracy are not real-world validation.
