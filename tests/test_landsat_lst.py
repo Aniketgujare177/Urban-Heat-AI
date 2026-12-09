@@ -26,7 +26,7 @@ def test_landsat_mask_rejects_cloud_water_fill_and_high_uncertainty():
         ]],
         dtype=np.uint16,
     )
-    st_qa = np.array([[100, 100, 100, 100, 201, 100]], dtype=np.int16)
+    st_qa = np.array([[100, 100, 100, 100, 351, 100]], dtype=np.int16)
     qa_radsat = np.array(
         [[0, 0, 0, 0, 0, 1 << 11]],
         dtype=np.uint16,
@@ -39,10 +39,10 @@ def test_landsat_mask_rejects_cloud_water_fill_and_high_uncertainty():
     assert valid.tolist() == [[True, False, False, False, False, False]]
 
 
-def test_landsat_uncertainty_threshold_includes_exactly_two_kelvin():
+def test_landsat_uncertainty_threshold_includes_up_to_three_point_five_kelvin():
     st_dn = np.array([[44947, 44947]], dtype=np.uint16)
     qa_pixel = np.zeros((1, 2), dtype=np.uint16)
-    st_qa = np.array([[200, 201]], dtype=np.int16)
+    st_qa = np.array([[350, 351]], dtype=np.int16)
 
     valid = _landsat_lst_valid_mask(st_dn, qa_pixel, st_qa)
 
