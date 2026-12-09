@@ -335,7 +335,11 @@ def analyze_built_up_coverage(area_name, latitude, longitude):
 LANDSAT_ST_SCALE = 0.00341802
 LANDSAT_ST_OFFSET_K = 149.0
 LANDSAT_ST_QA_SCALE = 0.01
-LANDSAT_MAX_ST_UNCERTAINTY_K = 2.0
+
+# Project-selected screening threshold, informed by the observed Nashik
+# scenes (e.g. 2026-11-08 ST_QA range 2.69-3.31 K). USGS defines ST_QA
+# as uncertainty in Kelvin but does not prescribe a universal 3.5 K cutoff.
+LANDSAT_MAX_ST_UNCERTAINTY_K = 3.5
 
 # Landsat 8/9 QA_PIXEL bits to reject:
 # 0 fill, 1 dilated cloud, 2 cirrus, 3 cloud,
@@ -534,7 +538,7 @@ def analyze_land_surface_temperature(area_name, latitude, longitude):
     Landsat 8/9 Collection 2 Level-2 surface-temperature scene.
 
     The ST_B10 asset is nominally 100 m. Cloud, cirrus, shadow, snow,
-    water, fill, and ST uncertainty > 2 K pixels are excluded.
+    water, fill, and ST uncertainty > 3.5 K pixels are excluded.
     This is a single-scene daytime surface-temperature observation,
     not current air temperature or a multi-date climatology.
     """
@@ -672,6 +676,6 @@ def analyze_land_surface_temperature(area_name, latitude, longitude):
         "image": f"images/{image_filename}",
         "qa_mask": (
             "Fill, dilated cloud, cirrus, cloud, cloud shadow, snow, "
-            "water, terrain occlusion and ST uncertainty above 2 K excluded"
+            "water, terrain occlusion and ST uncertainty above 3.5 K excluded"
         )
     }
