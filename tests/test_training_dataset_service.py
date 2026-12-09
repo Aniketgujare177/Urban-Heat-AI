@@ -26,13 +26,16 @@ def _observations():
         "temperature": 31.2,
         "humidity": 48.0,
         "wind_speed": 2.4,
+        "temperature_unit": "°C",
+        "humidity_unit": "%",
+        "wind_speed_unit": "m/s",
         "model": "era5_land",
         "weather_grid_latitude": 20.0,
         "weather_grid_longitude": 73.75,
         "source": "Open-Meteo Historical Weather API (ERA5-Land reanalysis)",
     }
     vegetation = {
-        "satellite_date": "2026-11-13T05:00:00+00:00",
+        "satellite_date": "2026-11-03T05:00:00+00:00",
         "scene_id": "S2_TEST_SCENE",
         "vegetation_percentage": 23.4,
         "mean_ndvi": 0.45,
@@ -96,9 +99,9 @@ def test_build_real_world_record_rejects_weather_outside_time_tolerance():
 
 def test_build_real_world_record_rejects_sentinel_scene_outside_date_window():
     observations = _observations()
-    observations[2]["satellite_date"] = "2026-11-24T05:00:00+00:00"
+    observations[2]["satellite_date"] = "2026-10-22T05:00:00+00:00"
 
-    with pytest.raises(ValueError, match="outside the +/- 15-day"):
+    with pytest.raises(ValueError, match="15 days before"):
         _build_record(observations)
 
 
