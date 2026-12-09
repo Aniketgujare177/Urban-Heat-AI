@@ -9,6 +9,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from pathlib import Path
+from functools import lru_cache
 from datetime import datetime, timedelta, timezone
 
 from pystac_client import Client
@@ -26,6 +27,7 @@ IMAGE_DIR = PROJECT_ROOT / "app" / "static" / "images"
 IMAGE_DIR.mkdir(parents=True, exist_ok=True)
 
 
+@lru_cache(maxsize=64)
 def analyze_vegetation(area_name, latitude, longitude):
 
     # Approximately 500 metres around the selected location
@@ -202,4 +204,125 @@ def analyze_vegetation(area_name, latitude, longitude):
         ),
         "image": f"images/{image_filename}",
         "source": "Sentinel-2 L2A"
+    }
+
+
+
+# --------------------------------------------------
+# BUILT-UP COVERAGE FROM ESA WORLDCOVER
+# --------------------------------------------------
+
+@lru_cache(maxsize=64)
+def analyze_built_up_coverage(area_name, latitude, longitude):
+    """
+    Estimate built-up land-cover share in the same neighbourhood window
+    used by the Sentinel-2 vegetation analysis.
+
+    ESA WorldCover 2021 v200 is a static reference map, not live imagery.
+    Class 50 represents built-up land. The percentage is calculated over
+    valid mapped land-cover pixels in the analysis window.
+    """
+
+    bbox = [
+        longitude - 0.005,
+        latitude - 0.005,
+        longitude + 0.005,
+        latitude + 0.005
+    ]
+
+    catalog = Client.open(CATALOG_URL)
+
+    search = catalog.search(
+        collections=["esa-worldcover"],
+        bbox=bbox,
+        max_items=100
+    )
+
+    items = list(search.items())
+
+    # The collection contains both 2020 v100 and 2021 v200 products.
+    # Use the 2021 v200 product consistently and disclose its map year.
+    item = next(
+        (
+            candidate for candidate in items
+            if "2021_v200" in candidate.id
+            or candidate.properties.get(
+                "esa_worldcover:product_version"
+            ) == "2.0.0"
+        ),
+        None
+    )
+
+    if item is None:
+        raise RuntimeError(
+            f"ESA WorldCover 2021 data was not found for {area_name}."
+        )
+
+    item = planetary_computer.sign_inplace(item)
+
+    map_asset = item.assets.get("map")
+    if map_asset is None:
+        raise RuntimeError(
+            "The ESA WorldCover item does not contain its map asset."
+        )
+
+    with rasterio.open(map_asset.href) as src:
+        bounds = transform_bounds(
+            "EPSG:4326",
+            src.crs,
+            *bbox
+        )
+
+        window = from_bounds(
+            *bounds,
+            transform=src.transform
+        ).round_offsets().round_lengths()
+
+        window = window.intersection(
+            Window(0, 0, src.width, src.height)
+        )
+
+        if window.width <= 0 or window.height <= 0:
+            raise RuntimeError(
+                f"No ESA WorldCover pixels overlap {area_name}."
+            )
+
+        land_cover = src.read(1, window=window)
+
+    # ESA WorldCover 10 m class values. 0 is nodata.
+    valid_classes = [
+        10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100
+    ]
+
+    valid_pixels_mask = np.isin(land_cover, valid_classes)
+    valid_pixels = int(np.count_nonzero(valid_pixels_mask))
+
+    if valid_pixels == 0:
+        raise RuntimeError(
+            f"No valid ESA WorldCover pixels were found for {area_name}."
+        )
+
+    built_up_pixels = int(
+        np.count_nonzero(land_cover[valid_pixels_mask] == 50)
+    )
+
+    built_up_percentage = (
+        built_up_pixels / valid_pixels
+    ) * 100
+
+    return {
+        "area_name": area_name,
+        "built_up_percentage": round(float(built_up_percentage), 2),
+        "built_up_pixels": built_up_pixels,
+        "valid_pixels": valid_pixels,
+        "dataset_year": 2021,
+        "product_version": "v200",
+        "spatial_resolution_m": 10,
+        "source": "ESA WorldCover 2021 v200",
+        "class_code": 50,
+        "attribution": (
+            "© ESA WorldCover project 2021 / Contains modified "
+            "Copernicus Sentinel data (2021) processed by ESA "
+            "WorldCover consortium"
+        )
     }
