@@ -198,6 +198,65 @@
             </div>
 
             <div style="margin-top:28px;">
+                <h3>Same-month comparison across years</h3>
+                <p style="font-size:12px;color:#8290a5;">
+                    Compare the same calendar month across the selected years.
+                    Changes use the first and last available observation for that month.
+                    Missing observations are left blank, never estimated.
+                </p>
+
+                {% if seasonal_years|length >= 2 %}
+                <div style="overflow-x:auto;">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Calendar month</th>
+                                {% for year in seasonal_years %}
+                                <th>{{ year }} mean LST</th>
+                                {% endfor %}
+                                <th>Observed change</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in seasonal_comparisons %}
+                            <tr>
+                                <td><strong>{{ row.month_name }}</strong></td>
+                                {% for year in seasonal_years %}
+                                <td>
+                                    {% set value = row.temperatures.get(year|string) %}
+                                    {% if value is not none %}
+                                    {{ value }}°C
+                                    <div style="font-size:11px;color:#8290a5;">
+                                        {{ row.coverage.get(year|string) }}% valid
+                                    </div>
+                                    {% else %}
+                                    <span style="color:#8290a5;">No observation</span>
+                                    {% endif %}
+                                </td>
+                                {% endfor %}
+                                <td>
+                                    {% if row.change_c is not none %}
+                                    <strong>
+                                        {% if row.change_c > 0 %}+{% endif %}{{ row.change_c }}°C
+                                    </strong>
+                                    <div style="font-size:11px;color:#8290a5;">
+                                        {{ row.comparison_start_year }} → {{ row.comparison_end_year }}
+                                    </div>
+                                    {% else %}
+                                    <span style="color:#8290a5;">Need 2 years</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p>At least two years of observations are needed for a same-month comparison.</p>
+                {% endif %}
+            </div>
+
+            <div style="margin-top:28px;">
                 <h3>Selected monthly observations</h3>
                 <div style="overflow-x:auto;">
                     <table class="table table-hover align-middle">
