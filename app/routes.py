@@ -24,6 +24,7 @@ from .services.satellite_service import (
     analyze_vegetation,
     analyze_built_up_coverage,
     analyze_land_surface_temperature,
+    analyze_land_surface_temperature_history,
 )
 
 main = Blueprint("main", __name__)
@@ -453,6 +454,140 @@ def area_analysis():
         satellite_error=satellite_error
     )
 
+
+
+
+
+# --------------------------------------------------
+# HISTORICAL LAND SURFACE TEMPERATURE ANALYSIS
+# --------------------------------------------------
+
+@main.route("/historical-analysis")
+def historical_analysis():
+
+    selected_city = request.args.get("city", "Nashik")
+    selected_area_name = request.args.get("area", "")
+
+    if selected_city not in CITY_DATA:
+        selected_city = "Nashik"
+
+    locations = CITY_DATA[selected_city]["locations"]
+    selected_area = next(
+        (
+            area for area in locations
+            if area["name"] == selected_area_name
+        ),
+        None
+    )
+
+    historical_data = None
+    error = None
+    chart_points = []
+    chart_polyline = ""
+    y_ticks = []
+    x_labels = []
+
+    if selected_area:
+        try:
+            historical_data = analyze_land_surface_temperature_history(
+                area_name=selected_area["name"],
+                latitude=selected_area["lat"],
+                longitude=selected_area["lon"],
+                years=3,
+                min_valid_coverage=0.20,
+                max_candidates_per_month=2
+            )
+
+            observations = historical_data["observations"]
+            temperatures = [
+                record["mean_lst_c"] for record in observations
+            ]
+
+            if observations:
+                y_min = float(np.floor(min(temperatures) - 1))
+                y_max = float(np.ceil(max(temperatures) + 1))
+                if y_max <= y_min:
+                    y_max = y_min + 2
+
+                left, right = 76, 960
+                top, bottom = 34, 270
+                plot_width = right - left
+                plot_height = bottom - top
+
+                for index, record in enumerate(observations):
+                    if len(observations) == 1:
+                        x = left + plot_width / 2
+                    else:
+                        x = left + (
+                            index / (len(observations) - 1)
+                        ) * plot_width
+
+                    y = bottom - (
+                        (record["mean_lst_c"] - y_min)
+                        / (y_max - y_min)
+                    ) * plot_height
+
+                    chart_points.append({
+                        "x": round(x, 2),
+                        "y": round(y, 2),
+                        "month": record["month"],
+                        "mean_lst_c": record["mean_lst_c"],
+                        "scene_id": record["scene_id"]
+                    })
+
+                chart_polyline = " ".join(
+                    f"{point['x']},{point['y']}"
+                    for point in chart_points
+                )
+
+                for tick_index in range(5):
+                    value = y_min + (
+                        (y_max - y_min) * tick_index / 4
+                    )
+                    y = bottom - (
+                        (value - y_min) / (y_max - y_min)
+                    ) * plot_height
+                    y_ticks.append({
+                        "y": round(y, 2),
+                        "value": round(value, 1)
+                    })
+
+                label_indices = sorted(set([
+                    0,
+                    len(observations) // 2,
+                    len(observations) - 1
+                ]))
+                for index in label_indices:
+                    point = chart_points[index]
+                    x_labels.append({
+                        "x": point["x"],
+                        "label": point["month"]
+                    })
+
+        except Exception as exc:
+            print(
+                f"Historical Landsat analysis error for "
+                f"{selected_area['name']}: {exc}"
+            )
+            error = (
+                "Historical Landsat observations are currently "
+                "unavailable for this neighbourhood."
+            )
+
+    return render_template(
+        "historical_analysis.html",
+        cities=list(CITY_DATA.keys()),
+        locations=locations,
+        selected_city=selected_city,
+        selected_area=selected_area,
+        selected_area_name=selected_area_name,
+        historical_data=historical_data,
+        chart_points=chart_points,
+        chart_polyline=chart_polyline,
+        y_ticks=y_ticks,
+        x_labels=x_labels,
+        error=error
+    )
 
 
 # --------------------------------------------------
