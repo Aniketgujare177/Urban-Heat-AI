@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+
+{% block title %}Historical Heat Analysis | Urban Heat AI{% endblock %}
+
+{% block content %}
+<div class="dashboard-wrapper">
+    <aside class="sidebar">
+        <div class="brand">
+            <i class="bi bi-leaf-fill brand-icon"></i>
+            <span>Urban Heat AI</span>
+        </div>
+
+        <div class="sidebar-label">WORKSPACE</div>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('main.home') }}" class="nav-link">
+                <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
+            </a>
+            <a href="/heat-map" class="nav-link">
+                <i class="bi bi-map"></i><span>Heat Map</span>
+            </a>
+            <a href="{{ url_for('main.area_analysis') }}" class="nav-link">
+                <i class="bi bi-bar-chart-line"></i><span>Area Analysis</span>
+            </a>
+            <a href="{{ url_for('main.predictions') }}" class="nav-link">
+                <i class="bi bi-cpu"></i><span>AI Predictions</span>
+            </a>
+            <a href="{{ url_for('main.historical_analysis') }}" class="nav-link active">
+                <i class="bi bi-graph-up-arrow"></i><span>Historical Analysis</span>
+            </a>
+            <a href="{{ url_for('main.recommendations') }}" class="nav-link">
+                <i class="bi bi-lightbulb"></i><span>Recommendations</span>
+            </a>
+            <a href="{{ url_for('main.reports') }}" class="nav-link">
+                <i class="bi bi-file-earmark-text"></i><span>Reports</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="sidebar-label">SYSTEM</div>
+            <a href="#" class="nav-link">
+                <i class="bi bi-gear"></i><span>Settings</span>
+            </a>
+            <div class="project-version">Urban Heat AI v1.0</div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <h2>Historical Land Surface Temperature</h2>
+                <p>Compare quality-screened Landsat observations over time.</p>
+            </div>
+        </header>
+
+        <section class="content-card" style="margin-bottom:24px;">
+            <div class="card-heading">
+                <div>
+                    <h3><i class="bi bi-calendar3"></i> Select Neighbourhood</h3>
+                    <p>Choose a city and neighbourhood to load up to three years of Landsat observations.</p>
+                </div>
+                <span class="status-tag">LANDSAT ARCHIVE</span>
+            </div>
+
+            <form method="GET" action="{{ url_for('main.historical_analysis') }}">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <label for="history-city" class="stat-heading">City</label>
+                        <select id="history-city" class="form-select" name="city"
+                                onchange="this.form.submit()">
+                            {% for city in cities %}
+                            <option value="{{ city }}" {% if city == selected_city %}selected{% endif %}>
+                                {{ city }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="stat-card">
+                        <label for="history-area" class="stat-heading">Neighbourhood</label>
+                        <select id="history-area" class="form-select" name="area" required>
+                            <option value="">Choose neighbourhood</option>
+                            {% for location in locations %}
+                            <option value="{{ location.name }}"
+                                {% if selected_area_name == location.name %}selected{% endif %}>
+                                {{ location.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-success" style="margin-top:18px;">
+                    <i class="bi bi-search"></i> Load Historical Analysis
+                </button>
+            </form>
+        </section>
+
+        {% if error %}
+        <section class="content-card" style="margin-bottom:24px;">
+            <p style="color:#dc3545;margin:0;">
+                <i class="bi bi-exclamation-circle"></i> {{ error }}
+            </p>
+        </section>
+        {% endif %}
+
+        {% if historical_data %}
+        <section class="content-card" style="margin-bottom:24px;">
+            <div class="card-heading">
+                <div>
+                    <h3><i class="bi bi-activity"></i> {{ selected_area_name }} — Historical LST</h3>
+                    <p>{{ historical_data.period_start }} to {{ historical_data.period_end }}</p>
+                </div>
+                <span class="status-tag">OBSERVATION HISTORY</span>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-heading">Monthly observations</div>
+                    <h2>{{ historical_data.months_with_data }}</h2>
+                    <p>Months with an acceptable scene</p>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-heading">Scenes evaluated</div>
+                    <h2>{{ historical_data.scenes_evaluated }}</h2>
+                    <p>{{ historical_data.usable_scenes_compared }} usable candidates compared</p>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-heading">Minimum coverage</div>
+                    <h2>{{ historical_data.minimum_valid_coverage_percentage }}%</h2>
+                    <p>Required valid product-grid pixels per observation</p>
+                </div>
+            </div>
+
+            <div style="margin-top:26px;">
+                <h3>Mean surface temperature by selected scene</h3>
+                <p style="font-size:12px;color:#8290a5;">
+                    Each point is the mean of valid pixels from one selected Landsat daytime overpass.
+                    It is not a monthly average or a monthly composite.
+                </p>
+
+                {% if chart_points|length >= 2 %}
+                <div style="width:100%;overflow-x:auto;">
+                    <svg viewBox="0 0 1000 340" role="img"
+                         aria-label="Historical Landsat mean surface temperature time series"
+                         style="width:100%;min-width:620px;height:auto;background:var(--card-bg);border-radius:12px;">
+                        {% for tick in y_ticks %}
+                        <line x1="76" y1="{{ tick.y }}" x2="960" y2="{{ tick.y }}"
+                              stroke="#aab4c0" stroke-opacity="0.35" stroke-dasharray="4 5"/>
+                        <text x="64" y="{{ tick.y + 5 }}" text-anchor="end"
+                              fill="currentColor" font-size="13">{{ tick.value }}°C</text>
+                        {% endfor %}
+
+                        <line x1="76" y1="34" x2="76" y2="270" stroke="currentColor" stroke-opacity="0.6"/>
+                        <line x1="76" y1="270" x2="960" y2="270" stroke="currentColor" stroke-opacity="0.6"/>
+
+                        <polyline points="{{ chart_polyline }}"
+                                  fill="none" stroke="#159466" stroke-width="4"
+                                  stroke-linecap="round" stroke-linejoin="round"/>
+
+                        {% for point in chart_points %}
+                        <circle cx="{{ point.x }}" cy="{{ point.y }}" r="5"
+                                fill="#159466" stroke="#ffffff" stroke-width="2">
+                            <title>{{ point.month }} — {{ point.mean_lst_c }}°C — {{ point.scene_id }}</title>
+                        </circle>
+                        {% endfor %}
+
+                        {% for label in x_labels %}
+                        <text x="{{ label.x }}" y="300" text-anchor="middle"
+                              fill="currentColor" font-size="13">{{ label.label }}</text>
+                        {% endfor %}
+
+                        <text x="518" y="330" text-anchor="middle"
+                              fill="currentColor" font-size="13">Acquisition month</text>
+                    </svg>
+                </div>
+                {% elif chart_points|length == 1 %}
+                <p>Only one month currently meets the quality threshold. More observations are needed to draw a time series.</p>
+                {% else %}
+                <p>No chartable observations are available.</p>
+                {% endif %}
+            </div>
+
+            <div style="margin-top:28px;">
+                <h3>Selected monthly observations</h3>
+                <div style="overflow-x:auto;">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Month</th>
+                                <th>Acquisition</th>
+                                <th>Mean LST</th>
+                                <th>Median</th>
+                                <th>90th percentile</th>
+                                <th>Valid pixels</th>
+                                <th>Scene</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in historical_data.observations %}
+                            <tr>
+                                <td>{{ item.month }}</td>
+                                <td>{{ item.observation_date }}</td>
+                                <td><strong>{{ item.mean_lst_c }}°C</strong></td>
+                                <td>{{ item.median_lst_c }}°C</td>
+                                <td>{{ item.p90_lst_c }}°C</td>
+                                <td>{{ item.valid_pixels }}/{{ item.total_pixels }} ({{ item.valid_pixel_percentage }}%)</td>
+                                <td style="font-size:11px;">{{ item.scene_id }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {% if historical_data.months_without_usable_data %}
+            <p style="font-size:12px;color:#8290a5;">
+                Months without an observation meeting the coverage requirement:
+                {{ historical_data.months_without_usable_data|length }}.
+            </p>
+            {% endif %}
+        </section>
+
+        <section class="content-card" style="margin-bottom:24px;">
+            <h3><i class="bi bi-info-circle"></i> How to interpret this history</h3>
+            <ul style="margin-bottom:10px;">
+                <li>One observation is selected per calendar month using the highest valid-pixel coverage. The newest acquisition wins coverage ties.</li>
+                <li>At least {{ historical_data.minimum_valid_coverage_percentage }}% of pixels must pass the app's quality filters for a scene to be included.</li>
+                <li>Season, time of satellite overpass, land-cover changes and remaining retrieval uncertainty can affect surface temperature.</li>
+                <li>Do not interpret this chart alone as proof of a long-term warming or cooling trend.</li>
+            </ul>
+            <p style="font-size:12px;color:#8290a5;margin-bottom:0;">
+                Source: {{ historical_data.source }}. Product grid:
+                {{ historical_data.product_grid_resolution_m }} m;
+                native thermal measurement:
+                {{ historical_data.native_thermal_resolution_m }} m.
+                The 3.5 K ST_QA threshold is a project-selected screen, not a USGS-mandated cutoff.
+            </p>
+        </section>
+        {% elif selected_area and not error %}
+        <section class="content-card">
+            <p>Historical analysis has not returned any observations yet.</p>
+        </section>
+        {% else %}
+        <section class="content-card">
+            <h3><i class="bi bi-info-circle"></i> About historical analysis</h3>
+            <p>Select a neighbourhood to retrieve up to three years of Landsat surface-temperature scenes.</p>
+            <p style="font-size:12px;color:#8290a5;margin-bottom:0;">
+                Historical results depend on scene availability and quality. Months with insufficient valid pixels are omitted rather than filled with estimated temperatures.
+            </p>
+        </section>
+        {% endif %}
+
+        <footer style="text-align:center;padding:24px;color:#8290a5;font-size:12px;">
+            Urban Heat AI © 2026 · Historical Satellite Analysis
+        </footer>
+    </main>
+</div>
+{% endblock %}
