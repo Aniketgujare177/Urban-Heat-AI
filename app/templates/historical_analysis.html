@@ -150,7 +150,7 @@
                 <h3>Mean surface temperature by selected scene</h3>
                 <p style="font-size:12px;color:#8290a5;">
                     Each point is the mean of valid pixels from one selected Landsat daytime overpass.
-                    It is not a monthly average or a monthly composite.
+                    It is not a monthly average or a monthly composite. Horizontal spacing reflects actual calendar months; line segments stop at missing months.
                 </p>
 
                 {% if chart_points|length >= 2 %}
@@ -168,9 +168,11 @@
                         <line x1="76" y1="34" x2="76" y2="270" stroke="currentColor" stroke-opacity="0.6"/>
                         <line x1="76" y1="270" x2="960" y2="270" stroke="currentColor" stroke-opacity="0.6"/>
 
-                        <polyline points="{{ chart_polyline }}"
+                        {% for segment in chart_segments %}
+                        <polyline points="{{ segment }}"
                                   fill="none" stroke="#159466" stroke-width="4"
                                   stroke-linecap="round" stroke-linejoin="round"/>
+                        {% endfor %}
 
                         {% for point in chart_points %}
                         <circle cx="{{ point.x }}" cy="{{ point.y }}" r="5"
