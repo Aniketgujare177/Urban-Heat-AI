@@ -23,6 +23,7 @@ from .services.weather_service import get_location_weather
 from .services.satellite_service import (
     analyze_vegetation,
     analyze_built_up_coverage,
+    analyze_land_surface_temperature,
 )
 
 main = Blueprint("main", __name__)
@@ -480,6 +481,8 @@ def predictions():
     weather = None
     vegetation_data = None
     built_up_data = None
+    lst_data = None
+    lst_error = None
     satellite_error = None
     prediction = None
     prediction_inputs = None
@@ -517,6 +520,19 @@ def predictions():
             print(f"ESA WorldCover analysis error: {exc}")
             satellite_errors.append(
                 "ESA WorldCover built-up analysis is unavailable."
+            )
+
+        try:
+            lst_data = analyze_land_surface_temperature(
+                area_name=selected_area["name"],
+                latitude=latitude,
+                longitude=longitude
+            )
+        except Exception as exc:
+            print(f"Landsat surface-temperature analysis error: {exc}")
+            lst_error = (
+                "Landsat surface-temperature data is currently unavailable "
+                "for this neighbourhood."
             )
 
         if satellite_errors:
@@ -567,6 +583,8 @@ def predictions():
         weather=weather,
         vegetation_data=vegetation_data,
         built_up_data=built_up_data,
+        lst_data=lst_data,
+        lst_error=lst_error,
         satellite_error=satellite_error,
         prediction=prediction,
         prediction_inputs=prediction_inputs,
