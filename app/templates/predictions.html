@@ -305,7 +305,10 @@
                     <div class="stat-card">
                         <div class="stat-heading">Mean Surface Temperature</div>
                         <h2>{{ lst_data.mean_lst_c }}°C</h2>
-                        <p>Landsat 8/9 · ST_B10 · nominal 100 m</p>
+                        <p>Landsat 8/9 · 30 m product grid</p>
+                        <p style="font-size:12px;color:#8290a5;">
+                            TIRS thermal measurement native resolution: 100 m; resampled to the 30 m product grid.
+                        </p>
                     </div>
 
                     <div class="stat-card">
@@ -340,6 +343,17 @@
                     style="display:block;width:100%;max-width:720px;border-radius:12px;margin-top:16px;"
                 >
                 {% endif %}
+
+                <p style="font-size:12px;color:#8290a5;margin-top:12px;">
+                    Scene selection: {{ lst_data.selection_strategy }}.
+                    Evaluated {{ lst_data.scenes_evaluated }} scene(s);
+                    compared {{ lst_data.usable_scenes_compared }} usable candidate(s).
+                </p>
+
+                <p style="font-size:12px;color:#8290a5;margin-top:12px;">
+                    Product grid: {{ lst_data.product_grid_resolution_m }} m;
+                    native thermal resolution: {{ lst_data.native_thermal_resolution_m }} m.
+                </p>
 
                 <p style="font-size:12px;color:#8290a5;margin-top:12px;">
                     Quality filtering: {{ lst_data.qa_mask }}.
