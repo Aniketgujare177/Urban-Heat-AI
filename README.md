@@ -170,14 +170,17 @@ This repository represents an actively evolving prototype. It is being developed
 **Project:** Urban Heat AI
 
 **Tagline:** Turning Urban Heat Data into Intelligent Climate Action.
+
 ---
 
 ## 💻 Local Development Setup
 
 ### Requirements
 
-- Python 3.12 (the current continuous-integration baseline)
+- Python 3.14 (used in the current local development environment)
 - Git
+
+The GitHub Actions workflow also checks the project with Python 3.12 and 3.14.
 
 ### Windows PowerShell
 
@@ -185,7 +188,7 @@ This repository represents an actively evolving prototype. It is being developed
 git clone https://github.com/Aniketgujare177/Urban-Heat-AI.git
 cd Urban-Heat-AI
 
-py -3.12 -m venv .venv
+py -3.14 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 
 python -m pip install --upgrade pip
