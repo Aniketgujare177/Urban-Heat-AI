@@ -148,6 +148,12 @@
                 <strong>{{ predicted_count }} of {{ locations|length }}</strong>
                 neighbourhoods received an AI prediction.
             </p>
+            {% if prediction_generated_at %}
+            <p style="font-size:12px;color:#8290a5;margin-top:8px;">
+                <strong>Prediction run:</strong> {{ prediction_generated_at }}
+            </p>
+            {% endif %}
+
             {% if predicted_count == 0 %}
             <div class="alert alert-warning" role="alert" style="margin-top:12px;">
                 No AI markers are available. Live weather, satellite measurements
@@ -160,12 +166,50 @@
                 synthetic data and has not been validated against real-world
                 neighbourhood heat-risk observations.
             </p>
-            <p style="font-size:12px;color:#8290a5;margin-top:8px;">
-                The optional heat shading represents expected model risk
-                severity: High-class probability plus half of Medium-class
-                probability. Smooth shading is an interpolation of neighbourhood
-                point predictions, not measured continuous temperature or ground truth.
-            </p>
+
+            <div class="stats-grid" style="margin-top:18px;">
+                <div class="stat-card">
+                    <div class="stat-heading">High Risk</div>
+                    <h2 class="risk-high">{{ ai_summary.high_count }}</h2>
+                    <p>AI-predicted neighbourhoods</p>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-heading">Medium Risk</div>
+                    <h2 class="risk-medium">{{ ai_summary.medium_count }}</h2>
+                    <p>AI-predicted neighbourhoods</p>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-heading">Low Risk</div>
+                    <h2 class="risk-low">{{ ai_summary.low_count }}</h2>
+                    <p>AI-predicted neighbourhoods</p>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-heading">Average Risk Intensity</div>
+                    {% if ai_summary.average_intensity is not none %}
+                    <h2>{{ ai_summary.average_intensity }} / 100</h2>
+                    {% else %}
+                    <h2>—</h2>
+                    {% endif %}
+                    <p>Expected severity score</p>
+                </div>
+            </div>
+
+            <div style="margin-top:20px;padding:14px 16px;border:1px solid var(--border-color, #e5e7eb);border-radius:12px;">
+                <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                    <strong>AI risk intensity scale</strong>
+                    <span style="font-size:12px;color:#8290a5;">Expected severity score · 0–100</span>
+                </div>
+                <div style="height:12px;border-radius:999px;margin-top:12px;background:linear-gradient(90deg,#198754 0%,#fd9d24 50%,#dc3545 100%);"></div>
+                <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:12px;color:#8290a5;">
+                    <span>0 · Lower</span>
+                    <span>50 · Moderate</span>
+                    <span>100 · Higher</span>
+                </div>
+                <p style="font-size:12px;color:#8290a5;margin:10px 0 0;">
+                    Score = High-class probability + half of Medium-class probability.
+                    This is a model-derived visualization index, not measured temperature.
+                </p>
+            </div>
             {% endif %}
             {% endif %}
         </section>
@@ -267,6 +311,7 @@
                             <th>Risk Level</th>
                             {% if ai_mode %}
                             <th>Model confidence</th>
+                            <th>Input sources</th>
                             {% endif %}
                         </tr>
                     </thead>
@@ -352,6 +397,24 @@
                                     —
                                 {% endif %}
                             </td>
+                            <td style="min-width:190px;font-size:12px;">
+                                {% if area.ai_prediction_sources %}
+                                    <div><strong>{{ area.ai_prediction_sources.weather|default('Weather unavailable') }}</strong>
+                                    {% if area.ai_prediction_sources.weather_time %}
+                                        · {{ area.ai_prediction_sources.weather_time }}
+                                    {% endif %}</div>
+                                    <div>{{ area.ai_prediction_sources.vegetation|default('Vegetation unavailable') }}
+                                    {% if area.ai_prediction_sources.vegetation_date %}
+                                        · {{ area.ai_prediction_sources.vegetation_date[:10] }}
+                                    {% endif %}</div>
+                                    <div>{{ area.ai_prediction_sources.built_up|default('Built-up unavailable') }}
+                                    {% if area.ai_prediction_sources.built_up_reference_year %}
+                                        · {{ area.ai_prediction_sources.built_up_reference_year }}
+                                    {% endif %}</div>
+                                {% else %}
+                                    <span class="text-secondary">Inputs unavailable</span>
+                                {% endif %}
+                            </td>
                             {% endif %}
 
                         </tr>
@@ -368,10 +431,11 @@
             <p style="font-size:12px;color:#8290a5;">
                 Weather is sourced from Open-Meteo when live. Model inputs also
                 use Sentinel-2 vegetation coverage and ESA WorldCover 2021
-                built-up coverage. The Random Forest was trained on synthetic
-                data, so its output is experimental and is not a validated
-                real-world heat-risk assessment. Neighbourhoods with incomplete
-                inputs are shown as unavailable and receive no risk marker.
+                built-up coverage. Per-neighbourhood source timestamps and the
+                satellite reference year are shown above. The Random Forest was
+                trained on synthetic data, so its output is experimental and is
+                not a validated real-world heat-risk assessment. Neighbourhoods
+                with incomplete inputs are shown as unavailable and receive no risk marker.
             </p>
             {% else %}
             <p style="font-size:12px;color:#8290a5;">
