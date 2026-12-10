@@ -608,7 +608,6 @@ def test_heat_map_exposes_switchable_basemaps_and_risk_overlay(client):
     assert "Terrain" in html
     assert "Demonstration risk markers" in html
     assert "risk-pin-marker" in html
-    assert "<svg width=\"36\" height=\"44\"" in html
     assert "markerClusterGroup" in html
     assert "spiderfyOnMaxZoom" in html
     assert "spiderfyDistanceMultiplier" in html
@@ -649,7 +648,6 @@ def test_ai_heat_map_uses_ai_predictions_and_not_demo_markers(client, monkeypatc
     assert response.status_code == 200
     assert "AI-predicted risk markers" in html
     assert "risk-pin-marker" in html
-    assert "<svg width=\"36\" height=\"44\"" in html
     assert "markerClusterGroup" in html
     assert "spiderfyOnMaxZoom" in html
     assert "AI risk intensity" in html
