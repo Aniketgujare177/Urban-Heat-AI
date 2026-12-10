@@ -31,6 +31,12 @@ from .services.satellite_service import (
 main = Blueprint("main", __name__)
 
 
+@main.get("/health")
+def health_check():
+    """Return process health without calling external data services."""
+    return {"status": "ok", "service": "urban-heat-ai"}, 200
+
+
 # --------------------------------------------------
 # CITY DATA
 # --------------------------------------------------
