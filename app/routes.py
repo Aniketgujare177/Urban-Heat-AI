@@ -5,7 +5,7 @@ from io import BytesIO
 from math import ceil, floor, isfinite
 
 import folium
-from folium.plugins import HeatMap
+from folium.plugins import HeatMap, MarkerCluster
 import requests
 
 from reportlab.lib import colors
@@ -450,6 +450,34 @@ def create_heat_map(city, locations=None, use_ai_predictions=False):
         show=True,
     )
 
+    # Cluster nearby neighbourhood pins at city scale. Clicking a cluster
+    # zooms to its bounds; if pins still overlap at maximum zoom, Leaflet
+    # MarkerCluster spiderfies them into individually clickable markers.
+    marker_cluster = MarkerCluster(
+        name="Neighbourhood marker clusters",
+        spiderfyOnMaxZoom=True,
+        spiderfyDistanceMultiplier=1.6,
+        showCoverageOnHover=False,
+        zoomToBoundsOnClick=True,
+        maxClusterRadius=48,
+        animate=True,
+        icon_create_function="""
+        function (cluster) {
+            var count = cluster.getChildCount();
+            return new L.DivIcon({
+                html:
+                    '<div style="width:42px;height:42px;border-radius:50%;' +
+                    'display:flex;align-items:center;justify-content:center;' +
+                    'background:#0f766e;color:#ffffff;border:3px solid #ffffff;' +
+                    'box-shadow:0 2px 8px rgba(15,23,42,0.30);' +
+                    'font:700 13px Arial,sans-serif;">' + count + '</div>',
+                className: "risk-marker-cluster",
+                iconSize: new L.Point(42, 42)
+            });
+        }
+        """,
+    ).add_to(risk_markers)
+
     for area in locations:
         if use_ai_predictions:
             prediction = area.get("ai_prediction")
@@ -548,7 +576,7 @@ def create_heat_map(city, locations=None, use_ai_predictions=False):
                 class_name="risk-pin-marker",
             ),
             z_index_offset=1000,
-        ).add_to(risk_markers)
+        ).add_to(marker_cluster)
 
     # The heat layer uses the expected model severity score:
     # High probability + half of Medium probability. It is a smoothed
@@ -574,7 +602,8 @@ def create_heat_map(city, locations=None, use_ai_predictions=False):
                 show=True,
             ).add_to(heat_map)
 
-    # Add circles after the heat layer so markers remain visible above shading.
+    # Keep the marker cluster contained inside the independently toggleable
+    # marker FeatureGroup. The heat-intensity layer remains fully independent.
     risk_markers.add_to(heat_map)
 
     folium.LayerControl(
