@@ -629,7 +629,7 @@ def test_ai_heat_map_uses_ai_predictions_and_not_demo_markers(client, monkeypatc
                 "built_up": "ESA WorldCover 2021 v200",
                 "built_up_reference_year": 2021,
             }
-            area["ai_prediction_generated_at"] = "10 Dec 2026, 03:45:00 PM IST"
+            area["ai_prediction_generated_at"] = "10 Dec 2026, 03:45:00 PM +0530"
         return len(locations)
 
     monkeypatch.setattr(
@@ -652,7 +652,7 @@ def test_ai_heat_map_uses_ai_predictions_and_not_demo_markers(client, monkeypatc
     assert "Open-Meteo" in html
     assert "Sentinel-2 L2A" in html
     assert "ESA WorldCover 2021 v200" in html
-    assert "10 Dec 2026, 03:45:00 PM IST" in html
+    assert "10 Dec 2026, 03:45:00 PM +0530" in html
     assert "AI risk intensity scale" in html
     assert "Average Risk Intensity" in html
     assert "High Risk" in html
