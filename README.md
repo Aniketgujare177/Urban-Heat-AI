@@ -208,6 +208,15 @@ The output is `data/real_world_training_data.csv`. It is intentionally excluded 
 
 ---
 
+## 🗂️ Experimental dataset documentation
+
+The current local dataset snapshot and its source provenance, schema, quality
+rules, feature policy, validation results and limitations are documented in
+[the dataset card](docs/DATA_CARD.md). The full generated CSV remains excluded
+from Git.
+
+---
+
 ## 🔬 Audit the experimental LST regression dataset
 
 After collecting `data/real_world_training_data.csv`, run the reproducible robustness audit from the repository root:
