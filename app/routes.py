@@ -169,16 +169,108 @@ def get_city_locations_with_weather(city):
         locations.append(location)
 
     return locations
+
+
+def add_ai_predictions_to_locations(locations):
+    """Attach experimental model predictions to locations with complete inputs.
+
+    Predictions require live weather, Sentinel-2 vegetation coverage and
+    ESA WorldCover built-up coverage. Missing inputs never receive demo
+    values or an inferred risk label.
+    """
+    successful_predictions = 0
+
+    for area in locations:
+        area["ai_prediction"] = None
+        area["ai_prediction_inputs"] = None
+        area["ai_prediction_sources"] = None
+        area["ai_prediction_error"] = None
+
+        weather = area.get("weather") or {}
+        required_weather = ("temperature", "humidity", "wind_speed")
+
+        if (
+            not weather.get("is_live")
+            or any(weather.get(key) is None for key in required_weather)
+        ):
+            area["ai_prediction_error"] = "Live weather unavailable"
+            continue
+
+        try:
+            latitude = area["lat"]
+            longitude = area["lon"]
+
+            vegetation_data = analyze_vegetation(
+                area_name=area["name"],
+                latitude=latitude,
+                longitude=longitude
+            )
+
+            built_up_data = analyze_built_up_coverage(
+                area_name=area["name"],
+                latitude=latitude,
+                longitude=longitude
+            )
+
+            if (
+                not vegetation_data
+                or vegetation_data.get("vegetation_percentage") is None
+                or not built_up_data
+                or built_up_data.get("built_up_percentage") is None
+            ):
+                area["ai_prediction_error"] = (
+                    "Satellite measurements unavailable"
+                )
+                continue
+
+            prediction_inputs = {
+                "temperature": weather["temperature"],
+                "humidity": weather["humidity"],
+                "vegetation": vegetation_data["vegetation_percentage"],
+                "wind_speed": weather["wind_speed"],
+                "built_up_density": built_up_data["built_up_percentage"]
+            }
+
+            prediction = predict_heat_risk(**prediction_inputs)
+            if prediction.get("risk") not in ("High", "Medium", "Low"):
+                raise ValueError("The model returned an unknown risk class.")
+
+            area["ai_prediction"] = prediction
+            area["ai_prediction_inputs"] = prediction_inputs
+            area["ai_prediction_sources"] = {
+                "weather": weather.get("source"),
+                "vegetation": vegetation_data.get("source"),
+                "built_up": built_up_data.get("source")
+            }
+            successful_predictions += 1
+
+            print(
+                "AI MAP PREDICTION:",
+                area["name"],
+                prediction
+            )
+
+        except Exception as exc:
+            # Keep the map usable if one neighbourhood's data source fails.
+            print(
+                f"AI MAP PREDICTION FAILED: {area['name']}: {exc}"
+            )
+            area["ai_prediction_error"] = (
+                "Satellite data or prediction model unavailable"
+            )
+
+    return successful_predictions
+
+
 # --------------------------------------------------
 # HEAT MAP CREATION
 # --------------------------------------------------
 
-def create_heat_map(city, locations=None):
-    """Build an interactive neighbourhood map with selectable basemaps.
+def create_heat_map(city, locations=None, use_ai_predictions=False):
+    """Build an interactive map with either demo or AI-predicted markers.
 
-    Neighbourhood risk markers remain explicitly demonstration data.
-    Basemap switching changes geographic context only; it does not imply
-    that the underlying marker classifications are satellite-derived.
+    AI markers are rendered only for neighbourhoods with complete inputs
+    and a successful Random Forest prediction.
     """
 
     city_info = CITY_DATA[city]
@@ -237,33 +329,73 @@ def create_heat_map(city, locations=None):
         "Low": "green",
     }
 
+    marker_layer_name = (
+        "AI-predicted risk markers"
+        if use_ai_predictions
+        else "Demonstration risk markers"
+    )
+
     risk_markers = folium.FeatureGroup(
-        name="Demonstration risk markers",
+        name=marker_layer_name,
         overlay=True,
         control=True,
         show=True,
     )
 
     for area in locations:
-        live_temp = area.get("live_temp")
+        if use_ai_predictions:
+            prediction = area.get("ai_prediction")
+            if not prediction:
+                # Do not create a marker from demonstration data when
+                # the requested AI prediction could not be generated.
+                continue
 
-        if live_temp is not None:
-            temperature_text = f"{live_temp}°C (Live)"
+            risk = prediction.get("risk")
+            if risk not in colors:
+                continue
+
+            weather = area.get("weather") or {}
+            temperature_text = (
+                f"{weather['temperature']}°C (Live)"
+                if weather.get("is_live")
+                and weather.get("temperature") is not None
+                else "Unavailable"
+            )
+            confidence_text = prediction.get("confidence", "N/A")
+            popup_html = (
+                f"<b>{area['name']}</b><br>"
+                f"Air temperature: {temperature_text}<br>"
+                f"AI-predicted risk: <b>{risk}</b><br>"
+                f"Top-class probability: {confidence_text}%<br>"
+                f"Model: Random Forest<br>"
+                "Training data: synthetic (experimental)"
+            )
+            tooltip_text = f"{area['name']} · {risk} AI risk"
+
         else:
-            temperature_text = f"{area['temp']}°C (Sample)"
+            risk = area["risk"]
+            live_temp = area.get("live_temp")
+
+            if live_temp is not None:
+                temperature_text = f"{live_temp}°C (Live)"
+            else:
+                temperature_text = f"{area['temp']}°C (Sample)"
+
+            popup_html = (
+                f"<b>{area['name']}</b><br>"
+                f"Temperature: {temperature_text}<br>"
+                f"Demonstration risk: {risk}"
+            )
+            tooltip_text = area["name"]
 
         folium.CircleMarker(
             location=[area["lat"], area["lon"]],
             radius=9,
-            popup=(
-                f"<b>{area['name']}</b><br>"
-                f"Temperature: {temperature_text}<br>"
-                f"Demonstration risk: {area['risk']}"
-            ),
-            tooltip=area["name"],
-            color=colors[area["risk"]],
+            popup=folium.Popup(popup_html, max_width=320),
+            tooltip=tooltip_text,
+            color=colors[risk],
             fill=True,
-            fill_color=colors[area["risk"]],
+            fill_color=colors[risk],
             fill_opacity=0.78,
             weight=2,
         ).add_to(risk_markers)
@@ -292,14 +424,28 @@ def heat_map():
 
     locations = get_city_locations_with_weather(selected_city)
 
-    map_html = create_heat_map(selected_city, locations)
+    # AI mode is deliberately on-demand because satellite lookups are
+    # network-backed and more expensive than rendering the demo map.
+    ai_mode = request.args.get("mode") == "ai"
+    predicted_count = 0
+
+    if ai_mode:
+        predicted_count = add_ai_predictions_to_locations(locations)
+
+    map_html = create_heat_map(
+        selected_city,
+        locations,
+        use_ai_predictions=ai_mode
+    )
 
     return render_template(
         "heat_map.html",
         selected_city=selected_city,
         cities=list(CITY_DATA.keys()),
         locations=locations,
-        map_html=map_html
+        map_html=map_html,
+        ai_mode=ai_mode,
+        predicted_count=predicted_count
     )
 
 
