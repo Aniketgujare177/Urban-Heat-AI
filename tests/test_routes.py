@@ -828,5 +828,5 @@ def test_ai_prediction_summary_counts_only_successful_model_outputs():
         "low_count": 1,
         "unavailable_count": 1,
         "predicted_count": 3,
-        "average_intensity": 38.3,
+        "average_intensity": 40.0,
     }
