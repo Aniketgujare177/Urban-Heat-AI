@@ -1130,4 +1130,4 @@ def test_environmental_intelligence_handles_missing_satellite_sources(client, mo
     assert "Sentinel-2 data unavailable" in html
     assert "WorldCover data unavailable" in html
     assert "Usable Landsat scene unavailable" in html
-    assert "No substitute values are used" in html
+    assert "Missing sources remain unavailable" in html
