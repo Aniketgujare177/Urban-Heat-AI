@@ -2,9 +2,10 @@
 from flask import Blueprint, render_template, request, send_file
 from datetime import datetime
 from io import BytesIO
-from math import ceil, floor
+from math import ceil, floor, isfinite
 
 import folium
+from folium.plugins import HeatMap
 import requests
 
 from reportlab.lib import colors
@@ -262,6 +263,46 @@ def add_ai_predictions_to_locations(locations):
     return successful_predictions
 
 
+def build_ai_risk_intensity_points(locations):
+    """Return [lat, lon, weight] points using model High-class probability.
+
+    Weights are normalized from 0-100 percent to 0-1. Only locations with a
+    successful AI prediction and a finite positive High-class probability
+    are included; demonstration labels are never used.
+    """
+    points = []
+
+    for area in locations:
+        prediction = area.get("ai_prediction")
+        if not prediction:
+            continue
+
+        probabilities = prediction.get("probabilities") or {}
+
+        try:
+            high_probability = float(probabilities.get("High", 0))
+            latitude = float(area["lat"])
+            longitude = float(area["lon"])
+        except (TypeError, ValueError, KeyError):
+            continue
+
+        if (
+            not isfinite(high_probability)
+            or not 0 < high_probability <= 100
+            or not isfinite(latitude)
+            or not isfinite(longitude)
+        ):
+            continue
+
+        points.append([
+            latitude,
+            longitude,
+            high_probability / 100.0
+        ])
+
+    return points
+
+
 # --------------------------------------------------
 # HEAT MAP CREATION
 # --------------------------------------------------
@@ -400,6 +441,31 @@ def create_heat_map(city, locations=None, use_ai_predictions=False):
             weight=2,
         ).add_to(risk_markers)
 
+    # The heat layer uses each successful prediction's probability of
+    # belonging to the High class, not the predicted class's top probability.
+    # It is a smoothed visualization of neighbourhood point predictions,
+    # not a continuous satellite temperature or ground-truth surface.
+    if use_ai_predictions:
+        heat_points = build_ai_risk_intensity_points(locations)
+        if heat_points:
+            HeatMap(
+                heat_points,
+                name="AI high-risk probability intensity",
+                radius=34,
+                blur=26,
+                min_opacity=0.22,
+                max_zoom=15,
+                gradient={
+                    0.15: "#198754",
+                    0.50: "#fd9d24",
+                    1.00: "#dc3545",
+                },
+                overlay=True,
+                control=True,
+                show=True,
+            ).add_to(heat_map)
+
+    # Add circles after the heat layer so markers remain visible above shading.
     risk_markers.add_to(heat_map)
 
     folium.LayerControl(
