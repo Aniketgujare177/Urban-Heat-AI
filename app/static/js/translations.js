@@ -474,12 +474,12 @@ function translateUnmarkedPageText(language) {
         }
 
         const originalText = originalTextNodes.get(node);
-        const normalized = originalText.trim().replace(/\\s+/g, " ");
+        const normalized = originalText.trim().replace(/\s+/g, " ");
         const translation = pageTextTranslations[normalized]?.[language];
 
         if (translation) {
-            const leading = originalText.match(/^\\s*/)?.[0] || "";
-            const trailing = originalText.match(/\\s*$/)?.[0] || "";
+            const leading = originalText.match(/^\s*/)?.[0] || "";
+            const trailing = originalText.match(/\s*$/)?.[0] || "";
             node.nodeValue = leading + translation + trailing;
         } else {
             node.nodeValue = originalText;
