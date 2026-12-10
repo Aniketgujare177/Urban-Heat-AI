@@ -1379,6 +1379,9 @@ def test_city_comparison_renders_independent_metric_leaderboards(client, monkeyp
     assert "Highest built-up coverage" in html
     assert "Highest experimental AI intensity" in html
     assert "NO COMPOSITE SCORE" in html
+    assert "Hadapsar" in html
+    assert "85.0 / 100" in html
+    assert "Lowest vegetation coverage" in html
     assert "Shivajinagar" in html
 
 
