@@ -2,6 +2,29 @@
 
 {% block title %}City Environmental Comparison | Urban Heat AI{% endblock %}
 
+{% block extra_css %}
+<style>
+.metric-chart-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 20px}
+.metric-chart-tab{border:1px solid #d8e5df;background:var(--card-bg,#fff);color:var(--text-primary,#24332d);border-radius:999px;padding:9px 15px;font-size:13px;font-weight:600;cursor:pointer;transition:background .18s ease,border-color .18s ease,color .18s ease}
+.metric-chart-tab:hover,.metric-chart-tab.is-active{background:#e8f5ee;border-color:#16865c;color:#087348}
+.metric-chart-tab:focus-visible{outline:3px solid rgba(22,134,92,.25);outline-offset:2px}
+.metric-chart-panel[hidden]{display:none!important}
+.metric-chart-panel{border:1px solid var(--border-color,#e5e7eb);border-radius:12px;padding:18px;background:var(--card-bg,#fff)}
+.metric-chart-panel-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:12px}
+.metric-chart-panel-heading h4{font-size:16px;font-weight:700;margin:0 0 5px}
+.metric-chart-unit{flex:0 0 auto;border-radius:999px;background:#eef7f2;color:#087348;padding:5px 10px;font-size:12px;font-weight:700}
+.metric-comparison-row{padding:12px 0;border-top:1px solid var(--border-color,#e8eeeb)}
+.metric-comparison-row-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;font-size:13px}
+.metric-comparison-row-heading strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+.metric-comparison-name{display:flex;align-items:center;gap:9px;min-width:0;font-weight:600}
+.metric-comparison-rank{display:inline-flex;width:25px;height:25px;flex:0 0 25px;align-items:center;justify-content:center;border-radius:50%;background:#e8f5ee;color:#087348;font-size:11px;font-weight:700}
+.metric-comparison-track{height:10px;width:100%;overflow:hidden;border-radius:999px;background:#e9efec}
+.metric-comparison-fill{height:100%;min-width:0;border-radius:inherit;background:linear-gradient(90deg,#54ad82 0%,#0f7654 100%);transition:width .3s ease}
+.metric-chart-note{margin:14px 0 0;color:var(--text-secondary,#64748b);font-size:12px;line-height:1.55}
+@media(max-width:576px){.metric-chart-panel{padding:13px}.metric-chart-tab{padding:8px 11px;font-size:12px}.metric-comparison-row-heading{font-size:12px}}
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="dashboard-wrapper">
     <aside class="sidebar">
@@ -188,7 +211,7 @@
                     <p class="small text-secondary" style="margin:4px 0 12px;">
                         {{ board.available_count }} of {{ summary.total_neighbourhoods }} neighbourhoods
                     </p>
-                    {% if board.items %}
+                    {% if board["items"] %}
                     <ol style="list-style:none;padding:0;margin:0;">
                         {% for item in board["items"] %}
                         <li style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border-color,#e5e7eb);">
@@ -211,6 +234,83 @@
                 Lower vegetation or higher built-up coverage indicates a screening priority
                 for review, not a confirmed heat-health outcome. Rankings are separate;
                 they are not combined into an overall neighbourhood score.
+            </p>
+        </section>
+
+
+
+
+        <section class="content-card city-metric-chart-card" style="margin-bottom:24px;">
+            <div class="card-heading">
+                <div>
+                    <h3><i class="bi bi-graph-up"></i> Interactive environmental comparison</h3>
+                    <p>Select a metric to compare neighbourhood measurements visually.</p>
+                </div>
+                <span class="status-tag">LIVE COMPARISON DATA</span>
+            </div>
+            <div class="metric-chart-tabs" role="tablist" aria-label="Environmental comparison metrics">
+                <button type="button" class="metric-chart-tab is-active" role="tab"
+                        id="metric-tab-temperature" aria-controls="metric-panel-temperature"
+                        aria-selected="true" tabindex="0"
+                        data-metric-chart-tab="temperature">Air temperature</button>
+                <button type="button" class="metric-chart-tab" role="tab"
+                        id="metric-tab-vegetation" aria-controls="metric-panel-vegetation"
+                        aria-selected="false" tabindex="-1"
+                        data-metric-chart-tab="vegetation">Vegetation</button>
+                <button type="button" class="metric-chart-tab" role="tab"
+                        id="metric-tab-built-up" aria-controls="metric-panel-built_up"
+                        aria-selected="false" tabindex="-1"
+                        data-metric-chart-tab="built_up">Built-up</button>
+                <button type="button" class="metric-chart-tab" role="tab"
+                        id="metric-tab-intensity" aria-controls="metric-panel-intensity"
+                        aria-selected="false" tabindex="-1"
+                        data-metric-chart-tab="intensity">AI intensity</button>
+            </div>
+            {% for board in rankings %}
+            <div class="metric-chart-panel" id="metric-panel-{{ board.key }}"
+                 role="tabpanel" aria-labelledby="metric-tab-{{ board.key }}"
+                 data-metric-chart-panel="{{ board.key }}"
+                 {% if not loop.first %}hidden{% endif %}>
+                <div class="metric-chart-panel-heading">
+                    <div>
+                        <h4>{{ board.title }}</h4>
+                        <p class="small text-secondary mb-0">
+                            {{ board.available_count }} of {{ summary.total_neighbourhoods }} neighbourhoods with usable data ·
+                            {% if board.direction == "asc" %}Lowest value first{% else %}Highest value first{% endif %}
+                        </p>
+                    </div>
+                    <span class="metric-chart-unit">{{ board.unit }}</span>
+                </div>
+                {% if board["items"] %}
+                <div class="metric-comparison-bars">
+                    {% for item in board["items"] %}
+                    <div class="metric-comparison-row">
+                        <div class="metric-comparison-row-heading">
+                            <span class="metric-comparison-name">
+                                <span class="metric-comparison-rank">#{{ item.rank }}</span>{{ item.name }}
+                            </span>
+                            <strong>{{ item.value }} {{ board.unit }}</strong>
+                        </div>
+                        <div class="metric-comparison-track" role="img"
+                             aria-label="{{ item.name }}: {{ item.value }} {{ board.unit }}">
+                            <div class="metric-comparison-fill"
+                                 style="width:{{ (item.value / board.max_value * 100) if board.max_value > 0 else 0 }}%;"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-secondary small mb-0">
+                    No usable measurements are available for this metric in the current comparison.
+                </p>
+                {% endif %}
+            </div>
+            {% endfor %}
+            <p class="metric-chart-note">
+                Bar length represents the measured value within the selected metric.
+                Rows are ordered by that metric's ranking direction. Each metric has
+                its own scale; bar lengths should not be compared between different units.
+                Missing readings are excluded, not estimated.
             </p>
         </section>
 
@@ -318,12 +418,45 @@
 <script>
 document.addEventListener("DOMContentLoaded", function () {
     const form = document.getElementById("city-comparison-form");
-    const button = document.getElementById("run-comparison-button");
-    if (!form || !button) return;
+    const runButton = document.getElementById("run-comparison-button");
 
-    form.addEventListener("submit", function () {
-        button.disabled = true;
-        button.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Fetching neighbourhood data…';
+    if (form && runButton) {
+        form.addEventListener("submit", function () {
+            runButton.disabled = true;
+            runButton.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Fetching neighbourhood data…';
+        });
+    }
+
+    const chartTabs = Array.from(document.querySelectorAll("[data-metric-chart-tab]"));
+    const chartPanels = Array.from(document.querySelectorAll("[data-metric-chart-panel]"));
+
+    function activateMetricChart(metric, moveFocus) {
+        chartTabs.forEach(function (tab) {
+            const isActive = tab.dataset.metricChartTab === metric;
+            tab.classList.toggle("is-active", isActive);
+            tab.setAttribute("aria-selected", String(isActive));
+            tab.tabIndex = isActive ? 0 : -1;
+            if (isActive && moveFocus) tab.focus();
+        });
+        chartPanels.forEach(function (panel) {
+            panel.hidden = panel.dataset.metricChartPanel !== metric;
+        });
+    }
+
+    chartTabs.forEach(function (tab, index) {
+        tab.addEventListener("click", function () {
+            activateMetricChart(tab.dataset.metricChartTab, false);
+        });
+        tab.addEventListener("keydown", function (event) {
+            let nextIndex = index;
+            if (event.key === "ArrowRight") nextIndex = (index + 1) % chartTabs.length;
+            else if (event.key === "ArrowLeft") nextIndex = (index - 1 + chartTabs.length) % chartTabs.length;
+            else if (event.key === "Home") nextIndex = 0;
+            else if (event.key === "End") nextIndex = chartTabs.length - 1;
+            else return;
+            event.preventDefault();
+            activateMetricChart(chartTabs[nextIndex].dataset.metricChartTab, true);
+        });
     });
 });
 </script>
