@@ -3,6 +3,7 @@ from flask import Blueprint, render_template, request, send_file
 from datetime import datetime
 from io import BytesIO
 from math import ceil, floor, isfinite
+from zoneinfo import ZoneInfo
 
 import folium
 from folium.plugins import HeatMap
@@ -180,11 +181,15 @@ def add_ai_predictions_to_locations(locations):
     values or an inferred risk label.
     """
     successful_predictions = 0
+    generated_at = datetime.now(
+        ZoneInfo("Asia/Kolkata")
+    ).strftime("%d %b %Y, %I:%M:%S %p IST")
 
     for area in locations:
         area["ai_prediction"] = None
         area["ai_prediction_inputs"] = None
         area["ai_prediction_sources"] = None
+        area["ai_prediction_generated_at"] = None
         area["ai_prediction_error"] = None
 
         weather = area.get("weather") or {}
@@ -240,9 +245,13 @@ def add_ai_predictions_to_locations(locations):
             area["ai_prediction_inputs"] = prediction_inputs
             area["ai_prediction_sources"] = {
                 "weather": weather.get("source"),
+                "weather_time": weather.get("time"),
                 "vegetation": vegetation_data.get("source"),
-                "built_up": built_up_data.get("source")
+                "vegetation_date": vegetation_data.get("satellite_date"),
+                "built_up": built_up_data.get("source"),
+                "built_up_reference_year": built_up_data.get("dataset_year")
             }
+            area["ai_prediction_generated_at"] = generated_at
             successful_predictions += 1
 
             print(
@@ -311,6 +320,55 @@ def build_ai_risk_intensity_points(locations):
         ])
 
     return points
+
+
+
+def build_ai_prediction_summary(locations):
+    """Summarize successful model outputs without using demo risk labels."""
+    counts = {"High": 0, "Medium": 0, "Low": 0}
+    unavailable_count = 0
+    intensity_scores = []
+
+    for area in locations:
+        prediction = area.get("ai_prediction")
+        if not prediction:
+            unavailable_count += 1
+            continue
+
+        risk = prediction.get("risk")
+        if risk in counts:
+            counts[risk] += 1
+
+        probabilities = prediction.get("probabilities") or {}
+        try:
+            high_probability = float(probabilities.get("High", 0))
+            medium_probability = float(probabilities.get("Medium", 0))
+        except (TypeError, ValueError):
+            continue
+
+        if (
+            isfinite(high_probability)
+            and isfinite(medium_probability)
+            and 0 <= high_probability <= 100
+            and 0 <= medium_probability <= 100
+        ):
+            intensity_scores.append(
+                high_probability + 0.5 * medium_probability
+            )
+
+    average_intensity = (
+        round(sum(intensity_scores) / len(intensity_scores), 1)
+        if intensity_scores else None
+    )
+
+    return {
+        "high_count": counts["High"],
+        "medium_count": counts["Medium"],
+        "low_count": counts["Low"],
+        "unavailable_count": unavailable_count,
+        "predicted_count": sum(counts.values()),
+        "average_intensity": average_intensity
+    }
 
 
 # --------------------------------------------------
@@ -504,9 +562,20 @@ def heat_map():
     # network-backed and more expensive than rendering the demo map.
     ai_mode = request.args.get("mode") == "ai"
     predicted_count = 0
+    ai_summary = None
+    prediction_generated_at = None
 
     if ai_mode:
         predicted_count = add_ai_predictions_to_locations(locations)
+        ai_summary = build_ai_prediction_summary(locations)
+        prediction_generated_at = next(
+            (
+                area.get("ai_prediction_generated_at")
+                for area in locations
+                if area.get("ai_prediction_generated_at")
+            ),
+            None
+        )
 
     map_html = create_heat_map(
         selected_city,
@@ -521,7 +590,9 @@ def heat_map():
         locations=locations,
         map_html=map_html,
         ai_mode=ai_mode,
-        predicted_count=predicted_count
+        predicted_count=predicted_count,
+        ai_summary=ai_summary,
+        prediction_generated_at=prediction_generated_at
     )
 
 
