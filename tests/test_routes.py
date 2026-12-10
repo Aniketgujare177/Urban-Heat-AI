@@ -1395,7 +1395,10 @@ def test_city_comparison_renders_independent_metric_leaderboards(client, monkeyp
     assert 'data-metric-chart-tab="vegetation"' in html
     assert 'data-metric-chart-tab="built_up"' in html
     assert 'data-metric-chart-tab="intensity"' in html
-    assert 'data-metric-chart-panel="{{ board.key }}"' in html
+    assert 'data-metric-chart-panel="temperature"' in html
+    assert 'data-metric-chart-panel="vegetation"' in html
+    assert 'data-metric-chart-panel="built_up"' in html
+    assert 'data-metric-chart-panel="intensity"' in html
     assert "ArrowRight" in html
     assert "Missing readings are excluded" in html
 
