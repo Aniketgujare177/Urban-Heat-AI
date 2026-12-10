@@ -50,17 +50,6 @@ def test_health_endpoint_returns_status(client):
     }
 
 
-@pytest.mark.parametrize(
-    "path",
-    [
-        "/",
-        "/heat-map",
-        "/area-analysis",
-        "/predictions",
-        "/recommendations",
-        "/reports",
-    ],
-)
 def test_translation_script_is_served_with_three_locales(client):
     response = client.get("/static/js/translations.js")
 
@@ -74,6 +63,17 @@ def test_translation_script_is_served_with_three_locales(client):
     assert "Satellite Environmental Analysis" in script
 
 
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/",
+        "/heat-map",
+        "/area-analysis",
+        "/predictions",
+        "/recommendations",
+        "/reports",
+    ],
+)
 def test_main_pages_render(client, path):
     response = client.get(path)
     assert response.status_code == 200
