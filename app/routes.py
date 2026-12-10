@@ -3,6 +3,7 @@ from flask import Blueprint, render_template, request, send_file
 from datetime import datetime
 from io import BytesIO
 from math import ceil, floor, isfinite
+from html import escape as html_escape
 
 import folium
 from folium.plugins import HeatMap, MarkerCluster
@@ -370,6 +371,141 @@ def build_ai_prediction_summary(locations):
     }
 
 
+
+def build_ai_prediction_popup_html(area):
+    """Create an escaped, detailed popup for one successful AI prediction."""
+    prediction = area.get("ai_prediction") or {}
+    probabilities = prediction.get("probabilities") or {}
+    sources = area.get("ai_prediction_sources") or {}
+    weather = area.get("weather") or {}
+
+    risk = prediction.get("risk", "Unavailable")
+    risk_colors = {
+        "High": "#dc3545",
+        "Medium": "#f59e0b",
+        "Low": "#198754",
+    }
+    risk_color = risk_colors.get(risk, "#64748b")
+
+    def probability_value(class_name):
+        try:
+            value = float(probabilities.get(class_name))
+        except (TypeError, ValueError):
+            return None
+        if not isfinite(value) or not 0 <= value <= 100:
+            return None
+        return value
+
+    high_probability = probability_value("High")
+    medium_probability = probability_value("Medium")
+    low_probability = probability_value("Low")
+
+    if high_probability is not None and medium_probability is not None:
+        expected_severity = min(
+            100.0,
+            high_probability + 0.5 * medium_probability
+        )
+        severity_text = f"{expected_severity:.1f} / 100"
+    else:
+        severity_text = "Unavailable"
+
+    def probability_row(label, value, color):
+        if value is None:
+            value_text = "—"
+            width = 0
+        else:
+            value_text = f"{value:.2f}%"
+            width = value
+        return (
+            '<div style="display:grid;grid-template-columns:54px 1fr 52px;'
+            'align-items:center;gap:8px;margin:5px 0;font-size:12px;">'
+            f'<span>{label}</span>'
+            '<div style="height:7px;border-radius:99px;'
+            'background:#e2e8f0;overflow:hidden;">'
+            f'<div style="height:7px;width:{width:.2f}%;'
+            f'background:{color};border-radius:99px;"></div></div>'
+            f'<strong style="text-align:right;">{value_text}</strong>'
+            '</div>'
+        )
+
+    def source_line(label, source, detail=None):
+        if not source:
+            source_text = "Unavailable"
+        else:
+            source_text = html_escape(str(source))
+        detail_text = (
+            f' <span style="color:#64748b;">· {html_escape(str(detail))}</span>'
+            if detail else ""
+        )
+        return (
+            '<div style="font-size:11px;line-height:1.5;color:#475569;">'
+            f'<strong>{label}:</strong> {source_text}{detail_text}</div>'
+        )
+
+    area_name = html_escape(str(area.get("name", "Neighbourhood")))
+    temperature = weather.get("temperature")
+    if weather.get("is_live") and temperature is not None:
+        temperature_text = f"{html_escape(str(temperature))}°C · Live"
+    else:
+        temperature_text = "Unavailable"
+
+    confidence = prediction.get("confidence")
+    try:
+        confidence_text = f"{float(confidence):.2f}%"
+    except (TypeError, ValueError):
+        confidence_text = "Unavailable"
+
+    weather_detail = sources.get("weather_time") or weather.get("time")
+    vegetation_detail = sources.get("vegetation_date")
+    built_up_detail = sources.get("built_up_reference_year")
+
+    return f"""
+    <div style="min-width:245px;max-width:290px;font-family:Arial,sans-serif;
+                color:#0f172a;padding:2px 1px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;
+                  gap:10px;margin-bottom:8px;">
+        <strong style="font-size:14px;">{area_name}</strong>
+        <span style="background:{risk_color};color:#ffffff;padding:3px 8px;
+                     border-radius:99px;font-size:10px;font-weight:700;">
+          {html_escape(str(risk)).upper()}
+        </span>
+      </div>
+      <div style="font-size:12px;color:#475569;margin-bottom:9px;">
+        Air temperature: <strong>{temperature_text}</strong>
+      </div>
+      <div style="padding:8px 9px;background:#f8fafc;border:1px solid #e2e8f0;
+                  border-radius:9px;margin-bottom:9px;">
+        <div style="font-size:11px;font-weight:700;margin-bottom:5px;">
+          Model class probabilities
+        </div>
+        {probability_row("High", high_probability, "#dc3545")}
+        {probability_row("Medium", medium_probability, "#f59e0b")}
+        {probability_row("Low", low_probability, "#198754")}
+      </div>
+      <div style="display:flex;justify-content:space-between;gap:8px;
+                  font-size:11px;margin-bottom:8px;">
+        <span>Top-class probability</span><strong>{confidence_text}</strong>
+      </div>
+      <div style="display:flex;justify-content:space-between;gap:8px;
+                  font-size:11px;margin-bottom:10px;">
+        <span>Expected risk intensity</span><strong>{severity_text}</strong>
+      </div>
+      <div style="border-top:1px solid #e2e8f0;padding-top:7px;">
+        <div style="font-size:11px;font-weight:700;margin-bottom:3px;">
+          Input data provenance
+        </div>
+        {source_line("Weather", sources.get("weather"), weather_detail)}
+        {source_line("Vegetation", sources.get("vegetation"), vegetation_detail)}
+        {source_line("Built-up", sources.get("built_up"), built_up_detail)}
+      </div>
+      <div style="margin-top:8px;padding-top:7px;border-top:1px solid #e2e8f0;
+                  font-size:10px;color:#64748b;">
+        Random Forest · Synthetic training data · Experimental output
+      </div>
+    </div>
+    """
+
+
 # --------------------------------------------------
 # HEAT MAP CREATION
 # --------------------------------------------------
@@ -497,15 +633,7 @@ def create_heat_map(city, locations=None, use_ai_predictions=False):
                 and weather.get("temperature") is not None
                 else "Unavailable"
             )
-            confidence_text = prediction.get("confidence", "N/A")
-            popup_html = (
-                f"<b>{area['name']}</b><br>"
-                f"Air temperature: {temperature_text}<br>"
-                f"AI-predicted risk: <b>{risk}</b><br>"
-                f"Top-class probability: {confidence_text}%<br>"
-                f"Model: Random Forest<br>"
-                "Training data: synthetic (experimental)"
-            )
+            popup_html = build_ai_prediction_popup_html(area)
             tooltip_text = f"{area['name']} · {risk} AI risk"
 
         else:
