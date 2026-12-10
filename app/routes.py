@@ -796,6 +796,319 @@ def heat_map():
 
 
 # --------------------------------------------------
+# NEIGHBOURHOOD ENVIRONMENTAL INTELLIGENCE
+# --------------------------------------------------
+
+def build_environmental_recommendations(
+    vegetation_data=None,
+    built_up_data=None,
+    lst_data=None,
+    same_month_comparisons=None
+):
+    """Create transparent, measurement-led actions using project heuristics.
+
+    The 25% vegetation and 50% built-up thresholds are internal project
+    screening triggers, not official planning, health or engineering standards.
+    """
+    recommendations = []
+
+    if vegetation_data:
+        vegetation_share = float(vegetation_data["vegetation_percentage"])
+        if vegetation_share < 25:
+            recommendations.append({
+                "title": "Review neighbourhood tree-canopy gaps",
+                "priority": "Review",
+                "basis": (
+                    f"Sentinel-2 measured {vegetation_share:.2f}% vegetation "
+                    "cover, below the project's 25% screening trigger."
+                ),
+                "action": (
+                    "Map exposed streets and public spaces, then assess "
+                    "native shade-tree planting and connected green corridors."
+                )
+            })
+        else:
+            recommendations.append({
+                "title": "Protect and connect existing vegetation",
+                "priority": "Maintain",
+                "basis": (
+                    f"Sentinel-2 measured {vegetation_share:.2f}% vegetation "
+                    "cover, at or above the project's 25% screening trigger."
+                ),
+                "action": (
+                    "Protect existing canopy, maintain tree health and connect "
+                    "parks or roadside green spaces where feasible."
+                )
+            })
+
+    if built_up_data:
+        built_share = float(built_up_data["built_up_percentage"])
+        if built_share >= 50:
+            recommendations.append({
+                "title": "Screen highly built-up blocks for heat mitigation",
+                "priority": "Review",
+                "basis": (
+                    f"ESA WorldCover 2021 v200 mapped {built_share:.2f}% "
+                    "built-up cover, meeting the project's 50% screening trigger."
+                ),
+                "action": (
+                    "Assess cool-roof suitability, shaded walking routes, "
+                    "street trees and opportunities to retain permeable surfaces."
+                )
+            })
+        else:
+            recommendations.append({
+                "title": "Preserve open and permeable surfaces",
+                "priority": "Maintain",
+                "basis": (
+                    f"ESA WorldCover 2021 v200 mapped {built_share:.2f}% "
+                    "built-up cover, below the project's 50% screening trigger."
+                ),
+                "action": (
+                    "Avoid unnecessary sealing of open land and prioritize "
+                    "shade around exposed pedestrian and gathering areas."
+                )
+            })
+
+    if lst_data:
+        mean_lst = lst_data.get("mean_lst_c")
+        p90_lst = lst_data.get("p90_lst_c")
+        observation_date = lst_data.get("observation_date", "date unavailable")
+        if mean_lst is not None and p90_lst is not None:
+            recommendations.append({
+                "title": "Use the Landsat observation to target field checks",
+                "priority": "Monitor",
+                "basis": (
+                    f"The selected daytime Landsat overpass on {observation_date} "
+                    f"reported mean LST {mean_lst:.2f}°C and 90th percentile "
+                    f"{p90_lst:.2f}°C."
+                ),
+                "action": (
+                    "Inspect locations with higher surface-temperature values "
+                    "on the map and compare them with shade, land cover and "
+                    "on-site measurements before planning interventions."
+                )
+            })
+
+    matched_changes = [
+        item for item in (same_month_comparisons or [])
+        if item.get("change_c") is not None
+    ]
+    if matched_changes:
+        largest_change = max(
+            matched_changes,
+            key=lambda item: abs(item["change_c"])
+        )
+        direction = "increased" if largest_change["change_c"] > 0 else "decreased"
+        recommendations.append({
+            "title": "Review the same-month surface-temperature comparison",
+            "priority": "Monitor",
+            "basis": (
+                f"{largest_change['month_name']} mean LST {direction} by "
+                f"{abs(largest_change['change_c']):.2f}°C between "
+                f"{largest_change['comparison_start_year']} and "
+                f"{largest_change['comparison_end_year']}."
+            ),
+            "action": (
+                "Check the underlying acquisition dates, valid-pixel coverage "
+                "and local conditions. Treat this as an observed difference "
+                "between single-date overpasses, not proof of a long-term "
+                "climate trend."
+            )
+        })
+
+    if not recommendations:
+        recommendations.append({
+            "title": "Collect environmental observations",
+            "priority": "Data needed",
+            "basis": "The required satellite measurements are not currently available.",
+            "action": (
+                "Retry the satellite analyses when source data is available; "
+                "do not infer neighbourhood conditions from missing values."
+            )
+        })
+
+    return recommendations
+
+
+@main.route("/environmental-intelligence")
+def environmental_intelligence():
+    selected_city = request.args.get("city", "Nashik")
+    selected_area_name = request.args.get("area", "")
+
+    if selected_city not in CITY_DATA:
+        selected_city = "Nashik"
+
+    locations = CITY_DATA[selected_city]["locations"]
+    selected_area = next(
+        (
+            area for area in locations
+            if area["name"] == selected_area_name
+        ),
+        None
+    )
+
+    weather = None
+    vegetation_data = None
+    built_up_data = None
+    lst_data = None
+    prediction = None
+    history_data = None
+    same_month_years = []
+    same_month_comparisons = []
+    chart_points = []
+    chart_segments = []
+    y_ticks = []
+    x_labels = []
+    selected_years = 1
+    history_error = None
+    source_errors = []
+
+    if selected_area:
+        latitude = selected_area["lat"]
+        longitude = selected_area["lon"]
+
+        try:
+            weather = get_location_weather(latitude, longitude)
+        except Exception as exc:
+            print(
+                f"Environmental intelligence weather error for "
+                f"{selected_area_name}: {exc}"
+            )
+            source_errors.append("Live weather is unavailable.")
+
+        try:
+            vegetation_data = analyze_vegetation(
+                area_name=selected_area_name,
+                latitude=latitude,
+                longitude=longitude
+            )
+        except Exception as exc:
+            print(
+                f"Environmental intelligence vegetation error for "
+                f"{selected_area_name}: {exc}"
+            )
+            source_errors.append("Sentinel-2 vegetation analysis is unavailable.")
+
+        try:
+            built_up_data = analyze_built_up_coverage(
+                area_name=selected_area_name,
+                latitude=latitude,
+                longitude=longitude
+            )
+        except Exception as exc:
+            print(
+                f"Environmental intelligence built-up error for "
+                f"{selected_area_name}: {exc}"
+            )
+            source_errors.append("ESA WorldCover built-up analysis is unavailable.")
+
+        try:
+            lst_data = analyze_land_surface_temperature(
+                area_name=selected_area_name,
+                latitude=latitude,
+                longitude=longitude
+            )
+        except Exception as exc:
+            print(
+                f"Environmental intelligence Landsat error for "
+                f"{selected_area_name}: {exc}"
+            )
+            source_errors.append("Current Landsat surface-temperature analysis is unavailable.")
+
+        if (
+            weather
+            and weather.get("is_live")
+            and vegetation_data
+            and built_up_data
+        ):
+            try:
+                prediction = predict_heat_risk(
+                    temperature=weather["temperature"],
+                    humidity=weather["humidity"],
+                    vegetation=vegetation_data["vegetation_percentage"],
+                    wind_speed=weather["wind_speed"],
+                    built_up_density=built_up_data["built_up_percentage"]
+                )
+            except Exception as exc:
+                print(
+                    f"Environmental intelligence prediction error for "
+                    f"{selected_area_name}: {exc}"
+                )
+                source_errors.append("Experimental model prediction is unavailable.")
+
+        if request.args.get("load_trends") == "1":
+            try:
+                selected_years = int(request.args.get("years", "1"))
+                if selected_years not in (1, 2, 3):
+                    raise ValueError(
+                        "Choose a Landsat history period of 1, 2 or 3 years."
+                    )
+
+                history_data = analyze_land_surface_temperature_history(
+                    area_name=selected_area_name,
+                    latitude=latitude,
+                    longitude=longitude,
+                    years=selected_years,
+                    min_valid_coverage=0.20,
+                    max_candidates_per_month=2
+                )
+                observations = history_data["observations"]
+                same_month_years, same_month_comparisons = (
+                    _build_same_month_comparison(observations)
+                )
+                (
+                    chart_points,
+                    chart_segments,
+                    y_ticks,
+                    x_labels
+                ) = _build_historical_chart(observations)
+
+            except Exception as exc:
+                print(
+                    f"Environmental intelligence historical LST error for "
+                    f"{selected_area_name}: {exc}"
+                )
+                history_error = (
+                    "Historical Landsat observations are currently unavailable "
+                    "for this neighbourhood and period."
+                )
+
+    recommendations = build_environmental_recommendations(
+        vegetation_data=vegetation_data,
+        built_up_data=built_up_data,
+        lst_data=lst_data,
+        same_month_comparisons=same_month_comparisons
+    ) if selected_area else []
+
+    return render_template(
+        "environmental_intelligence.html",
+        selected_city=selected_city,
+        cities=list(CITY_DATA.keys()),
+        locations=locations,
+        selected_area=selected_area,
+        selected_area_name=selected_area_name,
+        weather=weather,
+        vegetation_data=vegetation_data,
+        built_up_data=built_up_data,
+        lst_data=lst_data,
+        prediction=prediction,
+        recommendations=recommendations,
+        source_errors=source_errors,
+        history_data=history_data,
+        history_error=history_error,
+        same_month_years=same_month_years,
+        same_month_comparisons=same_month_comparisons,
+        chart_points=chart_points,
+        chart_segments=chart_segments,
+        y_ticks=y_ticks,
+        x_labels=x_labels,
+        selected_years=selected_years
+    )
+
+
+
+# --------------------------------------------------
 # DASHBOARD
 # --------------------------------------------------
 
