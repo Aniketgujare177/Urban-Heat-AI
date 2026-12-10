@@ -845,3 +845,68 @@ def test_ai_prediction_summary_counts_only_successful_model_outputs():
         "predicted_count": 3,
         "average_intensity": 40.0,
     }
+
+
+def test_ai_prediction_popup_shows_probabilities_intensity_and_sources():
+    area = {
+        "name": "College & Road",
+        "weather": {
+            "temperature": 31.4,
+            "is_live": True,
+            "time": "2026-12-10T14:45",
+        },
+        "ai_prediction": {
+            "risk": "Medium",
+            "confidence": 72.5,
+            "probabilities": {
+                "High": 10.0,
+                "Medium": 72.5,
+                "Low": 17.5,
+            },
+        },
+        "ai_prediction_sources": {
+            "weather": "Open-Meteo",
+            "weather_time": "2026-12-10T14:45",
+            "vegetation": "Sentinel-2 L2A",
+            "vegetation_date": "2026-12-09T05:00:00Z",
+            "built_up": "ESA WorldCover 2021 v200",
+            "built_up_reference_year": 2021,
+        },
+    }
+
+    popup = routes.build_ai_prediction_popup_html(area)
+
+    assert "College &amp; Road" in popup
+    assert "MEDIUM" in popup
+    assert "10.00%" in popup
+    assert "72.50%" in popup
+    assert "17.50%" in popup
+    assert "Expected risk intensity" in popup
+    assert "46.2 / 100" in popup
+    assert "Open-Meteo" in popup
+    assert "2026-12-10T14:45" in popup
+    assert "Sentinel-2 L2A" in popup
+    assert "2026-12-09T05:00:00Z" in popup
+    assert "ESA WorldCover 2021 v200" in popup
+    assert "2021" in popup
+    assert "Synthetic training data" in popup
+
+
+def test_ai_prediction_popup_handles_missing_probability_and_source_fields():
+    area = {
+        "name": "Sample Area",
+        "weather": {"is_live": False},
+        "ai_prediction": {
+            "risk": "Low",
+            "confidence": 88.0,
+            "probabilities": {"Low": 88.0},
+        },
+        "ai_prediction_sources": {},
+    }
+
+    popup = routes.build_ai_prediction_popup_html(area)
+
+    assert "Sample Area" in popup
+    assert "Unavailable" in popup
+    assert "88.00%" in popup
+    assert "Low" in popup
