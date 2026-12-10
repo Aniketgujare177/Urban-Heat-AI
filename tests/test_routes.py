@@ -647,7 +647,7 @@ def test_ai_heat_map_uses_ai_predictions_and_not_demo_markers(client, monkeypatc
     assert "<svg width=\"36\" height=\"44\"" in html
     assert "AI risk intensity" in html
     assert "L.heatLayer" in html
-    assert "visual interpolation of neighbourhood point" in html
+    assert "interpolation of neighbourhood point predictions" in html
     assert "Demonstration risk markers" not in html
     assert "EXPERIMENTAL AI PREDICTIONS" in html
     assert "4 of 4" in html
@@ -673,6 +673,7 @@ def test_ai_prediction_helper_uses_live_weather_and_satellite_inputs(monkeypatch
             "temperature": 31.4,
             "humidity": 28,
             "wind_speed": 4.7,
+            "time": "2026-12-10T14:45",
             "source": "Open-Meteo",
             "is_live": True,
         },
@@ -684,6 +685,7 @@ def test_ai_prediction_helper_uses_live_weather_and_satellite_inputs(monkeypatch
         "analyze_vegetation",
         lambda **kwargs: {
             "vegetation_percentage": 32.5,
+            "satellite_date": "2026-12-09T05:00:00Z",
             "source": "Sentinel-2 L2A",
         },
     )
@@ -692,6 +694,7 @@ def test_ai_prediction_helper_uses_live_weather_and_satellite_inputs(monkeypatch
         "analyze_built_up_coverage",
         lambda **kwargs: {
             "built_up_percentage": 61.2,
+            "dataset_year": 2021,
             "source": "ESA WorldCover 2021 v200",
         },
     )
@@ -721,8 +724,11 @@ def test_ai_prediction_helper_uses_live_weather_and_satellite_inputs(monkeypatch
     assert location["ai_prediction"]["risk"] == "Medium"
     assert location["ai_prediction_sources"] == {
         "weather": "Open-Meteo",
+        "weather_time": "2026-12-10T14:45",
         "vegetation": "Sentinel-2 L2A",
+        "vegetation_date": "2026-12-09T05:00:00Z",
         "built_up": "ESA WorldCover 2021 v200",
+        "built_up_reference_year": 2021,
     }
 
 
