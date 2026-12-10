@@ -61,6 +61,18 @@ def test_health_endpoint_returns_status(client):
         "/reports",
     ],
 )
+def test_translation_script_is_served_with_three_locales(client):
+    response = client.get("/static/js/translations.js")
+
+    assert response.status_code == 200
+    script = response.get_data(as_text=True)
+    assert "pageTextTranslations" in script
+    assert 'mr: "मराठी"' in script
+    assert 'hi: "हिन्दी"' in script
+    assert "Historical Land Surface Temperature" in script
+    assert "Satellite Environmental Analysis" in script
+
+
 def test_main_pages_render(client, path):
     response = client.get(path)
     assert response.status_code == 200
