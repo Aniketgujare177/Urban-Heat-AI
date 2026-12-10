@@ -1131,3 +1131,133 @@ def test_environmental_intelligence_handles_missing_satellite_sources(client, mo
     assert "WorldCover data unavailable" in html
     assert "Usable Landsat scene unavailable" in html
     assert "Missing sources remain unavailable" in html
+
+
+def test_city_comparison_page_does_not_fetch_sources_until_run_requested(client, monkeypatch):
+    def unexpected_fetch(city):
+        raise AssertionError("City comparison sources must wait for explicit Run action")
+
+    monkeypatch.setattr(routes, "get_city_locations_with_weather", unexpected_fetch)
+
+    response = client.get("/city-comparison?city=Nashik")
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "City-wide Environmental Comparison" in html
+    assert "Ready to compare neighbourhoods" in html
+    assert "Run city comparison" in html
+
+
+def test_build_city_comparison_summary_uses_only_available_measurements():
+    locations = [
+        {
+            "weather": {"is_live": True, "temperature": 30.0},
+            "ai_prediction_inputs": {
+                "vegetation": 20.0,
+                "built_up_density": 60.0,
+            },
+            "ai_prediction": {
+                "risk": "High",
+                "probabilities": {"High": 60.0, "Medium": 20.0, "Low": 20.0},
+                "confidence": 60.0,
+            },
+        },
+        {
+            "weather": {"is_live": True, "temperature": 32.0},
+            "ai_prediction_inputs": {
+                "vegetation": 40.0,
+                "built_up_density": 40.0,
+            },
+            "ai_prediction": {
+                "risk": "Low",
+                "probabilities": {"High": 0.0, "Medium": 10.0, "Low": 90.0},
+                "confidence": 90.0,
+            },
+        },
+        {
+            "weather": {"is_live": False, "temperature": None},
+            "ai_prediction_inputs": None,
+            "ai_prediction": None,
+        },
+    ]
+
+    summary = routes.build_city_comparison_summary(locations)
+
+    assert summary == {
+        "total_neighbourhoods": 3,
+        "weather_count": 2,
+        "vegetation_count": 2,
+        "built_up_count": 2,
+        "complete_environment_count": 2,
+        "predicted_count": 2,
+        "unavailable_count": 1,
+        "high_count": 1,
+        "medium_count": 0,
+        "low_count": 1,
+        "average_temperature": 31.0,
+        "average_vegetation": 30.0,
+        "average_built_up": 50.0,
+        "average_intensity": 37.5,
+    }
+
+
+def test_city_comparison_displays_neighbourhood_metrics_and_profiles(client, monkeypatch):
+    def fake_locations(city):
+        areas = []
+        for index, source in enumerate(routes.CITY_DATA[city]["locations"]):
+            area = source.copy()
+            area["weather"] = {
+                "is_live": True,
+                "temperature": 30.0 + index,
+                "humidity": 40 + index,
+                "feels_like": 31.0 + index,
+                "wind_speed": 3.0,
+                "time": "2026-12-10T20:00",
+                "source": "Test Open-Meteo",
+            }
+            area["live_temp"] = area["weather"]["temperature"]
+            areas.append(area)
+        return areas
+
+    def fake_predictions(locations):
+        for index, area in enumerate(locations):
+            if index < 2:
+                area["ai_prediction_inputs"] = {
+                    "temperature": area["weather"]["temperature"],
+                    "humidity": area["weather"]["humidity"],
+                    "vegetation": 20.0 + index * 10,
+                    "wind_speed": 3.0,
+                    "built_up_density": 60.0 - index * 10,
+                }
+                area["ai_prediction"] = {
+                    "risk": "High" if index == 0 else "Medium",
+                    "confidence": 80.0,
+                    "probabilities": {
+                        "High": 80.0 if index == 0 else 10.0,
+                        "Medium": 10.0 if index == 0 else 80.0,
+                        "Low": 10.0,
+                    },
+                    "model_type": "Random Forest",
+                    "data_type": "Synthetic training data",
+                }
+            else:
+                area["ai_prediction_inputs"] = None
+                area["ai_prediction"] = None
+        return 2
+
+    monkeypatch.setattr(routes, "get_city_locations_with_weather", fake_locations)
+    monkeypatch.setattr(routes, "add_ai_predictions_to_locations", fake_predictions)
+
+    response = client.get("/city-comparison?city=Nashik&run=1")
+    html = response.get_data(as_text=True)
+
+    assert response.status_code == 200
+    assert "Nashik environmental overview" in html
+    assert "Average vegetation coverage" in html
+    assert "Average built-up coverage" in html
+    assert "College Road" in html
+    assert "Gangapur Road" in html
+    assert "Panchavati" in html
+    assert "View profile" in html
+    assert "Experimental AI risk distribution" in html
+    assert "Synthetic training data" in html or "experimental" in html.lower()
