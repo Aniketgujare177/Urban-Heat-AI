@@ -3,7 +3,6 @@ from flask import Blueprint, render_template, request, send_file
 from datetime import datetime
 from io import BytesIO
 from math import ceil, floor, isfinite
-from zoneinfo import ZoneInfo
 
 import folium
 from folium.plugins import HeatMap
@@ -181,9 +180,9 @@ def add_ai_predictions_to_locations(locations):
     values or an inferred risk label.
     """
     successful_predictions = 0
-    generated_at = datetime.now(
-        ZoneInfo("Asia/Kolkata")
-    ).strftime("%d %b %Y, %I:%M:%S %p IST")
+    generated_at = datetime.now().astimezone().strftime(
+        "%d %b %Y, %I:%M:%S %p %z"
+    )
 
     for area in locations:
         area["ai_prediction"] = None
