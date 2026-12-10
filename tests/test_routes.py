@@ -596,3 +596,15 @@ def test_seasonal_comparison_handles_empty_observations():
     assert years == []
     assert len(seasons) == 4
     assert all(season["change_c"] is None for season in seasons)
+
+def test_heat_map_exposes_switchable_basemaps_and_risk_overlay(client):
+    response = client.get("/heat-map")
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+
+    assert "Street map" in html
+    assert "Satellite imagery" in html
+    assert "Terrain" in html
+    assert "Demonstration risk markers" in html
+    assert "L.control.layers" in html
