@@ -608,3 +608,120 @@ def test_heat_map_exposes_switchable_basemaps_and_risk_overlay(client):
     assert "Terrain" in html
     assert "Demonstration risk markers" in html
     assert "L.control.layers" in html
+
+
+def test_ai_heat_map_uses_ai_predictions_and_not_demo_markers(client, monkeypatch):
+    def fake_predictions(locations):
+        for index, area in enumerate(locations):
+            risk = ("High", "Medium", "Low", "Medium")[index]
+            area["ai_prediction"] = {
+                "risk": risk,
+                "confidence": 81.5,
+                "probabilities": {"High": 81.5, "Medium": 12.0, "Low": 6.5},
+                "model_type": "Random Forest",
+                "data_type": "Synthetic training data",
+            }
+        return len(locations)
+
+    monkeypatch.setattr(
+        routes, "add_ai_predictions_to_locations", fake_predictions
+    )
+
+    response = client.get("/heat-map?city=Nashik&mode=ai")
+    html = response.get_data(as_text=True)
+
+    assert response.status_code == 200
+    assert "AI-predicted risk markers" in html
+    assert "Demonstration risk markers" not in html
+    assert "EXPERIMENTAL AI PREDICTIONS" in html
+    assert "4 of 4" in html
+    assert "Model confidence" in html
+    assert "81.5%" in html
+    assert "synthetic data" in html.lower()
+
+
+def test_ai_prediction_helper_uses_live_weather_and_satellite_inputs(monkeypatch):
+    location = {
+        "name": "College Road",
+        "lat": 20.0059,
+        "lon": 73.7621,
+        "weather": {
+            "temperature": 31.4,
+            "humidity": 28,
+            "wind_speed": 4.7,
+            "source": "Open-Meteo",
+            "is_live": True,
+        },
+    }
+    captured = {}
+
+    monkeypatch.setattr(
+        routes,
+        "analyze_vegetation",
+        lambda **kwargs: {
+            "vegetation_percentage": 32.5,
+            "source": "Sentinel-2 L2A",
+        },
+    )
+    monkeypatch.setattr(
+        routes,
+        "analyze_built_up_coverage",
+        lambda **kwargs: {
+            "built_up_percentage": 61.2,
+            "source": "ESA WorldCover 2021 v200",
+        },
+    )
+
+    def fake_predict(**kwargs):
+        captured.update(kwargs)
+        return {
+            "risk": "Medium",
+            "confidence": 72.5,
+            "probabilities": {"High": 10.0, "Medium": 72.5, "Low": 17.5},
+            "model_type": "Random Forest",
+            "data_type": "Synthetic training data",
+        }
+
+    monkeypatch.setattr(routes, "predict_heat_risk", fake_predict)
+
+    count = routes.add_ai_predictions_to_locations([location])
+
+    assert count == 1
+    assert captured == {
+        "temperature": 31.4,
+        "humidity": 28,
+        "vegetation": 32.5,
+        "wind_speed": 4.7,
+        "built_up_density": 61.2,
+    }
+    assert location["ai_prediction"]["risk"] == "Medium"
+    assert location["ai_prediction_sources"] == {
+        "weather": "Open-Meteo",
+        "vegetation": "Sentinel-2 L2A",
+        "built_up": "ESA WorldCover 2021 v200",
+    }
+
+
+def test_ai_prediction_helper_does_not_predict_without_live_weather(monkeypatch):
+    location = {
+        "name": "College Road",
+        "lat": 20.0059,
+        "lon": 73.7621,
+        "weather": {
+            "temperature": None,
+            "humidity": None,
+            "wind_speed": None,
+            "is_live": False,
+        },
+    }
+
+    def unexpected_prediction(**kwargs):
+        raise AssertionError("Prediction must not run without live weather")
+
+    monkeypatch.setattr(routes, "predict_heat_risk", unexpected_prediction)
+
+    count = routes.add_ai_predictions_to_locations([location])
+
+    assert count == 0
+    assert location["ai_prediction"] is None
+    assert location["ai_prediction_error"] == "Live weather unavailable"
