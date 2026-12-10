@@ -232,6 +232,16 @@ The committed synthetic Random Forest classifier was serialized with scikit-lear
 
 ---
 
+## 🚀 Deployment
+
+A production WSGI entry point, `Procfile`, lightweight `/health` endpoint and
+deployment checklist are included. See [the deployment guide](docs/DEPLOYMENT.md)
+for environment configuration, startup command, health-check behavior and
+prototype data limitations. Deployment itself must be configured with a
+hosting provider; no hosted instance is created by these repository files.
+
+---
+
 ## 💻 Local Development Setup
 
 ### Requirements
