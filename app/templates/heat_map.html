@@ -1,4 +1,3 @@
-```html
 {% extends "base.html" %}
 
 {% block title %}Heat Map | Urban Heat AI{% endblock %}
@@ -114,6 +113,58 @@
         </section>
 
 
+        <!-- MAP DATA MODE -->
+        <section class="content-card" style="margin-bottom:24px;">
+            <div class="card-heading">
+                <div>
+                    <h3><i class="bi bi-cpu"></i> Map Data Mode</h3>
+                    <p>Choose demonstration labels or run the experimental AI model using live weather and satellite measurements.</p>
+                </div>
+            </div>
+
+            <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                {% if ai_mode %}
+                <a href="{{ url_for('main.heat_map', city=selected_city, mode='ai') }}"
+                   class="btn btn-success">
+                    <i class="bi bi-arrow-clockwise"></i>
+                    Refresh AI Predictions
+                </a>
+                {% else %}
+                <a href="{{ url_for('main.heat_map', city=selected_city, mode='ai') }}"
+                   class="btn btn-success">
+                    <i class="bi bi-cpu"></i>
+                    Generate AI Prediction Map
+                </a>
+                {% endif %}
+
+                <a href="{{ url_for('main.heat_map', city=selected_city) }}"
+                   class="btn btn-outline-secondary">
+                    View Demonstration Map
+                </a>
+            </div>
+
+            {% if ai_mode %}
+            <p style="margin-top:16px;">
+                <strong>{{ predicted_count }} of {{ locations|length }}</strong>
+                neighbourhoods received an AI prediction.
+            </p>
+            {% if predicted_count == 0 %}
+            <div class="alert alert-warning" role="alert" style="margin-top:12px;">
+                No AI markers are available. Live weather, satellite measurements
+                and the prediction model must all be available. No demonstration
+                risk labels were substituted.
+            </div>
+            {% else %}
+            <p style="font-size:12px;color:#8290a5;margin-top:8px;">
+                Predictions are experimental: the Random Forest was trained on
+                synthetic data and has not been validated against real-world
+                neighbourhood heat-risk observations.
+            </p>
+            {% endif %}
+            {% endif %}
+        </section>
+
+
         <!-- MAP LEGEND -->
         <section class="content-card" style="margin-bottom:24px;">
 
@@ -123,10 +174,14 @@
                         <i class="bi bi-info-circle"></i>
                         Heat Risk Legend
                     </h3>
-                    <p>Meaning of the map marker colours</p>
+                    <p>{% if ai_mode %}Experimental Random Forest risk predictions{% else %}Meaning of the demonstration marker colours{% endif %}</p>
                 </div>
 
-                <span class="status-tag">DEMONSTRATION RISK DATA</span>
+                {% if ai_mode %}
+                    <span class="status-tag">EXPERIMENTAL AI PREDICTIONS</span>
+                {% else %}
+                    <span class="status-tag">DEMONSTRATION RISK DATA</span>
+                {% endif %}
             </div>
 
             <div style="display:flex;gap:30px;flex-wrap:wrap;">
@@ -166,7 +221,11 @@
                     </p>
                 </div>
 
-                <span class="status-tag">INTERACTIVE MAP</span>
+                {% if ai_mode %}
+                    <span class="status-tag">AI PREDICTION MAP</span>
+                {% else %}
+                    <span class="status-tag">INTERACTIVE MAP</span>
+                {% endif %}
             </div>
 
             <div class="interactive-map">
@@ -182,7 +241,7 @@
             <div class="card-heading">
                 <div>
                     <h3>Neighbourhood Heat Information</h3>
-                    <p>Weather observations and demonstration risk classifications</p>
+                    <p>{% if ai_mode %}Weather observations and experimental AI-predicted risk classifications{% else %}Weather observations and demonstration risk classifications{% endif %}</p>
                 </div>
 
                 <i class="bi bi-table"></i>
@@ -200,6 +259,9 @@
                             <th>Humidity</th>
                             <th>Wind Speed</th>
                             <th>Risk Level</th>
+                            {% if ai_mode %}
+                            <th>Model confidence</th>
+                            {% endif %}
                         </tr>
                     </thead>
 
@@ -253,24 +315,38 @@
 
                             <!-- RISK LEVEL -->
                             <td>
-
-                                {% if area.risk == "High" %}
-                                    <span class="badge bg-danger">
-                                        High Risk
-                                    </span>
-
-                                {% elif area.risk == "Medium" %}
-                                    <span class="badge bg-warning text-dark">
-                                        Medium Risk
-                                    </span>
-
+                                {% if ai_mode %}
+                                    {% if area.ai_prediction %}
+                                        {% if area.ai_prediction.risk == "High" %}
+                                            <span class="badge bg-danger">High Risk</span>
+                                        {% elif area.ai_prediction.risk == "Medium" %}
+                                            <span class="badge bg-warning text-dark">Medium Risk</span>
+                                        {% else %}
+                                            <span class="badge bg-success">Low Risk</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="badge bg-secondary">Unavailable</span>
+                                    {% endif %}
                                 {% else %}
-                                    <span class="badge bg-success">
-                                        Low Risk
-                                    </span>
+                                    {% if area.risk == "High" %}
+                                        <span class="badge bg-danger">High Risk</span>
+                                    {% elif area.risk == "Medium" %}
+                                        <span class="badge bg-warning text-dark">Medium Risk</span>
+                                    {% else %}
+                                        <span class="badge bg-success">Low Risk</span>
+                                    {% endif %}
                                 {% endif %}
-
                             </td>
+
+                            {% if ai_mode %}
+                            <td>
+                                {% if area.ai_prediction %}
+                                    {{ area.ai_prediction.confidence }}%
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                            {% endif %}
 
                         </tr>
 
@@ -282,11 +358,22 @@
 
             </div>
 
+            {% if ai_mode %}
+            <p style="font-size:12px;color:#8290a5;">
+                Weather is sourced from Open-Meteo when live. Model inputs also
+                use Sentinel-2 vegetation coverage and ESA WorldCover 2021
+                built-up coverage. The Random Forest was trained on synthetic
+                data, so its output is experimental and is not a validated
+                real-world heat-risk assessment. Neighbourhoods with incomplete
+                inputs are shown as unavailable and receive no risk marker.
+            </p>
+            {% else %}
             <p style="font-size:12px;color:#8290a5;">
                 Weather observations are fetched from Open-Meteo when available.
                 Risk classifications are demonstration labels and are not
                 validated real-world heat-risk predictions.
             </p>
+            {% endif %}
 
         </section>
 
