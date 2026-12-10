@@ -52,7 +52,7 @@
     <a href="{{ url_for('main.reports') }}"
        class="nav-link {% if request.endpoint == 'main.reports' %}active{% endif %}">
         <i class="bi bi-file-earmark-text"></i>
-        <span>Reports</span>
+        <span data-i18n="reports">Reports</span>
     </a>
 
 </nav>
@@ -93,7 +93,8 @@
                 <!-- LANGUAGE SELECTOR -->
                 <select id="languageSelect"
                         class="control-select"
-                        aria-label="Select language">
+                        aria-label="Select language"
+                        data-i18n-aria="selectLanguage">
 
                     <option value="en">English</option>
                     <option value="mr">मराठी</option>
@@ -133,7 +134,7 @@
                     </span>
                 </h3>
 
-                <p>Live city weather · Demonstration area data</p>
+                <p data-i18n="cityWeatherDemo">Live city weather · Demonstration area data</p>
 
             </div>
 
@@ -177,23 +178,23 @@
         <div>
             <h3>
                 <i class="bi bi-cloud-sun"></i>
-                Current Weather
+                <span data-i18n="currentWeather">Current Weather</span>
             </h3>
 
-            <p>Live atmospheric conditions in {{ selected_city }}</p>
+            <p><span data-i18n="liveAtmospheric">Live atmospheric conditions in</span> {{ selected_city }}</p>
         </div>
 
         {% if weather_is_live %}
             <span class="status-tag"
                   style="background:#e6f6ed;color:#087b43;">
                 <i class="bi bi-broadcast"></i>
-                LIVE WEATHER
+                <span data-i18n="liveWeather">LIVE WEATHER</span>
             </span>
         {% else %}
             <span class="status-tag"
                   style="background:#fff0e5;color:#c45b16;">
                 <i class="bi bi-exclamation-circle"></i>
-                DEMO FALLBACK
+                <span data-i18n="demoFallback">DEMO FALLBACK</span>
             </span>
         {% endif %}
 
@@ -203,7 +204,7 @@
 
         <div>
             <i class="bi bi-database"></i>
-            Data source:
+            <span data-i18n="dataSource">Data source:</span>
             <strong>{{ weather_source }}</strong>
         </div>
 
@@ -211,9 +212,9 @@
             <i class="bi bi-clock"></i>
 
             {% if weather_time and weather_time != "Sample data" %}
-                Updated: <strong>{{ weather_time }}</strong>
+                <span data-i18n="updated">Updated:</span> <strong>{{ weather_time }}</strong>
             {% else %}
-                Live weather currently unavailable
+                <span data-i18n="weatherUnavailable">Live weather currently unavailable</span>
             {% endif %}
         </div>
 
@@ -223,7 +224,7 @@
 
         <div>
             <span class="weather-highlight-label">
-                CITY TEMPERATURE
+                <span data-i18n="cityTemperature">CITY TEMPERATURE</span>
             </span>
 
             <div class="weather-highlight-value">
@@ -234,7 +235,7 @@
                 {% endif %}
             </div>
 
-            <p>Current air temperature</p>
+            <p data-i18n="currentAirTemperature">Current air temperature</p>
         </div>
 
         <div class="weather-highlight-icon">
@@ -251,7 +252,7 @@
             <div class="stat-card">
 
                 <div class="stat-heading">
-                    <span>Feels Like</span>
+                    <span data-i18n="feelsLike">Feels Like</span>
                     <i class="bi bi-thermometer-sun"></i>
                 </div>
 
@@ -263,7 +264,7 @@
                     {% endif %}
                 </h2>
 
-                <p>Apparent temperature</p>
+                <p data-i18n="apparentTemperature">Apparent temperature</p>
 
             </div>
 
@@ -272,7 +273,7 @@
             <div class="stat-card">
 
                 <div class="stat-heading">
-                    <span>Humidity</span>
+                    <span data-i18n="humidity">Humidity</span>
                     <i class="bi bi-droplet"></i>
                 </div>
 
@@ -284,7 +285,7 @@
                     {% endif %}
                 </h2>
 
-                <p>Relative air humidity</p>
+                <p data-i18n="relativeHumidity">Relative air humidity</p>
 
             </div>
 
@@ -293,7 +294,7 @@
             <div class="stat-card">
 
                 <div class="stat-heading">
-                    <span>Wind Speed</span>
+                    <span data-i18n="windSpeed">Wind Speed</span>
                     <i class="bi bi-wind"></i>
                 </div>
 
@@ -305,7 +306,7 @@
                     {% endif %}
                 </h2>
 
-                <p>Current wind speed</p>
+                <p data-i18n="currentWindSpeed">Current wind speed</p>
 
             </div>
 
@@ -318,7 +319,7 @@
                     <i class="bi bi-exclamation-triangle"></i>
                 </div>
 
-                <h2 class="
+                <h2 data-i18n="risk_{{ risk_level|lower }}" class="
                     {% if risk_level == 'High' %}
                         risk-high
                     {% elif risk_level == 'Medium' %}
@@ -332,7 +333,7 @@
 
                 </h2>
 
-                <p>Demonstration risk classification</p>
+                <p data-i18n="riskNote">Demonstration risk classification</p>
 
             </div>
 
@@ -347,7 +348,7 @@
 
                 <h2>{{ vegetation }}%</h2>
 
-                <p>Sample green coverage</p>
+                <p data-i18n="vegetationNote">Sample green coverage</p>
 
             </div>
 
@@ -362,7 +363,7 @@
 
                 <h2>{{ high_risk_count }}</h2>
 
-                <p>Sample identified locations</p>
+                <p data-i18n="hotspotNote">Sample identified locations</p>
 
             </div>
 
@@ -387,7 +388,7 @@
 
                     </div>
 
-                    <span class="status-tag">SAMPLE AREA DATA</span>
+                    <span class="status-tag" data-i18n="sampleAreaData">SAMPLE AREA DATA</span>
 
                 </div>
 
@@ -419,8 +420,8 @@
     </div>
 
     <div class="risk-summary">
-        <span>AREA RISK OVERVIEW</span>
-        <strong>{{ risk_distribution.high }}% <small>High Risk</small></strong>
+        <span data-i18n="areaRiskOverview">AREA RISK OVERVIEW</span>
+        <strong>{{ risk_distribution.high }}% <small data-i18n="high">High Risk</small></strong>
     </div>
 
     <div class="risk-list">
@@ -480,7 +481,7 @@
 
     <div class="risk-footer">
         <i class="bi bi-info-circle"></i>
-        Based on demonstration area classifications.
+        <span data-i18n="riskFooter">Based on demonstration area classifications.</span>
     </div>
 
 </div>
