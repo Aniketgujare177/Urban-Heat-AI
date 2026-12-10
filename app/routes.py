@@ -893,6 +893,82 @@ def heat_map():
 # CITY-WIDE ENVIRONMENTAL COMPARISON
 # --------------------------------------------------
 
+
+def build_city_metric_rankings(locations):
+    """Build independent metric leaderboards; never blend indicators into one score."""
+    metric_specs = (
+        {"key": "temperature", "title": "Highest live air temperature", "unit": "°C", "direction": "desc"},
+        {"key": "vegetation", "title": "Lowest vegetation coverage", "unit": "%", "direction": "asc"},
+        {"key": "built_up", "title": "Highest built-up coverage", "unit": "%", "direction": "desc"},
+        {"key": "intensity", "title": "Highest experimental AI intensity", "unit": "/ 100", "direction": "desc"},
+    )
+    raw_values = {spec["key"]: [] for spec in metric_specs}
+
+    for area in locations:
+        name = str(area.get("name", "Neighbourhood"))
+        weather = area.get("weather") or {}
+        inputs = area.get("ai_prediction_inputs") or {}
+        prediction = area.get("ai_prediction") or {}
+        probabilities = prediction.get("probabilities") or {}
+
+        candidates = {
+            "temperature": weather.get("temperature") if weather.get("is_live") else None,
+            "vegetation": inputs.get("vegetation"),
+            "built_up": inputs.get("built_up_density"),
+            "intensity": None,
+        }
+
+        if prediction:
+            try:
+                high_probability = float(probabilities.get("High", 0))
+                medium_probability = float(probabilities.get("Medium", 0))
+                if (
+                    isfinite(high_probability)
+                    and isfinite(medium_probability)
+                    and 0 <= high_probability <= 100
+                    and 0 <= medium_probability <= 100
+                ):
+                    candidates["intensity"] = high_probability + 0.5 * medium_probability
+            except (TypeError, ValueError):
+                pass
+
+        for key, raw_value in candidates.items():
+            if raw_value is None:
+                continue
+            try:
+                value = float(raw_value)
+            except (TypeError, ValueError):
+                continue
+            if not isfinite(value) or (key != "temperature" and not 0 <= value <= 100):
+                continue
+            raw_values[key].append({"name": name, "value": round(value, 2)})
+
+    rankings = []
+    for spec in metric_specs:
+        entries = raw_values[spec["key"]]
+        reverse = spec["direction"] == "desc"
+        entries.sort(
+            key=lambda item: (-item["value"] if reverse else item["value"], item["name"].casefold())
+        )
+        previous_value = None
+        previous_rank = 0
+        for index, item in enumerate(entries, start=1):
+            if previous_value is None or item["value"] != previous_value:
+                previous_rank = index
+                previous_value = item["value"]
+            item["rank"] = previous_rank
+
+        rankings.append({
+            "key": spec["key"],
+            "title": spec["title"],
+            "unit": spec["unit"],
+            "available_count": len(entries),
+            "items": entries,
+        })
+    return rankings
+
+
+
 @main.route("/city-comparison")
 def city_comparison():
     selected_city = request.args.get("city", "Nashik")
@@ -903,6 +979,7 @@ def city_comparison():
 
     locations = []
     summary = None
+    rankings = []
     map_html = None
     comparison_generated_at = None
     error = None
@@ -913,6 +990,7 @@ def city_comparison():
             locations = get_city_locations_with_weather(selected_city)
             add_ai_predictions_to_locations(locations)
             summary = build_city_comparison_summary(locations)
+            rankings = build_city_metric_rankings(locations)
             comparison_generated_at = datetime.now().astimezone().strftime(
                 "%d %b %Y, %I:%M:%S %p %z"
             )
@@ -938,6 +1016,7 @@ def city_comparison():
         run_requested=run_requested,
         locations=locations,
         summary=summary,
+        rankings=rankings,
         map_html=map_html,
         comparison_generated_at=comparison_generated_at,
         error=error
