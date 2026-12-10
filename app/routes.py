@@ -962,7 +962,9 @@ def build_city_metric_rankings(locations):
             "key": spec["key"],
             "title": spec["title"],
             "unit": spec["unit"],
+            "direction": spec["direction"],
             "available_count": len(entries),
+            "max_value": max((item["value"] for item in entries), default=0),
             "items": entries,
         })
     return rankings
