@@ -39,17 +39,6 @@ def client(monkeypatch):
     return app.test_client()
 
 
-@pytest.mark.parametrize(
-    "path",
-    [
-        "/",
-        "/heat-map",
-        "/area-analysis",
-        "/predictions",
-        "/recommendations",
-        "/reports",
-    ],
-)
 def test_health_endpoint_returns_status(client):
     """Health checks must not trigger weather or satellite network requests."""
     response = client.get("/health")
@@ -61,6 +50,17 @@ def test_health_endpoint_returns_status(client):
     }
 
 
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/",
+        "/heat-map",
+        "/area-analysis",
+        "/predictions",
+        "/recommendations",
+        "/reports",
+    ],
+)
 def test_main_pages_render(client, path):
     response = client.get(path)
     assert response.status_code == 200
