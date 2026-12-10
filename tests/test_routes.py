@@ -621,6 +621,15 @@ def test_ai_heat_map_uses_ai_predictions_and_not_demo_markers(client, monkeypatc
                 "model_type": "Random Forest",
                 "data_type": "Synthetic training data",
             }
+            area["ai_prediction_sources"] = {
+                "weather": "Open-Meteo",
+                "weather_time": "2026-12-10T14:45",
+                "vegetation": "Sentinel-2 L2A",
+                "vegetation_date": "2026-12-09T05:00:00Z",
+                "built_up": "ESA WorldCover 2021 v200",
+                "built_up_reference_year": 2021,
+            }
+            area["ai_prediction_generated_at"] = "10 Dec 2026, 03:45:00 PM IST"
         return len(locations)
 
     monkeypatch.setattr(
@@ -639,6 +648,14 @@ def test_ai_heat_map_uses_ai_predictions_and_not_demo_markers(client, monkeypatc
     assert "EXPERIMENTAL AI PREDICTIONS" in html
     assert "4 of 4" in html
     assert "Model confidence" in html
+    assert "Input sources" in html
+    assert "Open-Meteo" in html
+    assert "Sentinel-2 L2A" in html
+    assert "ESA WorldCover 2021 v200" in html
+    assert "10 Dec 2026, 03:45:00 PM IST" in html
+    assert "AI risk intensity scale" in html
+    assert "Average Risk Intensity" in html
+    assert "High Risk" in html
     assert "81.5%" in html
     assert "synthetic data" in html.lower()
 
@@ -778,3 +795,38 @@ def test_ai_risk_intensity_uses_expected_class_severity():
         [20.0, 73.7, 0.85],
         [20.1, 73.8, 0.4],
     ]
+
+
+def test_ai_prediction_summary_counts_only_successful_model_outputs():
+    locations = [
+        {
+            "ai_prediction": {
+                "risk": "High",
+                "probabilities": {"High": 80.0, "Medium": 10.0, "Low": 10.0},
+            }
+        },
+        {
+            "ai_prediction": {
+                "risk": "Medium",
+                "probabilities": {"High": 0.0, "Medium": 70.0, "Low": 30.0},
+            }
+        },
+        {
+            "ai_prediction": {
+                "risk": "Low",
+                "probabilities": {"High": 0.0, "Medium": 0.0, "Low": 100.0},
+            }
+        },
+        {"ai_prediction": None},
+    ]
+
+    summary = routes.build_ai_prediction_summary(locations)
+
+    assert summary == {
+        "high_count": 1,
+        "medium_count": 1,
+        "low_count": 1,
+        "unavailable_count": 1,
+        "predicted_count": 3,
+        "average_intensity": 38.3,
+    }
