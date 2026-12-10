@@ -496,16 +496,58 @@ def create_heat_map(city, locations=None, use_ai_predictions=False):
             )
             tooltip_text = area["name"]
 
-        folium.CircleMarker(
+        marker_colors = {
+            "High": "#dc3545",
+            "Medium": "#f59e0b",
+            "Low": "#198754",
+        }
+        marker_letters = {
+            "High": "H",
+            "Medium": "M",
+            "Low": "L",
+        }
+
+        # Lightweight SVG teardrop pin: clean white keyline, subtle shadow,
+        # and a category initial. This is clearer than oversized solid dots.
+        marker_svg = f"""
+        <svg width="36" height="44" viewBox="0 0 36 44"
+             xmlns="http://www.w3.org/2000/svg"
+             role="img" aria-label="{risk} risk">
+            <path
+                d="M18 2.5
+                   C9.4 2.5 2.5 9.4 2.5 18
+                   C2.5 29 18 41.5 18 41.5
+                   C18 41.5 33.5 29 33.5 18
+                   C33.5 9.4 26.6 2.5 18 2.5 Z"
+                fill="{marker_colors[risk]}"
+                stroke="#ffffff"
+                stroke-width="2.5"
+                stroke-linejoin="round"
+                style="filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.35));"
+            />
+            <circle cx="18" cy="18" r="8.2"
+                    fill="#ffffff" fill-opacity="0.96"/>
+            <text x="18" y="21.3"
+                  text-anchor="middle"
+                  font-family="Arial, sans-serif"
+                  font-size="9.5"
+                  font-weight="800"
+                  fill="{marker_colors[risk]}">{marker_letters[risk]}</text>
+        </svg>
+        """
+
+        folium.Marker(
             location=[area["lat"], area["lon"]],
-            radius=9,
             popup=folium.Popup(popup_html, max_width=320),
             tooltip=tooltip_text,
-            color=colors[risk],
-            fill=True,
-            fill_color=colors[risk],
-            fill_opacity=0.78,
-            weight=2,
+            icon=folium.DivIcon(
+                html=marker_svg,
+                icon_size=(36, 44),
+                icon_anchor=(18, 42),
+                popup_anchor=(0, -40),
+                class_name="risk-pin-marker",
+            ),
+            z_index_offset=1000,
         ).add_to(risk_markers)
 
     # The heat layer uses the expected model severity score:
