@@ -264,11 +264,12 @@ def add_ai_predictions_to_locations(locations):
 
 
 def build_ai_risk_intensity_points(locations):
-    """Return [lat, lon, weight] points using model High-class probability.
+    """Build heat points from expected model risk severity.
 
-    Weights are normalized from 0-100 percent to 0-1. Only locations with a
-    successful AI prediction and a finite positive High-class probability
-    are included; demonstration labels are never used.
+    Medium class probability contributes 0.5 and High contributes 1.0;
+    Low contributes 0.0. The resulting score is normalized to 0-1.
+    This keeps shading visible for medium-risk probabilities even when
+    the model assigns zero probability to the High class.
     """
     points = []
 
@@ -281,23 +282,32 @@ def build_ai_risk_intensity_points(locations):
 
         try:
             high_probability = float(probabilities.get("High", 0))
+            medium_probability = float(probabilities.get("Medium", 0))
             latitude = float(area["lat"])
             longitude = float(area["lon"])
         except (TypeError, ValueError, KeyError):
             continue
 
+        class_values = (high_probability, medium_probability)
         if (
-            not isfinite(high_probability)
-            or not 0 < high_probability <= 100
+            any(not isfinite(value) or value < 0 or value > 100
+                for value in class_values)
             or not isfinite(latitude)
             or not isfinite(longitude)
         ):
             continue
 
+        severity_weight = (
+            high_probability + 0.5 * medium_probability
+        ) / 100.0
+
+        if severity_weight <= 0:
+            continue
+
         points.append([
             latitude,
             longitude,
-            high_probability / 100.0
+            min(severity_weight, 1.0)
         ])
 
     return points
@@ -441,19 +451,19 @@ def create_heat_map(city, locations=None, use_ai_predictions=False):
             weight=2,
         ).add_to(risk_markers)
 
-    # The heat layer uses each successful prediction's probability of
-    # belonging to the High class, not the predicted class's top probability.
-    # It is a smoothed visualization of neighbourhood point predictions,
-    # not a continuous satellite temperature or ground-truth surface.
+    # The heat layer uses the expected model severity score:
+    # High probability + half of Medium probability. It is a smoothed
+    # visualization of neighbourhood predictions, not a measured surface
+    # temperature or ground-truth heat-risk field.
     if use_ai_predictions:
         heat_points = build_ai_risk_intensity_points(locations)
         if heat_points:
             HeatMap(
                 heat_points,
-                name="AI high-risk probability intensity",
-                radius=34,
-                blur=26,
-                min_opacity=0.22,
+                name="AI risk intensity",
+                radius=38,
+                blur=30,
+                min_opacity=0.30,
                 max_zoom=15,
                 gradient={
                     0.15: "#198754",
