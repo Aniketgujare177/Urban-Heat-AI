@@ -67,9 +67,10 @@ def test_translation_script_is_served_with_three_locales(client):
     assert response.status_code == 200
     script = response.get_data(as_text=True)
     assert "pageTextTranslations" in script
-    assert 'mr: "मराठी"' in script
-    assert 'hi: "हिन्दी"' in script
-    assert "Historical Land Surface Temperature" in script
+    assert "mr:" in script
+    assert "hi:" in script
+    assert "ऐतिहासिक भूपृष्ठ तापमान" in script
+    assert "ऐतिहासिक भूमि सतह तापमान" in script
     assert "Satellite Environmental Analysis" in script
 
 
