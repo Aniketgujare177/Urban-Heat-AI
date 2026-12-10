@@ -1380,3 +1380,26 @@ def test_city_comparison_renders_independent_metric_leaderboards(client, monkeyp
     assert "Highest experimental AI intensity" in html
     assert "NO COMPOSITE SCORE" in html
     assert "Shivajinagar" in html
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/",
+        "/heat-map",
+        "/area-analysis",
+        "/predictions",
+        "/recommendations",
+        "/reports",
+        "/environmental-intelligence?city=Nashik",
+        "/city-comparison?city=Nashik",
+    ],
+)
+def test_workspace_navigation_includes_environmental_pages(client, path):
+    response = client.get(path)
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "Environmental Profiles" in html
+    assert "City Comparison" in html
+    assert "/environmental-intelligence" in html
+    assert "/city-comparison" in html
