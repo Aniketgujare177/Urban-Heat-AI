@@ -632,7 +632,7 @@ def test_ai_heat_map_uses_ai_predictions_and_not_demo_markers(client, monkeypatc
 
     assert response.status_code == 200
     assert "AI-predicted risk markers" in html
-    assert "AI high-risk probability intensity" in html
+    assert "AI risk intensity" in html
     assert "L.heatLayer" in html
     assert "visual interpolation of neighbourhood point" in html
     assert "Demonstration risk markers" not in html
@@ -730,7 +730,7 @@ def test_ai_prediction_helper_does_not_predict_without_live_weather(monkeypatch)
     assert location["ai_prediction_error"] == "Live weather unavailable"
 
 
-def test_ai_risk_intensity_uses_high_class_probability_as_normalized_weight():
+def test_ai_risk_intensity_uses_expected_class_severity():
     locations = [
         {
             "lat": 20.0,
@@ -757,10 +757,24 @@ def test_ai_risk_intensity_uses_high_class_probability_as_normalized_weight():
         {
             "lat": 20.2,
             "lon": 73.9,
+            "ai_prediction": {
+                "probabilities": {
+                    "High": 0.0,
+                    "Medium": 0.0,
+                    "Low": 100.0,
+                }
+            },
+        },
+        {
+            "lat": 20.3,
+            "lon": 73.9,
             "ai_prediction": None,
         },
     ]
 
     points = routes.build_ai_risk_intensity_points(locations)
 
-    assert points == [[20.0, 73.7, 0.75]]
+    assert points == [
+        [20.0, 73.7, 0.85],
+        [20.1, 73.8, 0.4],
+    ]
