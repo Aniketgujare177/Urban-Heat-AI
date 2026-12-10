@@ -174,6 +174,12 @@ def get_city_locations_with_weather(city):
 # --------------------------------------------------
 
 def create_heat_map(city, locations=None):
+    """Build an interactive neighbourhood map with selectable basemaps.
+
+    Neighbourhood risk markers remain explicitly demonstration data.
+    Basemap switching changes geographic context only; it does not imply
+    that the underlying marker classifications are satellite-derived.
+    """
 
     city_info = CITY_DATA[city]
 
@@ -184,17 +190,61 @@ def create_heat_map(city, locations=None):
     heat_map = folium.Map(
         location=city_info["center"],
         zoom_start=12,
-        tiles="OpenStreetMap"
+        tiles=None,
+        control_scale=True,
+        prefer_canvas=True,
     )
+
+    # Base layers. Each provider's attribution is shown by Leaflet/Folium.
+    folium.TileLayer(
+        tiles="OpenStreetMap",
+        name="Street map",
+        overlay=False,
+        control=True,
+        show=True,
+    ).add_to(heat_map)
+
+    folium.TileLayer(
+        tiles=(
+            "https://server.arcgisonline.com/ArcGIS/rest/services/"
+            "World_Imagery/MapServer/tile/{z}/{y}/{x}"
+        ),
+        attr=(
+            "Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, "
+            "and the GIS User Community"
+        ),
+        name="Satellite imagery",
+        overlay=False,
+        control=True,
+        show=False,
+    ).add_to(heat_map)
+
+    folium.TileLayer(
+        tiles="https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+        attr=(
+            "Map data: © OpenStreetMap contributors, SRTM | "
+            "Map style: © OpenTopoMap (CC-BY-SA)"
+        ),
+        name="Terrain",
+        overlay=False,
+        control=True,
+        show=False,
+    ).add_to(heat_map)
 
     colors = {
         "High": "red",
         "Medium": "orange",
-        "Low": "green"
+        "Low": "green",
     }
 
-    for area in locations:
+    risk_markers = folium.FeatureGroup(
+        name="Demonstration risk markers",
+        overlay=True,
+        control=True,
+        show=True,
+    )
 
+    for area in locations:
         live_temp = area.get("live_temp")
 
         if live_temp is not None:
@@ -204,7 +254,7 @@ def create_heat_map(city, locations=None):
 
         folium.CircleMarker(
             location=[area["lat"], area["lon"]],
-            radius=12,
+            radius=9,
             popup=(
                 f"<b>{area['name']}</b><br>"
                 f"Temperature: {temperature_text}<br>"
@@ -214,8 +264,16 @@ def create_heat_map(city, locations=None):
             color=colors[area["risk"]],
             fill=True,
             fill_color=colors[area["risk"]],
-            fill_opacity=0.7
-        ).add_to(heat_map)
+            fill_opacity=0.78,
+            weight=2,
+        ).add_to(risk_markers)
+
+    risk_markers.add_to(heat_map)
+
+    folium.LayerControl(
+        position="topright",
+        collapsed=False,
+    ).add_to(heat_map)
 
     return heat_map._repr_html_()
 
