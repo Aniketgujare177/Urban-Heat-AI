@@ -430,6 +430,65 @@ const pageTextTranslations = {
     "Export Climate Report": { mr: "हवामान अहवाल निर्यात करा", hi: "जलवायु रिपोर्ट निर्यात करें" },
     "Download a printable city-wise climate report.": { mr: "मुद्रित करता येण्याजोगा शहरनिहाय हवामान अहवाल डाउनलोड करा.", hi: "प्रिंट करने योग्य शहर-वार जलवायु रिपोर्ट डाउनलोड करें।" },
     "Download PDF Report": { mr: "PDF अहवाल डाउनलोड करा", hi: "PDF रिपोर्ट डाउनलोड करें" },
+    "Maharashtra": { mr: "महाराष्ट्र", hi: "महाराष्ट्र" },
+    "— Area Details": { mr: "— क्षेत्र तपशील", hi: "— क्षेत्र विवरण" },
+    "Suggested interventions for": { mr: "यासाठी सुचवलेले उपाय:", hi: "के लिए सुझाए गए उपाय:" },
+    "Urban Heat AI © 2026 · Climate Intelligence Platform": { mr: "Urban Heat AI © 2026 · हवामान माहिती प्लॅटफॉर्म", hi: "Urban Heat AI © 2026 · जलवायु सूचना प्लेटफॉर्म" },
+    "Urban Heat AI © 2026 · Historical Satellite Analysis": { mr: "Urban Heat AI © 2026 · ऐतिहासिक उपग्रह विश्लेषण", hi: "Urban Heat AI © 2026 · ऐतिहासिक उपग्रह विश्लेषण" },
+    "Source:": { mr: "स्रोत:", hi: "स्रोत:" },
+    "Acquisition date:": { mr: "संपादन दिनांक:", hi: "अधिग्रहण दिनांक:" },
+    "Location:": { mr: "स्थान:", hi: "स्थान:" },
+    "Sentinel-2 image date:": { mr: "Sentinel-2 प्रतिमा दिनांक:", hi: "Sentinel-2 चित्र दिनांक:" },
+    "Cloud cover:": { mr: "ढगांचे आच्छादन:", hi: "बादल आवरण:" },
+    "Reference dataset:": { mr: "संदर्भ डेटा संच:", hi: "संदर्भ डेटासेट:" },
+    "This is a static land-cover reference map, not live data.": { mr: "हा स्थिर भू-आच्छादन संदर्भ नकाशा आहे; थेट डेटा नाही.", hi: "यह स्थिर भूमि-आवरण संदर्भ मानचित्र है, लाइव डेटा नहीं।" },
+    "TIRS thermal measurement native resolution:": { mr: "TIRS उष्णता मोजमापाचे मूळ रिझोल्यूशन:", hi: "TIRS तापीय माप का मूल रिज़ॉल्यूशन:" },
+    "resampled to the": { mr: "पुन्हा नमुना घेऊन रूपांतरित केले", hi: "पुनः नमूना लेकर बदला गया" },
+    "product grid.": { mr: "उत्पादन ग्रिडवर.", hi: "उत्पाद ग्रिड पर।" },
+    "Acquisition:": { mr: "संपादन:", hi: "अधिग्रहण:" },
+    "Scene:": { mr: "दृश्य:", hi: "दृश्य:" },
+    "Scene cloud cover:": { mr: "दृश्यातील ढगांचे आच्छादन:", hi: "दृश्य का बादल आवरण:" },
+    "Scene selection:": { mr: "दृश्य निवड:", hi: "दृश्य चयन:" },
+    "Evaluated": { mr: "तपासले", hi: "जाँचे गए" },
+    "scene(s);": { mr: "दृश्ये;", hi: "दृश्य;" },
+    "compared": { mr: "तुलना केली", hi: "तुलना की गई" },
+    "usable candidate(s).": { mr: "वापरण्यायोग्य उमेदवार.", hi: "उपयोग योग्य विकल्प।" },
+    "Product grid:": { mr: "उत्पादन ग्रिड:", hi: "उत्पाद ग्रिड:" },
+    "native thermal resolution:": { mr: "मूळ उष्णता रिझोल्यूशन:", hi: "मूल तापीय रिज़ॉल्यूशन:" },
+    "Quality filtering:": { mr: "गुणवत्ता गाळणी:", hi: "गुणवत्ता छनाई:" },
+    "Maximum accepted ST_QA uncertainty:": { mr: "कमाल स्वीकारलेली ST_QA अनिश्चितता:", hi: "अधिकतम स्वीकृत ST_QA अनिश्चितता:" },
+    "This is a project-selected quality threshold, not a USGS-mandated cutoff.": { mr: "ही प्रकल्पाने निवडलेली गुणवत्ता मर्यादा आहे; USGS ने बंधनकारक केलेली मर्यादा नाही.", hi: "यह परियोजना द्वारा चुनी गई गुणवत्ता सीमा है, USGS द्वारा अनिवार्य सीमा नहीं।" },
+    "This is a historical satellite surface-temperature observation, not current air temperature. It is displayed for analysis only and is not yet an input to the existing Random Forest model.": { mr: "हे ऐतिहासिक उपग्रह भूपृष्ठ-तापमान निरीक्षण आहे; सध्याचे हवेचे तापमान नाही. हे केवळ विश्लेषणासाठी दाखवले आहे आणि सध्याच्या Random Forest मॉडेलचा इनपुट नाही.", hi: "यह ऐतिहासिक उपग्रह सतह-तापमान अवलोकन है, वर्तमान वायु तापमान नहीं। इसे केवल विश्लेषण के लिए दिखाया गया है और यह मौजूदा Random Forest मॉडल का इनपुट नहीं है।" },
+    "Model:": { mr: "मॉडेल:", hi: "मॉडल:" },
+    "Training data:": { mr: "प्रशिक्षण डेटा:", hi: "प्रशिक्षण डेटा:" },
+    "Each point is the mean of valid pixels from one selected Landsat daytime overpass.": { mr: "प्रत्येक बिंदू निवडलेल्या Landsat दिवसा झालेल्या निरीक्षणातील वैध पिक्सेलची सरासरी दर्शवतो.", hi: "प्रत्येक बिंदु चयनित Landsat दिन के उपग्रह अवलोकन के वैध पिक्सेल का औसत दर्शाता है।" },
+    "It is not a monthly average or a monthly composite. Horizontal spacing reflects actual calendar months; line segments stop at missing months.": { mr: "हे मासिक सरासरी किंवा मासिक संयुक्त प्रतिमा नाही. आडवे अंतर वास्तविक दिनदर्शिकेतील महिने दर्शवते; डेटा नसलेल्या महिन्यांवर रेषा थांबते.", hi: "यह मासिक औसत या मासिक संयुक्त चित्र नहीं है। क्षैतिज दूरी वास्तविक कैलेंडर महीनों को दर्शाती है; डेटा न होने पर रेखा रुक जाती है।" },
+    "Only one month currently meets the quality threshold. More observations are needed to draw a time series.": { mr: "सध्या फक्त एक महिना गुणवत्ता मर्यादा पूर्ण करतो. कालमालिका तयार करण्यासाठी अधिक निरीक्षणे आवश्यक आहेत.", hi: "वर्तमान में केवल एक महीना गुणवत्ता सीमा पूरी करता है। समय-श्रृंखला बनाने के लिए अधिक अवलोकन आवश्यक हैं।" },
+    "No chartable observations are available.": { mr: "आलेखासाठी निरीक्षणे उपलब्ध नाहीत.", hi: "चार्ट बनाने योग्य अवलोकन उपलब्ध नहीं हैं।" },
+    "Seasons follow the India Meteorological Department's four-season grouping.": { mr: "हंगामांचे वर्गीकरण भारत हवामान विभागाच्या चार-हंगामी पद्धतीनुसार आहे.", hi: "मौसमों का वर्गीकरण भारत मौसम विज्ञान विभाग की चार-मौसम पद्धति के अनुसार है।" },
+    "Each seasonal value is the unweighted average of the available monthly scene means.": { mr: "प्रत्येक हंगामी मूल्य उपलब्ध मासिक दृश्यांच्या सरासरीचे साधे सरासरीकरण आहे.", hi: "प्रत्येक मौसमी मान उपलब्ध मासिक दृश्यों के औसत का साधारण औसत है।" },
+    "A season is shown only when at least two-thirds of its months have qualifying observations.": { mr: "एखाद्या हंगामातील किमान दोन-तृतीयांश महिन्यांची पात्र निरीक्षणे उपलब्ध असतील तेव्हाच तो हंगाम दाखवला जातो.", hi: "किसी मौसम को तभी दिखाया जाता है जब उसके कम से कम दो-तिहाई महीनों के योग्य अवलोकन उपलब्ध हों।" },
+    "This is a comparison of sampled daytime land-surface temperatures, not an air-temperature or climate-normal series.": { mr: "ही नमुना घेतलेल्या दिवसा भूपृष्ठ तापमानांची तुलना आहे; हवेच्या तापमानाची किंवा हवामान सामान्यांकांची मालिका नाही.", hi: "यह नमूना लिए गए दिन के भूमि-सतह तापमानों की तुलना है; यह वायु तापमान या जलवायु सामान्य की श्रृंखला नहीं है।" },
+    "required": { mr: "आवश्यक", hi: "आवश्यक" },
+    "months": { mr: "महिने", hi: "महीने" },
+    "avg coverage": { mr: "सरासरी आच्छादन", hi: "औसत आवरण" },
+    "Observed:": { mr: "निरीक्षित:", hi: "देखा गया:" },
+    "Need 2 qualifying years": { mr: "पात्र निरीक्षणांची 2 वर्षे आवश्यक", hi: "2 योग्य वर्षों के अवलोकन आवश्यक" },
+    "Need 2 years": { mr: "2 वर्षांचा डेटा आवश्यक", hi: "2 वर्षों का डेटा आवश्यक" },
+    "Compare the same calendar month across the selected years.": { mr: "निवडलेल्या वर्षांतील त्याच दिनदर्शिकेच्या महिन्याची तुलना करा.", hi: "चयनित वर्षों के समान कैलेंडर महीने की तुलना करें।" },
+    "Changes use the first and last available observation for that month.": { mr: "बदल मोजण्यासाठी त्या महिन्याचे पहिले आणि शेवटचे उपलब्ध निरीक्षण वापरले जाते.", hi: "परिवर्तन की गणना के लिए उस महीने का पहला और अंतिम उपलब्ध अवलोकन उपयोग किया जाता है।" },
+    "Missing observations are left blank, never estimated.": { mr: "गहाळ निरीक्षणे रिक्त ठेवली जातात; त्यांचा अंदाज लावला जात नाही.", hi: "अनुपलब्ध अवलोकन खाली छोड़े जाते हैं; उनका अनुमान नहीं लगाया जाता।" },
+    "mean LST": { mr: "सरासरी LST", hi: "औसत LST" },
+    "valid": { mr: "वैध", hi: "वैध" },
+    "Months without an observation meeting the coverage requirement:": { mr: "आच्छादनाची अट पूर्ण करणारे निरीक्षण नसलेले महिने:", hi: "आवरण की शर्त पूरी करने वाला अवलोकन न रखने वाले महीने:" },
+    "At least": { mr: "किमान", hi: "कम से कम" },
+    "of pixels must pass the app's quality filters for a scene to be included.": { mr: "दृश्य समाविष्ट होण्यासाठी पिक्सेलने अॅपची गुणवत्ता गाळणी पार करणे आवश्यक आहे.", hi: "किसी दृश्य को शामिल करने के लिए पिक्सेल को ऐप के गुणवत्ता फ़िल्टर पार करने होंगे।" },
+    "Season, time of satellite overpass, land-cover changes and remaining retrieval uncertainty can affect surface temperature.": { mr: "हंगाम, उपग्रह निरीक्षणाची वेळ, भू-आच्छादनातील बदल आणि उर्वरित पुनर्प्राप्ती अनिश्चितता भूपृष्ठ तापमानावर परिणाम करू शकतात.", hi: "मौसम, उपग्रह के गुजरने का समय, भूमि-आवरण में बदलाव और शेष पुनर्प्राप्ति अनिश्चितता सतह तापमान को प्रभावित कर सकती है।" },
+    "The 3.5 K ST_QA threshold is a project-selected screen, not a USGS-mandated cutoff.": { mr: "3.5 K ST_QA मर्यादा ही प्रकल्पाने निवडलेली तपासणी मर्यादा आहे; USGS ने बंधनकारक केलेली नाही.", hi: "3.5 K ST_QA सीमा परियोजना द्वारा चुनी गई जाँच सीमा है; USGS द्वारा अनिवार्य नहीं है।" },
+    " is selected. Choose a period above and press ": { mr: " निवडले आहे. वर कालावधी निवडा आणि ", hi: " चयनित है। ऊपर अवधि चुनें और " },
+    " to start retrieving and processing satellite scenes.": { mr: " दाबून उपग्रह दृश्ये मिळवणे आणि प्रक्रिया सुरू करा.", hi: " दबाकर उपग्रह दृश्यों को प्राप्त और संसाधित करना शुरू करें।" },
+    "This avoids slowing down navigation. One year is the faster starting option; two- and three-year searches take longer.": { mr: "यामुळे नेव्हिगेशन मंद होत नाही. एक वर्ष हा जलद प्रारंभ पर्याय आहे; दोन आणि तीन वर्षांचे शोध अधिक वेळ घेतात.", hi: "इससे नेविगेशन धीमा नहीं होता। एक वर्ष तेज़ शुरुआती विकल्प है; दो और तीन वर्ष की खोज में अधिक समय लगता है।" },
+    "Historical results depend on scene availability and quality. Months with insufficient valid pixels are omitted rather than filled with estimated temperatures.": { mr: "ऐतिहासिक परिणाम दृश्य उपलब्धता आणि गुणवत्तेवर अवलंबून असतात. पुरेसे वैध पिक्सेल नसलेले महिने अंदाजित तापमानाने भरले जात नाहीत; ते वगळले जातात.", hi: "ऐतिहासिक परिणाम दृश्य उपलब्धता और गुणवत्ता पर निर्भर करते हैं। पर्याप्त वैध पिक्सेल न होने वाले महीनों को अनुमानित तापमान से भरने के बजाय हटा दिया जाता है।" }
     "Climate Intelligence Platform": { mr: "हवामान माहिती प्लॅटफॉर्म", hi: "जलवायु सूचना प्लेटफॉर्म" }
 };
 
@@ -474,16 +533,23 @@ function translateUnmarkedPageText(language) {
         }
 
         const originalText = originalTextNodes.get(node);
-        const normalized = originalText.trim().replace(/\s+/g, " ");
-        const translation = pageTextTranslations[normalized]?.[language];
+        const leading = originalText.match(/^\s*/)?.[0] || "";
+        const trailing = originalText.match(/\s*$/)?.[0] || "";
+        let translatedText = originalText.trim().replace(/\s+/g, " ");
 
-        if (translation) {
-            const leading = originalText.match(/^\s*/)?.[0] || "";
-            const trailing = originalText.match(/\s*$/)?.[0] || "";
-            node.nodeValue = leading + translation + trailing;
-        } else {
-            node.nodeValue = originalText;
+        const entries = Object.entries(pageTextTranslations)
+            .sort((left, right) => right[0].length - left[0].length);
+
+        for (const [sourceText, localeValues] of entries) {
+            const translatedValue = localeValues[language];
+            if (translatedValue && translatedText.includes(sourceText)) {
+                translatedText = translatedText.split(sourceText).join(translatedValue);
+            }
         }
+
+        node.nodeValue = translatedText === originalText.trim().replace(/\s+/g, " ")
+            ? originalText
+            : leading + translatedText + trailing;
     }
 }
 
