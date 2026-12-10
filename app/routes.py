@@ -372,6 +372,100 @@ def build_ai_prediction_summary(locations):
 
 
 
+
+def build_city_comparison_summary(locations):
+    """Aggregate only available weather, satellite and experimental model data."""
+    risk_counts = {"High": 0, "Medium": 0, "Low": 0}
+    live_temperatures = []
+    vegetation_values = []
+    built_up_values = []
+    intensity_values = []
+    weather_count = 0
+    vegetation_count = 0
+    built_up_count = 0
+    complete_environment_count = 0
+
+    for area in locations:
+        weather = area.get("weather") or {}
+        inputs = area.get("ai_prediction_inputs") or {}
+        prediction = area.get("ai_prediction") or {}
+
+        temperature = weather.get("temperature")
+        if weather.get("is_live") and temperature is not None:
+            try:
+                temperature = float(temperature)
+                if isfinite(temperature):
+                    live_temperatures.append(temperature)
+                    weather_count += 1
+            except (TypeError, ValueError):
+                pass
+
+        vegetation = inputs.get("vegetation")
+        if vegetation is not None:
+            try:
+                vegetation = float(vegetation)
+                if isfinite(vegetation) and 0 <= vegetation <= 100:
+                    vegetation_values.append(vegetation)
+                    vegetation_count += 1
+            except (TypeError, ValueError):
+                pass
+
+        built_up = inputs.get("built_up_density")
+        if built_up is not None:
+            try:
+                built_up = float(built_up)
+                if isfinite(built_up) and 0 <= built_up <= 100:
+                    built_up_values.append(built_up)
+                    built_up_count += 1
+            except (TypeError, ValueError):
+                pass
+
+        if vegetation is not None and built_up is not None:
+            complete_environment_count += 1
+
+        if prediction:
+            risk = prediction.get("risk")
+            if risk in risk_counts:
+                risk_counts[risk] += 1
+
+            probabilities = prediction.get("probabilities") or {}
+            try:
+                high_probability = float(probabilities.get("High", 0))
+                medium_probability = float(probabilities.get("Medium", 0))
+            except (TypeError, ValueError):
+                continue
+
+            if (
+                isfinite(high_probability)
+                and isfinite(medium_probability)
+                and 0 <= high_probability <= 100
+                and 0 <= medium_probability <= 100
+            ):
+                intensity_values.append(
+                    high_probability + 0.5 * medium_probability
+                )
+
+    def average(values):
+        return round(sum(values) / len(values), 2) if values else None
+
+    return {
+        "total_neighbourhoods": len(locations),
+        "weather_count": weather_count,
+        "vegetation_count": vegetation_count,
+        "built_up_count": built_up_count,
+        "complete_environment_count": complete_environment_count,
+        "predicted_count": sum(risk_counts.values()),
+        "unavailable_count": len(locations) - sum(risk_counts.values()),
+        "high_count": risk_counts["High"],
+        "medium_count": risk_counts["Medium"],
+        "low_count": risk_counts["Low"],
+        "average_temperature": average(live_temperatures),
+        "average_vegetation": average(vegetation_values),
+        "average_built_up": average(built_up_values),
+        "average_intensity": average(intensity_values),
+    }
+
+
 def build_ai_prediction_popup_html(area):
     """Create an escaped, detailed popup for one successful AI prediction."""
     prediction = area.get("ai_prediction") or {}
@@ -791,6 +885,62 @@ def heat_map():
         predicted_count=predicted_count,
         ai_summary=ai_summary,
         prediction_generated_at=prediction_generated_at
+    )
+
+
+
+# --------------------------------------------------
+# CITY-WIDE ENVIRONMENTAL COMPARISON
+# --------------------------------------------------
+
+@main.route("/city-comparison")
+def city_comparison():
+    selected_city = request.args.get("city", "Nashik")
+    run_requested = request.args.get("run") == "1"
+
+    if selected_city not in CITY_DATA:
+        selected_city = "Nashik"
+
+    locations = []
+    summary = None
+    map_html = None
+    comparison_generated_at = None
+    error = None
+
+    if run_requested:
+        try:
+            # Satellite lookups are intentionally behind the explicit Run action.
+            locations = get_city_locations_with_weather(selected_city)
+            add_ai_predictions_to_locations(locations)
+            summary = build_city_comparison_summary(locations)
+            comparison_generated_at = datetime.now().astimezone().strftime(
+                "%d %b %Y, %I:%M:%S %p %z"
+            )
+            map_html = create_heat_map(
+                selected_city,
+                locations,
+                use_ai_predictions=True
+            )
+        except Exception as exc:
+            print(
+                f"City comparison failed for {selected_city}: {exc}"
+            )
+            error = (
+                "The city comparison could not be completed. "
+                "Please retry; unavailable measurements are not replaced "
+                "with demonstration values."
+            )
+
+    return render_template(
+        "city_comparison.html",
+        selected_city=selected_city,
+        cities=list(CITY_DATA.keys()),
+        run_requested=run_requested,
+        locations=locations,
+        summary=summary,
+        map_html=map_html,
+        comparison_generated_at=comparison_generated_at,
+        error=error
     )
 
 
