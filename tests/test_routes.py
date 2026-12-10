@@ -1305,6 +1305,12 @@ def test_build_city_metric_rankings_are_independent_and_exclude_missing_values()
         {"name": "Beta", "value": 20.0, "rank": 2},
     ]
     assert all(board["available_count"] == 2 for board in rankings)
+    assert by_key["temperature"]["max_value"] == 36.0
+    assert by_key["vegetation"]["max_value"] == 35.0
+    assert by_key["built_up"]["max_value"] == 70.0
+    assert by_key["intensity"]["max_value"] == 70.0
+    assert by_key["vegetation"]["direction"] == "asc"
+    assert by_key["temperature"]["direction"] == "desc"
 
 
 def test_build_city_metric_rankings_preserve_ties_and_no_data():
@@ -1383,6 +1389,15 @@ def test_city_comparison_renders_independent_metric_leaderboards(client, monkeyp
     assert "85.0 / 100" in html
     assert "Lowest vegetation coverage" in html
     assert "Shivajinagar" in html
+    assert "Interactive environmental comparison" in html
+    assert 'role="tablist" aria-label="Environmental comparison metrics"' in html
+    assert 'data-metric-chart-tab="temperature"' in html
+    assert 'data-metric-chart-tab="vegetation"' in html
+    assert 'data-metric-chart-tab="built_up"' in html
+    assert 'data-metric-chart-tab="intensity"' in html
+    assert 'data-metric-chart-panel="{{ board.key }}"' in html
+    assert "ArrowRight" in html
+    assert "Missing readings are excluded" in html
 
 
 @pytest.mark.parametrize(
