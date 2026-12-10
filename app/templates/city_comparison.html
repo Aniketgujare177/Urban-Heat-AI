@@ -158,6 +158,50 @@
             </div>
         </section>
 
+
+
+
+        <section class="content-card" style="margin-bottom:24px;">
+            <div class="card-heading">
+                <div>
+                    <h3><i class="bi bi-trophy"></i> Neighbourhood environmental rankings</h3>
+                    <p>Independent metric rankings using only available measurements from this comparison run.</p>
+                </div>
+                <span class="status-tag">NO COMPOSITE SCORE</span>
+            </div>
+            <div class="stats-grid">
+                {% for board in rankings %}
+                <div class="stat-card">
+                    <div class="stat-heading">{{ board.title }}</div>
+                    <p class="small text-secondary" style="margin:4px 0 12px;">
+                        {{ board.available_count }} of {{ summary.total_neighbourhoods }} neighbourhoods
+                    </p>
+                    {% if board.items %}
+                    <ol style="list-style:none;padding:0;margin:0;">
+                        {% for item in board.items %}
+                        <li style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border-color,#e5e7eb);">
+                            <span style="width:25px;height:25px;min-width:25px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#e7f4ef;color:#087f5b;font-size:12px;font-weight:700;">{{ item.rank }}</span>
+                            <span style="flex:1;font-size:13px;font-weight:600;">{{ item.name }}</span>
+                            <strong style="font-size:13px;white-space:nowrap;">{{ item.value }} {{ board.unit }}</strong>
+                        </li>
+                        {% endfor %}
+                    </ol>
+                    {% else %}
+                    <p class="text-secondary small mb-0">No usable measurements for this ranking.</p>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            <p class="small text-secondary" style="margin:14px 0 0;">
+                Temperature ranks use live air-temperature readings. Vegetation ranks use
+                Sentinel-2 coverage, built-up ranks use ESA WorldCover 2021 v200, and AI
+                intensity ranks use the experimental model index. Source dates can differ.
+                Lower vegetation or higher built-up coverage indicates a screening priority
+                for review, not a confirmed heat-health outcome. Rankings are separate;
+                they are not combined into an overall neighbourhood score.
+            </p>
+        </section>
+
         <section class="content-card" style="margin-bottom:24px;">
             <div class="card-heading">
                 <div>
