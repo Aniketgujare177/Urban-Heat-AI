@@ -318,6 +318,7 @@
                             <th>Model confidence</th>
                             <th>Input sources</th>
                             {% endif %}
+                            <th>Environmental profile</th>
                         </tr>
                     </thead>
 
@@ -421,6 +422,13 @@
                                 {% endif %}
                             </td>
                             {% endif %}
+                            <td>
+                                <a class="btn btn-sm btn-outline-success"
+                                   href="{{ url_for('main.environmental_intelligence', city=selected_city, area=area.name) }}">
+                                    <i class="bi bi-clipboard-data"></i>
+                                    View profile
+                                </a>
+                            </td>
 
                         </tr>
 
