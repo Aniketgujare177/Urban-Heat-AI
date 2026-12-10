@@ -652,7 +652,7 @@ def test_ai_heat_map_uses_ai_predictions_and_not_demo_markers(client, monkeypatc
     assert "spiderfyOnMaxZoom" in html
     assert "AI risk intensity" in html
     assert "L.heatLayer" in html
-    assert "not measured continuous temperature or ground truth" in html
+    assert "This is a model-derived visualization index, not measured temperature." in html
     assert "Demonstration risk markers" not in html
     assert "EXPERIMENTAL AI PREDICTIONS" in html
     assert "4 of 4" in html
