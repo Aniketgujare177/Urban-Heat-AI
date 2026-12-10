@@ -910,3 +910,224 @@ def test_ai_prediction_popup_handles_missing_probability_and_source_fields():
     assert "Unavailable" in popup
     assert "88.00%" in popup
     assert "Low" in popup
+
+
+def test_environmental_intelligence_loads_real_metric_sections(client, monkeypatch):
+    monkeypatch.setattr(
+        routes,
+        "get_location_weather",
+        lambda lat, lon: {
+            "temperature": 31.4,
+            "humidity": 28,
+            "feels_like": 31.0,
+            "wind_speed": 4.7,
+            "time": "2026-12-10T14:45",
+            "source": "Open-Meteo",
+            "is_live": True,
+        },
+    )
+    monkeypatch.setattr(
+        routes,
+        "analyze_vegetation",
+        lambda **kwargs: {
+            "mean_ndvi": 0.238,
+            "vegetation_percentage": 32.54,
+            "satellite_date": "2026-12-09T05:00:00Z",
+            "cloud_cover": 4.2,
+            "source": "Sentinel-2 L2A",
+        },
+    )
+    monkeypatch.setattr(
+        routes,
+        "analyze_built_up_coverage",
+        lambda **kwargs: {
+            "built_up_percentage": 61.2,
+            "dataset_year": 2021,
+            "product_version": "v200",
+            "spatial_resolution_m": 10,
+            "source": "ESA WorldCover 2021 v200",
+        },
+    )
+    monkeypatch.setattr(
+        routes,
+        "analyze_land_surface_temperature",
+        lambda **kwargs: {
+            "mean_lst_c": 34.2,
+            "median_lst_c": 33.9,
+            "p90_lst_c": 37.8,
+            "valid_pixel_percentage": 55.4,
+            "observation_date": "2026-12-08T05:30:00Z",
+            "source": "Landsat 8/9 Collection 2 Level-2 ST_B10",
+        },
+    )
+    monkeypatch.setattr(
+        routes,
+        "predict_heat_risk",
+        lambda **kwargs: {
+            "risk": "Medium",
+            "confidence": 72.5,
+            "probabilities": {"High": 10.0, "Medium": 72.5, "Low": 17.5},
+            "model_type": "Random Forest",
+            "data_type": "Synthetic training data",
+        },
+    )
+
+    response = client.get(
+        "/environmental-intelligence?city=Nashik&area=College%20Road"
+    )
+    html = response.get_data(as_text=True)
+
+    assert response.status_code == 200
+    assert "College Road — Environmental profile" in html
+    assert "31.4°C" in html
+    assert "32.54%" in html
+    assert "0.238" in html
+    assert "61.2%" in html
+    assert "34.2°C" in html
+    assert "37.8°C" in html
+    assert "Sentinel-2 L2A" in html
+    assert "ESA WorldCover 2021 v200" in html
+    assert "Landsat 8/9 Collection 2 Level-2 ST_B10" in html
+    assert "Screen highly built-up blocks for heat mitigation" in html
+    assert "synthetic data" in html.lower()
+    assert "Load Landsat history" in html
+
+
+def test_environmental_intelligence_loads_historical_lst_comparisons(client, monkeypatch):
+    monkeypatch.setattr(
+        routes,
+        "get_location_weather",
+        lambda lat, lon: {
+            "temperature": 31.4,
+            "humidity": 28,
+            "feels_like": 31.0,
+            "wind_speed": 4.7,
+            "time": "2026-12-10T14:45",
+            "source": "Open-Meteo",
+            "is_live": True,
+        },
+    )
+    monkeypatch.setattr(
+        routes,
+        "analyze_vegetation",
+        lambda **kwargs: {
+            "mean_ndvi": 0.3,
+            "vegetation_percentage": 30.0,
+            "satellite_date": "2026-12-09T05:00:00Z",
+            "cloud_cover": 5,
+            "source": "Sentinel-2 L2A",
+        },
+    )
+    monkeypatch.setattr(
+        routes,
+        "analyze_built_up_coverage",
+        lambda **kwargs: {
+            "built_up_percentage": 40.0,
+            "dataset_year": 2021,
+            "product_version": "v200",
+            "spatial_resolution_m": 10,
+            "source": "ESA WorldCover 2021 v200",
+        },
+    )
+    monkeypatch.setattr(
+        routes,
+        "analyze_land_surface_temperature",
+        lambda **kwargs: {
+            "mean_lst_c": 33.0,
+            "median_lst_c": 32.7,
+            "p90_lst_c": 35.4,
+            "valid_pixel_percentage": 60.0,
+            "observation_date": "2026-12-08T05:30:00Z",
+            "source": "Landsat 8/9 Collection 2 Level-2 ST_B10",
+        },
+    )
+    monkeypatch.setattr(
+        routes,
+        "predict_heat_risk",
+        lambda **kwargs: {
+            "risk": "Low",
+            "confidence": 90.0,
+            "probabilities": {"High": 0.0, "Medium": 10.0, "Low": 90.0},
+            "model_type": "Random Forest",
+            "data_type": "Synthetic training data",
+        },
+    )
+    monkeypatch.setattr(
+        routes,
+        "analyze_land_surface_temperature_history",
+        lambda **kwargs: {
+            "period_start": "2025-01-01",
+            "period_end": "2026-12-10",
+            "months_with_data": 2,
+            "months_without_usable_data": [],
+            "observations": [
+                {
+                    "month": "2025-03",
+                    "observation_date": "2025-03-12T05:30:00Z",
+                    "scene_id": "LC08_TEST_20250312",
+                    "mean_lst_c": 35.1,
+                    "median_lst_c": 34.8,
+                    "p90_lst_c": 38.0,
+                    "valid_pixel_percentage": 55.0,
+                },
+                {
+                    "month": "2026-03",
+                    "observation_date": "2026-03-10T05:30:00Z",
+                    "scene_id": "LC09_TEST_20260310",
+                    "mean_lst_c": 36.2,
+                    "median_lst_c": 35.9,
+                    "p90_lst_c": 39.0,
+                    "valid_pixel_percentage": 60.0,
+                },
+            ],
+        },
+    )
+
+    response = client.get(
+        "/environmental-intelligence?city=Nashik&area=College%20Road"
+        "&load_trends=1&years=2"
+    )
+    html = response.get_data(as_text=True)
+
+    assert response.status_code == 200
+    assert "Historical surface-temperature trend" in html
+    assert "2 monthly observations" in html
+    assert "March" in html
+    assert "2025–2026" in html
+    assert "+1.1°C" in html
+    assert "single daytime Landsat overpass" in html
+
+
+def test_environmental_intelligence_handles_missing_satellite_sources(client, monkeypatch):
+    monkeypatch.setattr(
+        routes,
+        "get_location_weather",
+        lambda lat, lon: {
+            "temperature": None,
+            "humidity": None,
+            "feels_like": None,
+            "wind_speed": None,
+            "time": None,
+            "source": "Unavailable",
+            "is_live": False,
+        },
+    )
+
+    def unavailable(**kwargs):
+        raise RuntimeError("Satellite source unavailable in test")
+
+    monkeypatch.setattr(routes, "analyze_vegetation", unavailable)
+    monkeypatch.setattr(routes, "analyze_built_up_coverage", unavailable)
+    monkeypatch.setattr(routes, "analyze_land_surface_temperature", unavailable)
+
+    response = client.get(
+        "/environmental-intelligence?city=Nashik&area=College%20Road"
+    )
+    html = response.get_data(as_text=True)
+
+    assert response.status_code == 200
+    assert "Vegetation coverage" in html
+    assert "Sentinel-2 data unavailable" in html
+    assert "WorldCover data unavailable" in html
+    assert "Usable Landsat scene unavailable" in html
+    assert "No substitute values are used" in html
