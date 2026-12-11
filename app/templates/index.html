@@ -381,6 +381,81 @@
 
         </section>
 
+        <!-- LIVE NEIGHBOURHOOD WEATHER SNAPSHOT -->
+        <section class="content-card weather-snapshot-card"
+                 aria-labelledby="weatherSnapshotTitle">
+            <div class="card-heading">
+                <div>
+                    <h3 id="weatherSnapshotTitle" data-i18n="weatherSnapshotTitle">
+                        Neighbourhood Weather Snapshot
+                    </h3>
+                    <p data-i18n="weatherSnapshotDescription">
+                        Live air-temperature readings across configured neighbourhoods
+                    </p>
+                </div>
+                <span class="status-tag">
+                    <i class="bi bi-broadcast"></i>
+                    {{ weather_snapshot.live_count }} / {{ weather_snapshot.total_count }}
+                </span>
+            </div>
+
+            <div class="weather-snapshot-grid">
+                <div class="weather-snapshot-metric">
+                    <span class="weather-snapshot-label" data-i18n="weatherSnapshotCoverage">
+                        LIVE WEATHER COVERAGE
+                    </span>
+                    <strong class="weather-snapshot-value">
+                        {{ weather_snapshot.live_count }} / {{ weather_snapshot.total_count }}
+                    </strong>
+                    <span class="weather-snapshot-detail" data-i18n="weatherSnapshotAreas">
+                        neighbourhoods reporting
+                    </span>
+                </div>
+
+                <div class="weather-snapshot-metric">
+                    <span class="weather-snapshot-label" data-i18n="weatherSnapshotAverage">
+                        AVERAGE AIR TEMPERATURE
+                    </span>
+                    <strong class="weather-snapshot-value">
+                        {% if weather_snapshot.average_temperature is not none %}
+                            {{ weather_snapshot.average_temperature }}°C
+                        {% else %}
+                            <span data-i18n="notAvailable">N/A</span>
+                        {% endif %}
+                    </strong>
+                    <span class="weather-snapshot-detail" data-i18n="weatherSnapshotAverageDetail">
+                        Across live neighbourhood readings
+                    </span>
+                </div>
+
+                <div class="weather-snapshot-metric">
+                    <span class="weather-snapshot-label" data-i18n="weatherSnapshotWarmest">
+                        WARMEST OBSERVED AREA
+                    </span>
+                    <strong class="weather-snapshot-value weather-snapshot-area">
+                        {% if weather_snapshot.warmest_area %}
+                            {{ weather_snapshot.warmest_area }}
+                        {% else %}
+                            <span data-i18n="notAvailable">N/A</span>
+                        {% endif %}
+                    </strong>
+                    <span class="weather-snapshot-detail">
+                        {% if weather_snapshot.warmest_temperature is not none %}
+                            {{ weather_snapshot.warmest_temperature }}°C
+                        {% else %}
+                            <span data-i18n="weatherSnapshotNoReadings">
+                                No live neighbourhood readings available
+                            </span>
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+
+            <p class="weather-snapshot-footnote" data-i18n="weatherSnapshotFootnote">
+                Live air-temperature observations from Open-Meteo; not satellite land-surface temperature.
+            </p>
+        </section>
+
 
         <!-- MAP AND RISK DISTRIBUTION -->
         <section class="content-grid">
