@@ -53,6 +53,15 @@ const translations = {
         footer: "Climate Intelligence Platform",
         selectLanguage: "Select language",
         selectCity: "Select city",
+        weatherSnapshotTitle: "Neighbourhood Weather Snapshot",
+        weatherSnapshotDescription: "Live air-temperature readings across configured neighbourhoods",
+        weatherSnapshotCoverage: "LIVE WEATHER COVERAGE",
+        weatherSnapshotAreas: "neighbourhoods reporting",
+        weatherSnapshotAverage: "AVERAGE AIR TEMPERATURE",
+        weatherSnapshotAverageDetail: "Across live neighbourhood readings",
+        weatherSnapshotWarmest: "WARMEST OBSERVED AREA",
+        weatherSnapshotNoReadings: "No live neighbourhood readings available",
+        weatherSnapshotFootnote: "Live air-temperature observations from Open-Meteo; not satellite land-surface temperature.",
         notAvailable: "N/A"
     },
 
@@ -110,6 +119,15 @@ const translations = {
         footer: "हवामान माहिती प्लॅटफॉर्म",
         selectLanguage: "भाषा निवडा",
         selectCity: "शहर निवडा",
+        weatherSnapshotTitle: "वस्तीतील हवामानाचा आढावा",
+        weatherSnapshotDescription: "निवडलेल्या वस्त्यांमधील हवेच्या तापमानाची थेट निरीक्षणे",
+        weatherSnapshotCoverage: "थेट हवामान उपलब्धता",
+        weatherSnapshotAreas: "हवामान निरीक्षणे असलेल्या वस्त्या",
+        weatherSnapshotAverage: "हवेचे सरासरी तापमान",
+        weatherSnapshotAverageDetail: "थेट वस्ती निरीक्षणांवर आधारित",
+        weatherSnapshotWarmest: "सर्वाधिक तापमान असलेली निरीक्षित वस्ती",
+        weatherSnapshotNoReadings: "वस्त्यांसाठी थेट हवामान निरीक्षणे उपलब्ध नाहीत",
+        weatherSnapshotFootnote: "Open-Meteo वरील हवेच्या तापमानाची थेट निरीक्षणे; उपग्रहावरील भूपृष्ठ तापमान नाही.",
         notAvailable: "उपलब्ध नाही"
     },
 
@@ -167,6 +185,15 @@ const translations = {
         footer: "जलवायु सूचना प्लेटफॉर्म",
         selectLanguage: "भाषा चुनें",
         selectCity: "शहर चुनें",
+        weatherSnapshotTitle: "मोहल्ला मौसम अवलोकन",
+        weatherSnapshotDescription: "चयनित मोहल्लों में हवा के तापमान के लाइव अवलोकन",
+        weatherSnapshotCoverage: "लाइव मौसम कवरेज",
+        weatherSnapshotAreas: "मौसम डेटा वाले मोहल्ले",
+        weatherSnapshotAverage: "औसत वायु तापमान",
+        weatherSnapshotAverageDetail: "लाइव मोहल्ला अवलोकनों के आधार पर",
+        weatherSnapshotWarmest: "सबसे गर्म दर्ज किया गया क्षेत्र",
+        weatherSnapshotNoReadings: "मोहल्लों के लिए लाइव मौसम डेटा उपलब्ध नहीं है",
+        weatherSnapshotFootnote: "Open-Meteo से लाइव वायु तापमान अवलोकन; यह उपग्रह सतह तापमान नहीं है.",
         notAvailable: "उपलब्ध नहीं"
     }
 };
