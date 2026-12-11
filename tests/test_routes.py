@@ -61,6 +61,10 @@ def test_translation_script_is_served_with_three_locales(client):
     assert "ऐतिहासिक भूपृष्ठ तापमान" in script
     assert "ऐतिहासिक भूमि सतह तापमान" in script
     assert "Satellite Environmental Analysis" in script
+    assert "cityReportPageTitle" in script
+    assert "reportGenerateButton" in script
+    assert "शहरस्तरीय पर्यावरणीय माहिती" in script
+    assert "शहर-स्तरीय पर्यावरणीय जानकारी" in script
     assert "profileSourceAvailability" in script
     assert "profileHistoryNotLoaded" in script
     assert "वस्ती पर्यावरण माहिती" in script
@@ -89,11 +93,126 @@ def test_city_query_falls_back_to_supported_city(client):
     assert b"Nashik" in response.data
 
 
-def test_report_download_returns_pdf(client):
+def test_report_download_returns_pdf(client, monkeypatch):
+    monkeypatch.setattr(
+        routes,
+        "add_ai_predictions_to_locations",
+        lambda locations: 0,
+    )
     response = client.get("/reports/download?city=Nashik")
     assert response.status_code == 200
     assert response.mimetype == "application/pdf"
     assert response.data.startswith(b"%PDF")
+    assert "Urban_Heat_Environmental_Report_Nashik.pdf" in response.headers["Content-Disposition"]
+
+
+def test_reports_do_not_fetch_external_data_until_generate_action(client, monkeypatch):
+    def unexpected_fetch(city):
+        raise AssertionError("Reports must wait for the explicit Generate action")
+
+    monkeypatch.setattr(routes, "get_city_locations_with_weather", unexpected_fetch)
+
+    response = client.get("/reports?city=Nashik")
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "City-wide Environmental Insights" in html
+    assert "Ready to generate a city report" in html
+    assert "ON-DEMAND ANALYSIS" in html
+    assert "Generate environmental report" in html
+
+
+def test_reports_generates_live_city_environmental_insights(client, monkeypatch):
+    def fake_predictions(locations):
+        for index, area in enumerate(locations):
+            if index < 2:
+                area["ai_prediction_inputs"] = {
+                    "temperature": area["weather"]["temperature"],
+                    "humidity": area["weather"]["humidity"],
+                    "vegetation": 20.0 + index * 10,
+                    "wind_speed": 3.0,
+                    "built_up_density": 60.0 - index * 10,
+                }
+                area["ai_prediction_sources"] = {
+                    "weather": "Test Open-Meteo",
+                    "weather_time": "2026-12-11T10:00",
+                    "vegetation": "Sentinel-2 L2A",
+                    "vegetation_date": "2026-12-10T05:00:00Z",
+                    "built_up": "ESA WorldCover 2021 v200",
+                    "built_up_reference_year": 2021,
+                }
+                area["ai_prediction"] = {
+                    "risk": "High" if index == 0 else "Medium",
+                    "confidence": 80.0,
+                    "probabilities": {
+                        "High": 80.0 if index == 0 else 10.0,
+                        "Medium": 10.0 if index == 0 else 80.0,
+                        "Low": 10.0,
+                    },
+                    "model_type": "Random Forest",
+                    "data_type": "Synthetic training data",
+                }
+            else:
+                area["ai_prediction_inputs"] = None
+                area["ai_prediction_sources"] = None
+                area["ai_prediction"] = None
+        return 2
+
+    monkeypatch.setattr(routes, "add_ai_predictions_to_locations", fake_predictions)
+
+    response = client.get("/reports?city=Nashik&run=1")
+    html = response.get_data(as_text=True)
+
+    assert response.status_code == 200
+    assert "Nashik environmental overview" in html
+    assert "FRESH DATA SNAPSHOT" in html
+    assert "LIVE WEATHER" in html
+    assert "SENTINEL-2" in html
+    assert "ESA WORLDCOVER" in html
+    assert "COMPLETE SATELLITE INPUTS" in html
+    assert "2 / 4" in html
+    assert "City environmental findings" in html
+    assert "Independent metric highlights" in html
+    assert "Neighbourhood environmental measurements" in html
+    assert "College Road" in html
+    assert "Gangapur Road" in html
+    assert "View" in html
+    assert "synthetic training data" in html.lower()
+    assert "Download environmental PDF" in html
+
+
+def test_build_city_report_rows_excludes_demo_and_invalid_measurements():
+    locations = [
+        {
+            "name": "Area A",
+            "weather": {"is_live": False, "temperature": 44.0},
+            "ai_prediction_inputs": {
+                "vegetation": 120.0,
+                "built_up_density": 70.0,
+            },
+            "ai_prediction": {
+                "risk": "High",
+                "confidence": -2.0,
+                "probabilities": {"High": 20.0, "Medium": 30.0, "Low": 50.0},
+            },
+        },
+        {
+            "name": "Area B",
+            "weather": {"is_live": True, "temperature": float("nan")},
+            "ai_prediction_inputs": None,
+            "ai_prediction": None,
+        },
+    ]
+
+    rows = routes.build_city_report_rows(locations)
+
+    assert rows[0]["temperature"] is None
+    assert rows[0]["vegetation"] is None
+    assert rows[0]["built_up"] == 70.0
+    assert rows[0]["risk"] == "High"
+    assert rows[0]["confidence"] is None
+    assert rows[0]["intensity"] == 35.0
+    assert rows[1]["temperature"] is None
 
 
 def test_dashboard_weather_snapshot_uses_only_finite_live_observations():
