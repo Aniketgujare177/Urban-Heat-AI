@@ -2525,242 +2525,198 @@ def reports():
 
 @main.route("/reports/download")
 def download_report():
-
     selected_city = request.args.get("city", "Nashik")
-
     if selected_city not in CITY_DATA:
         selected_city = "Nashik"
 
-    locations = CITY_DATA[selected_city]["locations"]
+    try:
+        # Generate the PDF from a fresh explicit export request. The same
+        # source workflow is used by the HTML report and City Comparison.
+        locations = get_city_locations_with_weather(selected_city)
+        add_ai_predictions_to_locations(locations)
+        summary = build_city_comparison_summary(locations)
+        rankings = build_city_metric_rankings(locations)
+        rows = build_city_report_rows(locations)
+        findings = build_city_report_findings(summary, rankings)
+    except Exception as exc:
+        print(f"City environmental PDF failed for {selected_city}: {exc}")
+        return (
+            "The city report could not be generated because the source data "
+            "could not be loaded. Please retry.",
+            503,
+        )
 
-    high_count = sum(
-        1 for area in locations if area["risk"] == "High"
-    )
-
-    medium_count = sum(
-        1 for area in locations if area["risk"] == "Medium"
-    )
-
-    low_count = sum(
-        1 for area in locations if area["risk"] == "Low"
-    )
-
-    total_areas = len(locations)
-
-    if total_areas:
-        high_percentage = round(high_count / total_areas * 100)
-        medium_percentage = round(medium_count / total_areas * 100)
-        low_percentage = round(low_count / total_areas * 100)
-    else:
-        high_percentage = 0
-        medium_percentage = 0
-        low_percentage = 0
-
-    # Create PDF in memory
+    generated_at = datetime.now().astimezone().strftime("%d %B %Y, %I:%M %p %Z")
     buffer = BytesIO()
-
     document = SimpleDocTemplate(
         buffer,
         pagesize=A4,
-        rightMargin=18 * mm,
-        leftMargin=18 * mm,
-        topMargin=18 * mm,
-        bottomMargin=18 * mm
+        rightMargin=16 * mm,
+        leftMargin=16 * mm,
+        topMargin=16 * mm,
+        bottomMargin=16 * mm,
     )
 
     styles = getSampleStyleSheet()
-
     title_style = ParagraphStyle(
-        "ReportTitle",
+        "EnvironmentalReportTitle",
         parent=styles["Title"],
         textColor=colors.HexColor("#087b43"),
-        fontSize=22,
-        spaceAfter=10
+        fontSize=21,
+        leading=25,
+        spaceAfter=8,
     )
-
+    subtitle_style = ParagraphStyle(
+        "EnvironmentalReportSubtitle",
+        parent=styles["Normal"],
+        textColor=colors.HexColor("#52635b"),
+        fontSize=9,
+        leading=13,
+        spaceAfter=8,
+    )
     heading_style = ParagraphStyle(
-        "SectionHeading",
+        "EnvironmentalReportHeading",
         parent=styles["Heading2"],
         textColor=colors.HexColor("#087b43"),
-        spaceBefore=14,
-        spaceAfter=8
+        fontSize=13,
+        spaceBefore=13,
+        spaceAfter=7,
+    )
+    small_style = ParagraphStyle(
+        "EnvironmentalReportSmall",
+        parent=styles["Normal"],
+        fontSize=8,
+        leading=11,
     )
 
-    story = []
+    def display_value(value, suffix=""):
+        return f"{value}{suffix}" if value is not None else "Not available"
 
-    # Report heading
-    story.append(
-        Paragraph("URBAN HEAT AI", title_style)
-    )
+    def styled_table(data, widths):
+        table = Table(data, colWidths=widths, repeatRows=1, hAlign="LEFT")
+        table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#087b43")),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+            ("FONTSIZE", (0, 0), (-1, -1), 8),
+            ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#cbd5cf")),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [
+                colors.white, colors.HexColor("#f4faf6")
+            ]),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 6),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+            ("TOPPADDING", (0, 0), (-1, -1), 6),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ]))
+        return table
 
-    story.append(
+    story = [
+        Paragraph("URBAN HEAT AI", title_style),
+        Paragraph("City-wide Environmental Insights Report", styles["Heading2"]),
         Paragraph(
-            "Urban Heat Risk Assessment Report",
-            styles["Heading2"]
-        )
-    )
-
-    story.append(
+            f"City: {html_escape(selected_city)}, Maharashtra<br/>"
+            f"Generated: {html_escape(generated_at)}",
+            subtitle_style,
+        ),
         Paragraph(
-            f"City: {selected_city}, Maharashtra",
-            styles["Normal"]
-        )
-    )
-
-    story.append(
-        Paragraph(
-            f"Report Date: {datetime.now().strftime('%d %B %Y')}",
-            styles["Normal"]
-        )
-    )
-
-    story.append(Spacer(1, 15))
-
-    # Risk summary
-    story.append(
-        Paragraph("1. Risk Summary", heading_style)
-    )
-
-    summary_data = [
-        ["Metric", "Result"],
-        ["Total Areas Analysed", str(total_areas)],
-        ["High Risk Areas", str(high_count)],
-        ["Medium Risk Areas", str(medium_count)],
-        ["Low Risk Areas", str(low_count)]
+            "This report summarizes available live weather, satellite land-cover "
+            "measurements and experimental model outputs for configured neighbourhoods.",
+            subtitle_style,
+        ),
+        Spacer(1, 6),
+        Paragraph("1. Data coverage", heading_style),
     ]
 
-    summary_table = Table(
-        summary_data,
-        colWidths=[85 * mm, 75 * mm]
-    )
-
-    summary_table.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#087b43")),
-        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-        ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
-        ("PADDING", (0, 0), (-1, -1), 9),
-        ("BACKGROUND", (0, 1), (-1, -1), colors.HexColor("#f4faf6"))
-    ]))
-
-    story.append(summary_table)
-
-    # Risk distribution
-    story.append(
-        Paragraph("2. Risk Distribution", heading_style)
-    )
-
-    distribution_data = [
-        ["Risk Level", "Percentage"],
-        ["High", f"{high_percentage}%"],
-        ["Medium", f"{medium_percentage}%"],
-        ["Low", f"{low_percentage}%"]
+    coverage_data = [
+        ["Source / output", "Available", "Configured neighbourhoods"],
+        ["Live Open-Meteo weather", str(summary["weather_count"]), str(summary["total_neighbourhoods"])],
+        ["Sentinel-2 vegetation", str(summary["vegetation_count"]), str(summary["total_neighbourhoods"])],
+        ["ESA WorldCover built-up", str(summary["built_up_count"]), str(summary["total_neighbourhoods"])],
+        ["Complete vegetation + built-up inputs", str(summary["complete_environment_count"]), str(summary["total_neighbourhoods"])],
+        ["Experimental AI predictions", str(summary["predicted_count"]), str(summary["total_neighbourhoods"])],
     ]
+    story.append(styled_table(coverage_data, [76 * mm, 35 * mm, 55 * mm]))
 
-    distribution_table = Table(
-        distribution_data,
-        colWidths=[85 * mm, 75 * mm]
-    )
-
-    distribution_table.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#087b43")),
-        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-        ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
-        ("PADDING", (0, 0), (-1, -1), 9)
-    ]))
-
-    story.append(distribution_table)
-
-    # Neighbourhood analysis
-    story.append(
-        Paragraph("3. Neighbourhood Analysis", heading_style)
-    )
-
-    area_data = [
-        ["Neighbourhood", "Sample Temp.", "Risk Level"]
+    story.append(Paragraph("2. City-wide metric summary", heading_style))
+    metric_data = [
+        ["Metric", "Available neighbourhoods", "Mean value"],
+        ["Live air temperature", str(summary["weather_count"]), display_value(summary["average_temperature"], " °C")],
+        ["Vegetation coverage", str(summary["vegetation_count"]), display_value(summary["average_vegetation"], " %")],
+        ["Built-up coverage", str(summary["built_up_count"]), display_value(summary["average_built_up"], " %")],
+        ["Expected AI intensity (experimental)", str(summary["predicted_count"]), display_value(summary["average_intensity"], " / 100")],
     ]
+    story.append(styled_table(metric_data, [68 * mm, 47 * mm, 51 * mm]))
 
-    for area in locations:
-        area_data.append([
-            area["name"],
-            f"{area['temp']} C",
-            area["risk"]
-        ])
-
-    area_table = Table(
-        area_data,
-        colWidths=[75 * mm, 40 * mm, 45 * mm],
-        repeatRows=1
-    )
-
-    area_table.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#087b43")),
-        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-        ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
-        ("PADDING", (0, 0), (-1, -1), 8),
-        ("BACKGROUND", (0, 1), (-1, -1), colors.HexColor("#f4faf6"))
-    ]))
-
-    story.append(area_table)
-
-    # Recommendations
-    story.append(
-        Paragraph("4. Suggested Actions", heading_style)
-    )
-
-    recommendations_list = [
-        "Increase tree plantation in high-risk areas.",
-        "Promote reflective and cool roofing systems.",
-        "Develop shaded pedestrian pathways.",
-        "Protect existing vegetation and green spaces.",
-        "Monitor local environmental conditions."
-    ]
-
-    for item in recommendations_list:
-        story.append(
-            Paragraph(f"&bull; {item}", styles["Normal"])
-        )
+    story.append(Paragraph("3. Measurement-led findings", heading_style))
+    for item in findings:
+        story.append(Paragraph(
+            f"<b>{html_escape(item['title'])}:</b> {html_escape(item['detail'])}",
+            small_style,
+        ))
         story.append(Spacer(1, 5))
 
-    # Data limitations
-    story.append(
-        Paragraph("5. Data Limitations", heading_style)
-    )
+    story.append(Paragraph("4. Neighbourhood measurements", heading_style))
+    area_data = [[
+        "Neighbourhood", "Air temp. °C", "Vegetation %", "Built-up %", "AI risk", "Intensity"
+    ]]
+    for item in rows:
+        area_data.append([
+            Paragraph(html_escape(item["name"]), small_style),
+            display_value(item["temperature"]),
+            display_value(item["vegetation"]),
+            display_value(item["built_up"]),
+            item["risk"] or "Unavailable",
+            display_value(item["intensity"]),
+        ])
+    story.append(styled_table(
+        area_data,
+        [45 * mm, 25 * mm, 25 * mm, 25 * mm, 25 * mm, 21 * mm],
+    ))
 
+    story.append(Paragraph("5. Independent metric highlights", heading_style))
+    highlights = [
+        ["Metric", "Highest / lowest available neighbourhood", "Value"],
+    ]
+    for key in ("temperature", "vegetation", "built_up", "intensity"):
+        board = next((item for item in rankings if item["key"] == key), None)
+        entries = board.get("items", []) if board else []
+        if not entries:
+            highlights.append([board["title"] if board else key, "No usable measurements", "Not available"])
+            continue
+        first = entries[0]
+        highlights.append([
+            board["title"],
+            first["name"],
+            f"{first['value']} {board['unit']}",
+        ])
+    story.append(styled_table(highlights, [72 * mm, 54 * mm, 40 * mm]))
+
+    story.append(Paragraph("6. Interpretation and limitations", heading_style))
     limitations = (
-        "This report uses demonstration neighbourhood data and "
-        "sample temperatures. These are not verified live neighbourhood "
-        "measurements. The AI prediction model uses synthetic training "
-        "data and requires real-world validation. City-level weather "
-        "information is separate from the demonstration area dataset."
+        "Live air temperature, Sentinel-2 vegetation coverage and ESA WorldCover "
+        "built-up coverage are separate indicators. Their acquisition dates and "
+        "reference periods may differ. This report does not calculate a combined "
+        "neighbourhood score. The AI model is a Random Forest trained on synthetic "
+        "data; its classifications and expected-intensity index are experimental "
+        "and are not validated real-world heat-health assessments. Missing readings "
+        "are shown as unavailable rather than replaced with demonstration values. "
+        "Historical Landsat archive scans are not run for every neighbourhood in "
+        "this city report; they remain available in individual environmental profiles."
     )
+    story.append(Paragraph(html_escape(limitations), small_style))
+    story.append(Spacer(1, 14))
+    story.append(Paragraph(
+        "Generated by Urban Heat AI | Climate Intelligence Platform",
+        styles["Italic"],
+    ))
 
-    story.append(
-        Paragraph(limitations, styles["Normal"])
-    )
-
-    story.append(Spacer(1, 20))
-
-    story.append(
-        Paragraph(
-            "Generated by Urban Heat AI | Climate Intelligence Platform",
-            styles["Italic"]
-        )
-    )
-
-    # Generate PDF
     document.build(story)
-
     buffer.seek(0)
-
-    filename = f"Urban_Heat_Report_{selected_city}.pdf"
-
+    filename = f"Urban_Heat_Environmental_Report_{selected_city.replace(' ', '_')}.pdf"
     return send_file(
         buffer,
         as_attachment=True,
         download_name=filename,
-        mimetype="application/pdf"
+        mimetype="application/pdf",
     )
-
