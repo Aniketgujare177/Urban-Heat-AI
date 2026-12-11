@@ -840,6 +840,46 @@ def create_heat_map(city, locations=None, use_ai_predictions=False):
 # HEAT MAP PAGE ROUTE
 # --------------------------------------------------
 
+def build_heat_map_data_coverage(locations, ai_mode=False):
+    """Summarize map input coverage without inferring values for missing data."""
+    total_count = len(locations)
+    live_weather_count = 0
+    complete_input_count = 0
+    prediction_count = 0
+
+    for area in locations:
+        weather = area.get("weather") or {}
+        if (
+            weather.get("is_live") is True
+            and weather.get("temperature") is not None
+        ):
+            try:
+                temperature = float(weather["temperature"])
+                if isfinite(temperature):
+                    live_weather_count += 1
+            except (TypeError, ValueError):
+                pass
+
+        inputs = area.get("ai_prediction_inputs") or {}
+        if (
+            inputs.get("vegetation") is not None
+            and inputs.get("built_up_density") is not None
+            and weather.get("is_live") is True
+        ):
+            complete_input_count += 1
+
+        if area.get("ai_prediction"):
+            prediction_count += 1
+
+    return {
+        "total_count": total_count,
+        "live_weather_count": live_weather_count,
+        "complete_input_count": complete_input_count if ai_mode else None,
+        "prediction_count": prediction_count if ai_mode else None,
+        "ai_mode": bool(ai_mode),
+    }
+
+
 @main.route("/heat-map")
 def heat_map():
 
@@ -869,6 +909,11 @@ def heat_map():
             None
         )
 
+    map_data_coverage = build_heat_map_data_coverage(
+        locations,
+        ai_mode=ai_mode
+    )
+
     map_html = create_heat_map(
         selected_city,
         locations,
@@ -884,7 +929,8 @@ def heat_map():
         ai_mode=ai_mode,
         predicted_count=predicted_count,
         ai_summary=ai_summary,
-        prediction_generated_at=prediction_generated_at
+        prediction_generated_at=prediction_generated_at,
+        map_data_coverage=map_data_coverage
     )
 
 
