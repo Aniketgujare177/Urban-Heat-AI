@@ -658,6 +658,73 @@ def test_heat_map_exposes_switchable_basemaps_and_risk_overlay(client):
     assert "L.control.layers" in html
 
 
+def test_heat_map_data_coverage_counts_only_live_and_provenanced_inputs():
+    locations = [
+        {
+            "weather": {"temperature": 29.1, "is_live": True},
+            "ai_prediction_sources": {
+                "vegetation": "Sentinel-2 L2A",
+                "built_up": "ESA WorldCover 2021 v200",
+            },
+        },
+        {
+            "weather": {"temperature": 34.0, "is_live": False},
+            "ai_prediction_sources": {
+                "vegetation": "Sentinel-2 L2A",
+                "built_up": "ESA WorldCover 2021 v200",
+            },
+            "ai_prediction": {"risk": "High"},
+        },
+        {
+            "weather": {"temperature": float("nan"), "is_live": True},
+            "ai_prediction_sources": {},
+        },
+        {
+            "weather": {"temperature": 31.4, "is_live": True},
+            "ai_prediction_sources": {
+                "vegetation": "Sentinel-2 L2A",
+                "built_up": "ESA WorldCover 2021 v200",
+            },
+            "ai_prediction": {"risk": "Medium"},
+        },
+    ]
+
+    ai_coverage = routes.build_heat_map_data_coverage(locations, ai_mode=True)
+    demo_coverage = routes.build_heat_map_data_coverage(locations, ai_mode=False)
+
+    assert ai_coverage == {
+        "total_count": 4,
+        "live_weather_count": 2,
+        "complete_input_count": 2,
+        "prediction_count": 1,
+        "ai_mode": True,
+    }
+    assert demo_coverage == {
+        "total_count": 4,
+        "live_weather_count": 2,
+        "complete_input_count": None,
+        "prediction_count": None,
+        "ai_mode": False,
+    }
+
+
+def test_demo_heat_map_explains_coverage_and_available_controls(client):
+    response = client.get("/heat-map?city=Nagpur")
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "Map Data Coverage" in html
+    assert "4 / 4" in html
+    assert "Not requested" in html
+    assert "Not run" in html
+    assert "Demonstration risk labels are configured sample data." in html
+    assert "Basemaps" in html
+    assert "Neighbourhood markers" in html
+    assert "Run the AI map to request satellite measurements." in html
+
+
+
+
 def test_ai_heat_map_uses_ai_predictions_and_not_demo_markers(client, monkeypatch):
     def fake_predictions(locations):
         for index, area in enumerate(locations):
