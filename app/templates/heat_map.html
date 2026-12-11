@@ -234,6 +234,97 @@
         </section>
 
 
+        <!-- MAP DATA COVERAGE AND PROVENANCE -->
+        <section class="content-card map-coverage-card"
+                 aria-labelledby="mapCoverageTitle">
+            <div class="card-heading">
+                <div>
+                    <h3 id="mapCoverageTitle">
+                        <i class="bi bi-database-check"></i>
+                        <span data-i18n="mapCoverageTitle">Map Data Coverage</span>
+                    </h3>
+                    <p data-i18n="mapCoverageDescription">
+                        Check which observations and model inputs are available for this map.
+                    </p>
+                </div>
+                {% if ai_mode %}
+                    <span class="status-tag" data-i18n="mapCoverageAiMode">AI MODE</span>
+                {% else %}
+                    <span class="status-tag" data-i18n="mapCoverageDemoMode">DEMONSTRATION MODE</span>
+                {% endif %}
+            </div>
+
+            <div class="map-coverage-grid">
+                <article class="map-coverage-item">
+                    <div class="map-coverage-item-heading">
+                        <i class="bi bi-cloud-sun"></i>
+                        <span data-i18n="mapCoverageWeather">Live weather</span>
+                    </div>
+                    <strong class="map-coverage-value">
+                        {{ map_data_coverage.live_weather_count }} / {{ map_data_coverage.total_count }}
+                    </strong>
+                    <p data-i18n="mapCoverageWeatherDetail">
+                        Open-Meteo neighbourhood air-temperature readings
+                    </p>
+                </article>
+
+                <article class="map-coverage-item">
+                    <div class="map-coverage-item-heading">
+                        <i class="bi bi-globe2"></i>
+                        <span data-i18n="mapCoverageSatellite">Satellite inputs</span>
+                    </div>
+                    {% if ai_mode %}
+                        <strong class="map-coverage-value">
+                            {{ map_data_coverage.complete_input_count }} / {{ map_data_coverage.total_count }}
+                        </strong>
+                        <p data-i18n="mapCoverageSatelliteDetail">
+                            Complete weather, Sentinel-2 and ESA WorldCover input sets
+                        </p>
+                    {% else %}
+                        <strong class="map-coverage-state" data-i18n="mapCoverageNotRequested">
+                            Not requested
+                        </strong>
+                        <p data-i18n="mapCoverageSatelliteNotRequested">
+                            Run the AI map to request satellite measurements.
+                        </p>
+                    {% endif %}
+                </article>
+
+                <article class="map-coverage-item">
+                    <div class="map-coverage-item-heading">
+                        <i class="bi bi-cpu"></i>
+                        <span data-i18n="mapCoveragePredictions">AI predictions</span>
+                    </div>
+                    {% if ai_mode %}
+                        <strong class="map-coverage-value">
+                            {{ map_data_coverage.prediction_count }} / {{ map_data_coverage.total_count }}
+                        </strong>
+                        <p data-i18n="mapCoveragePredictionsDetail">
+                            Successful experimental Random Forest outputs
+                        </p>
+                    {% else %}
+                        <strong class="map-coverage-state" data-i18n="mapCoverageNotRun">
+                            Not run
+                        </strong>
+                        <p data-i18n="mapCoveragePredictionsNotRun">
+                            The demonstration map does not run the AI model.
+                        </p>
+                    {% endif %}
+                </article>
+            </div>
+
+            {% if ai_mode %}
+            <p class="map-coverage-footnote" data-i18n="mapCoverageAiNote">
+                The model was trained on synthetic data and is not validated against real-world neighbourhood heat-risk observations. Missing inputs remain unavailable.
+            </p>
+            {% else %}
+            <p class="map-coverage-footnote" data-i18n="mapCoverageDemoNote">
+                Demonstration risk labels are configured sample data. Live weather readings are shown separately; satellite analysis and AI predictions have not been requested.
+            </p>
+            {% endif %}
+        </section>
+
+
         <!-- MAP LEGEND -->
         <section class="content-card" style="margin-bottom:24px;">
 
@@ -299,6 +390,32 @@
 
             <div class="interactive-map">
                 {{ map_html | safe }}
+            </div>
+
+            <div class="map-control-guide" aria-label="Map control guide">
+                <div class="map-control-guide-item">
+                    <i class="bi bi-layers"></i>
+                    <div>
+                        <strong data-i18n="mapControlBasemaps">Basemaps</strong>
+                        <span data-i18n="mapControlBasemapsDetail">Switch between street, satellite imagery and terrain using the layer control.</span>
+                    </div>
+                </div>
+                <div class="map-control-guide-item">
+                    <i class="bi bi-pin-map"></i>
+                    <div>
+                        <strong data-i18n="mapControlMarkers">Neighbourhood markers</strong>
+                        <span data-i18n="mapControlMarkersDetail">Select a marker for details. Select a cluster to zoom into nearby locations.</span>
+                    </div>
+                </div>
+                {% if ai_mode %}
+                <div class="map-control-guide-item">
+                    <i class="bi bi-thermometer-sun"></i>
+                    <div>
+                        <strong data-i18n="mapControlIntensity">AI risk intensity</strong>
+                        <span data-i18n="mapControlIntensityDetail">Toggle the model-derived intensity layer separately from the markers.</span>
+                    </div>
+                </div>
+                {% endif %}
             </div>
 
         </section>
