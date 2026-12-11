@@ -400,6 +400,7 @@ def build_city_comparison_summary(locations):
             except (TypeError, ValueError):
                 pass
 
+        vegetation_valid = False
         vegetation = inputs.get("vegetation")
         if vegetation is not None:
             try:
@@ -407,9 +408,11 @@ def build_city_comparison_summary(locations):
                 if isfinite(vegetation) and 0 <= vegetation <= 100:
                     vegetation_values.append(vegetation)
                     vegetation_count += 1
+                    vegetation_valid = True
             except (TypeError, ValueError):
                 pass
 
+        built_up_valid = False
         built_up = inputs.get("built_up_density")
         if built_up is not None:
             try:
@@ -417,10 +420,11 @@ def build_city_comparison_summary(locations):
                 if isfinite(built_up) and 0 <= built_up <= 100:
                     built_up_values.append(built_up)
                     built_up_count += 1
+                    built_up_valid = True
             except (TypeError, ValueError):
                 pass
 
-        if vegetation is not None and built_up is not None:
+        if vegetation_valid and built_up_valid:
             complete_environment_count += 1
 
         if prediction:
