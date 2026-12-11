@@ -900,7 +900,12 @@ def build_heat_map_data_coverage(locations, ai_mode=False):
         ):
             complete_input_count += 1
 
-        if area.get("ai_prediction"):
+        if (
+            area.get("ai_prediction")
+            and weather.get("is_live") is True
+            and sources.get("vegetation")
+            and sources.get("built_up")
+        ):
             prediction_count += 1
 
     return {
