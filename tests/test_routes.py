@@ -656,6 +656,8 @@ def test_heat_map_exposes_switchable_basemaps_and_risk_overlay(client):
     assert "maxClusterRadius" in html
     assert "risk-marker-cluster" in html
     assert "L.control.layers" in html
+    assert "leaflet.fullscreen" in html
+    assert "fitBounds" in html
 
 
 def test_heat_map_data_coverage_counts_only_live_and_provenanced_inputs():
@@ -761,6 +763,8 @@ def test_ai_heat_map_uses_ai_predictions_and_not_demo_markers(client, monkeypatc
     assert "spiderfyOnMaxZoom" in html
     assert "AI risk intensity" in html
     assert "L.heatLayer" in html
+    assert "AI MODE" in html
+    assert "4 / 4" in html
     assert "This is a model-derived visualization index, not measured temperature." in html
     assert "Demonstration risk markers" not in html
     assert "EXPERIMENTAL AI PREDICTIONS" in html
