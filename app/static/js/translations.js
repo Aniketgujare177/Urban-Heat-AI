@@ -84,6 +84,9 @@ const translations = {
         mapControlMarkersDetail: "Select a marker for details. Select a cluster to zoom into nearby locations.",
         mapControlIntensity: "AI risk intensity",
         mapControlIntensityDetail: "Toggle the model-derived intensity layer separately from the markers.",
+        mapControlFullscreen: "Full screen",
+        mapControlFullscreenDetail: "Expand the map for a closer look, then return to the page.",
+        mapControlGuide: "Map control guide",
         notAvailable: "N/A"
     },
 
@@ -172,6 +175,9 @@ const translations = {
         mapControlMarkersDetail: "तपशील पाहण्यासाठी चिन्ह निवडा. जवळच्या ठिकाणी झूम करण्यासाठी क्लस्टर निवडा.",
         mapControlIntensity: "AI धोका तीव्रता",
         mapControlIntensityDetail: "मॉडेलवर आधारित तीव्रतेचा लेयर चिन्हांपासून स्वतंत्रपणे सुरू किंवा बंद करा.",
+        mapControlFullscreen: "पूर्ण स्क्रीन",
+        mapControlFullscreenDetail: "नकाशा मोठा करून पाहा आणि नंतर पृष्ठावर परत या.",
+        mapControlGuide: "नकाशा नियंत्रण मार्गदर्शक",
         notAvailable: "उपलब्ध नाही"
     },
 
@@ -260,6 +266,9 @@ const translations = {
         mapControlMarkersDetail: "विवरण के लिए मार्कर चुनें। पास के स्थानों में ज़ूम करने के लिए क्लस्टर चुनें।",
         mapControlIntensity: "AI जोखिम तीव्रता",
         mapControlIntensityDetail: "मॉडल से बनी तीव्रता लेयर को मार्करों से अलग चालू या बंद करें.",
+        mapControlFullscreen: "पूर्ण स्क्रीन",
+        mapControlFullscreenDetail: "मानचित्र को बड़ा करके देखें और फिर पृष्ठ पर लौटें।",
+        mapControlGuide: "मानचित्र नियंत्रण मार्गदर्शिका",
         notAvailable: "उपलब्ध नहीं"
     }
 };
