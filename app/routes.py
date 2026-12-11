@@ -1339,6 +1339,50 @@ def environmental_intelligence():
 
 
 
+def build_dashboard_weather_snapshot(locations):
+    """Summarize only finite, live neighbourhood air-temperature observations."""
+    observations = []
+
+    for area in locations:
+        weather = area.get("weather") or {}
+        if weather.get("is_live") is not True:
+            continue
+
+        try:
+            temperature = float(weather.get("temperature"))
+        except (TypeError, ValueError):
+            continue
+
+        if not isfinite(temperature):
+            continue
+
+        observations.append({
+            "name": str(area.get("name") or "Neighbourhood"),
+            "temperature": round(temperature, 1),
+        })
+
+    observations.sort(
+        key=lambda item: (-item["temperature"], item["name"].casefold())
+    )
+
+    average_temperature = (
+        round(
+            sum(item["temperature"] for item in observations) / len(observations),
+            1
+        )
+        if observations else None
+    )
+    warmest = observations[0] if observations else None
+
+    return {
+        "total_count": len(locations),
+        "live_count": len(observations),
+        "average_temperature": average_temperature,
+        "warmest_area": warmest["name"] if warmest else None,
+        "warmest_temperature": warmest["temperature"] if warmest else None,
+    }
+
+
 # --------------------------------------------------
 # DASHBOARD
 # --------------------------------------------------
@@ -1387,6 +1431,7 @@ def home():
     )
 
     map_html = create_heat_map(selected_city, locations)
+    weather_snapshot = build_dashboard_weather_snapshot(locations)
 
     return render_template(
         "index.html",
@@ -1413,6 +1458,7 @@ def home():
         risk_level=risk_level,
         risk_distribution=risk_distribution,
         vegetation=city_info["vegetation"],
+        weather_snapshot=weather_snapshot,
 
         map_html=map_html,
         locations=locations,
