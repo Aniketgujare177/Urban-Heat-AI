@@ -392,7 +392,9 @@
                 {{ map_html | safe }}
             </div>
 
-            <div class="map-control-guide" aria-label="Map control guide">
+            <div class="map-control-guide"
+                 aria-label="Map control guide"
+                 data-i18n-aria="mapControlGuide">
                 <div class="map-control-guide-item">
                     <i class="bi bi-layers"></i>
                     <div>
@@ -405,6 +407,13 @@
                     <div>
                         <strong data-i18n="mapControlMarkers">Neighbourhood markers</strong>
                         <span data-i18n="mapControlMarkersDetail">Select a marker for details. Select a cluster to zoom into nearby locations.</span>
+                    </div>
+                </div>
+                <div class="map-control-guide-item">
+                    <i class="bi bi-arrows-fullscreen"></i>
+                    <div>
+                        <strong data-i18n="mapControlFullscreen">Full screen</strong>
+                        <span data-i18n="mapControlFullscreenDetail">Expand the map for a closer look, then return to the page.</span>
                     </div>
                 </div>
                 {% if ai_mode %}
