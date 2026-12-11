@@ -1763,3 +1763,337 @@ html[data-theme="dark"] .environment-source-state.is-unavailable {
     }
 }
 
+/* City reports: on-demand environmental insights and export layout */
+.report-run-card,
+.report-overview-card,
+.report-findings-card,
+.report-ranking-card,
+.report-table-card,
+.report-limitations-card,
+.report-export-card {
+    margin-bottom: 22px;
+}
+
+.report-run-form {
+    display: flex;
+    align-items: end;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.report-run-form > div {
+    flex: 1 1 240px;
+}
+
+.report-run-form .btn {
+    min-height: 42px;
+}
+
+.report-run-note,
+.report-export-note {
+    margin: 12px 0 0;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.55;
+}
+
+.report-coverage-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 17px;
+}
+
+.report-coverage-item {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    background: var(--primary-soft);
+}
+
+.report-coverage-label {
+    min-height: 28px;
+    color: var(--muted);
+    font-size: 9px;
+    font-weight: 850;
+    letter-spacing: 0.065em;
+    line-height: 1.45;
+}
+
+.report-coverage-item strong {
+    color: var(--text);
+    font-size: clamp(19px, 1.8vw, 25px);
+    font-weight: 850;
+    letter-spacing: -0.035em;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.report-coverage-item > span:last-child {
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.45;
+}
+
+.report-metric-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 13px;
+    margin-bottom: 22px;
+}
+
+.report-metric-grid .stat-card {
+    min-width: 0;
+    min-height: 140px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.report-metric-grid .stat-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 750;
+    line-height: 1.45;
+}
+
+.report-metric-grid .stat-heading i {
+    flex: 0 0 auto;
+    color: var(--primary);
+    font-size: 18px;
+}
+
+.report-metric-grid .stat-card h2 {
+    margin: 13px 0 5px;
+    color: var(--text);
+    font-size: clamp(22px, 2vw, 29px);
+    line-height: 1.15;
+}
+
+.report-metric-grid .stat-card p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.45;
+}
+
+.report-findings-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px;
+}
+
+.report-finding-item {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+}
+
+.report-finding-icon {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    margin-bottom: 10px;
+    place-items: center;
+    border-radius: 11px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 17px;
+}
+
+.report-finding-item h4 {
+    margin: 0 0 7px;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.report-finding-item p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.report-highlights-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.report-highlight-item {
+    display: flex;
+    min-width: 0;
+    min-height: 135px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    background: var(--primary-soft);
+}
+
+.report-highlight-title {
+    min-height: 31px;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 750;
+    line-height: 1.45;
+}
+
+.report-highlight-item strong {
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.report-highlight-item > span:not(.report-highlight-title) {
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.report-highlight-item small {
+    margin-top: auto;
+    color: var(--muted);
+    font-size: 9px;
+    line-height: 1.4;
+}
+
+.report-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.report-data-table {
+    min-width: 790px;
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--text);
+    --bs-table-border-color: var(--border);
+}
+
+.report-data-table thead th {
+    color: var(--muted);
+    background: var(--primary-soft);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.035em;
+    white-space: nowrap;
+}
+
+.report-data-table tbody td {
+    color: var(--text);
+    font-size: 11px;
+    vertical-align: middle;
+}
+
+.report-table-footnote {
+    margin: 12px 0 0;
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.55;
+}
+
+.report-limitations-list {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding-left: 19px;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.report-empty-state {
+    display: flex;
+    min-height: 240px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px 18px;
+    text-align: center;
+}
+
+.report-empty-icon {
+    display: grid;
+    width: 60px;
+    height: 60px;
+    place-items: center;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 27px;
+}
+
+.report-empty-state h3 {
+    margin: 15px 0 7px;
+    color: var(--text);
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.report-empty-state p {
+    max-width: 520px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+@media (max-width: 1100px) {
+    .report-coverage-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .report-metric-grid,
+    .report-highlights-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 650px) {
+    .report-coverage-grid,
+    .report-metric-grid,
+    .report-findings-grid,
+    .report-highlights-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .report-coverage-item {
+        gap: 6px;
+    }
+
+    .report-coverage-label {
+        min-height: 0;
+    }
+
+    .report-metric-grid .stat-card {
+        min-height: 125px;
+    }
+
+    .report-highlight-item {
+        min-height: 0;
+    }
+
+    .report-run-form,
+    .report-run-form > div,
+    .report-run-form .btn {
+        width: 100%;
+    }
+}
+
