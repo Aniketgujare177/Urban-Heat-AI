@@ -1217,3 +1217,133 @@ p, li, td, th, .nav-link, .card-heading p, .section-label {
     }
 }
 
+/* Heat map: data coverage and map interaction guide */
+.map-coverage-card {
+    margin-bottom: 22px;
+}
+
+.map-coverage-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.map-coverage-item {
+    display: flex;
+    min-width: 0;
+    min-height: 148px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 17px 18px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--primary-soft);
+}
+
+.map-coverage-item-heading {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.map-coverage-item-heading i {
+    color: var(--primary);
+    font-size: 17px;
+}
+
+.map-coverage-value,
+.map-coverage-state {
+    color: var(--text);
+    font-size: clamp(21px, 2vw, 27px);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.2;
+}
+
+.map-coverage-state {
+    font-size: 19px;
+}
+
+.map-coverage-item p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.map-coverage-footnote {
+    margin: 14px 2px 0;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.55;
+}
+
+.map-control-guide {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.map-control-guide-item {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 12px 13px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--primary-soft);
+}
+
+.map-control-guide-item > i {
+    flex: 0 0 auto;
+    margin-top: 2px;
+    color: var(--primary);
+    font-size: 17px;
+}
+
+.map-control-guide-item strong,
+.map-control-guide-item span {
+    display: block;
+}
+
+.map-control-guide-item strong {
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 750;
+}
+
+.map-control-guide-item span {
+    margin-top: 3px;
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.45;
+}
+
+@media (max-width: 768px) {
+    .map-coverage-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .map-coverage-item:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 520px) {
+    .map-coverage-grid,
+    .map-control-guide {
+        grid-template-columns: 1fr;
+    }
+
+    .map-coverage-item {
+        min-height: 0;
+        padding: 14px;
+    }
+}
+
