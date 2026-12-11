@@ -6,7 +6,7 @@ from math import ceil, floor, isfinite
 from html import escape as html_escape
 
 import folium
-from folium.plugins import HeatMap, MarkerCluster
+from folium.plugins import Fullscreen, HeatMap, MarkerCluster
 import requests
 
 from reportlab.lib import colors
@@ -708,6 +708,8 @@ def create_heat_map(city, locations=None, use_ai_predictions=False):
         """,
     ).add_to(risk_markers)
 
+    marker_coordinates = []
+
     for area in locations:
         if use_ai_predictions:
             prediction = area.get("ai_prediction")
@@ -745,6 +747,8 @@ def create_heat_map(city, locations=None, use_ai_predictions=False):
                 f"Demonstration risk: {risk}"
             )
             tooltip_text = area["name"]
+
+        marker_coordinates.append([area["lat"], area["lon"]])
 
         marker_colors = {
             "High": "#dc3545",
@@ -800,6 +804,27 @@ def create_heat_map(city, locations=None, use_ai_predictions=False):
             z_index_offset=1000,
         ).add_to(marker_cluster)
 
+    # Frame the initial view around markers that are actually visible.
+    # In AI mode, unavailable predictions are excluded from these bounds.
+    if len(marker_coordinates) > 1:
+        heat_map.fit_bounds(
+            [
+                [
+                    min(point[0] for point in marker_coordinates),
+                    min(point[1] for point in marker_coordinates),
+                ],
+                [
+                    max(point[0] for point in marker_coordinates),
+                    max(point[1] for point in marker_coordinates),
+                ],
+            ],
+            padding=(28, 28),
+            max_zoom=13,
+        )
+    elif marker_coordinates:
+        heat_map.location = marker_coordinates[0]
+        heat_map.zoom_start = 13
+
     # The heat layer uses the expected model severity score:
     # High probability + half of Medium probability. It is a smoothed
     # visualization of neighbourhood predictions, not a measured surface
@@ -831,6 +856,13 @@ def create_heat_map(city, locations=None, use_ai_predictions=False):
     folium.LayerControl(
         position="topright",
         collapsed=False,
+    ).add_to(heat_map)
+
+    Fullscreen(
+        position="topleft",
+        title="Expand map",
+        title_cancel="Exit full screen",
+        force_separate_button=True,
     ).add_to(heat_map)
 
     return heat_map._repr_html_()
