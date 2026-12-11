@@ -165,25 +165,25 @@
 
             <div class="stats-grid environment-metric-grid">
                 <div class="stat-card">
-                    <div class="stat-heading">Live air temperature</div>
+                    <div class="stat-heading"><span data-i18n="profileLiveAirTemperature">Live air temperature</span><i class="bi bi-thermometer-half"></i></div>
                     {% if weather and weather.is_live and weather.temperature is not none %}
                     <h2>{{ weather.temperature }}°C</h2>
-                    <p>{{ weather.time }} · {{ weather.source }}</p>
+                    <p data-i18n="profileWeatherMetricDetail">{{ weather.time }} · {{ weather.source }}</p>
                     {% else %}
                     <h2>—</h2><p>Live weather unavailable</p>
                     {% endif %}
                 </div>
                 <div class="stat-card">
-                    <div class="stat-heading">Vegetation coverage</div>
+                    <div class="stat-heading"><span data-i18n="profileVegetationMetric">Vegetation coverage</span><i class="bi bi-tree"></i></div>
                     {% if vegetation_data %}
                     <h2>{{ vegetation_data.vegetation_percentage }}%</h2>
-                    <p>Mean NDVI {{ vegetation_data.mean_ndvi }} · Sentinel-2 L2A</p>
+                    <p><span data-i18n="profileMeanNdvi">Mean NDVI</span> {{ vegetation_data.mean_ndvi }} · Sentinel-2 L2A</p>
                     {% else %}
                     <h2>—</h2><p>Sentinel-2 data unavailable</p>
                     {% endif %}
                 </div>
                 <div class="stat-card">
-                    <div class="stat-heading">Built-up coverage</div>
+                    <div class="stat-heading"><span data-i18n="profileBuiltUpMetric">Built-up coverage</span><i class="bi bi-buildings"></i></div>
                     {% if built_up_data %}
                     <h2>{{ built_up_data.built_up_percentage }}%</h2>
                     <p>ESA WorldCover {{ built_up_data.dataset_year }} {{ built_up_data.product_version }}</p>
@@ -192,10 +192,10 @@
                     {% endif %}
                 </div>
                 <div class="stat-card">
-                    <div class="stat-heading">Landsat surface temperature</div>
+                    <div class="stat-heading"><span data-i18n="profileLandsatMetric">Landsat surface temperature</span><i class="bi bi-thermometer-sun"></i></div>
                     {% if lst_data %}
                     <h2>{{ lst_data.mean_lst_c }}°C</h2>
-                    <p>P90 {{ lst_data.p90_lst_c }}°C · {{ lst_data.observation_date[:10] }}</p>
+                    <p><span data-i18n="profileP90">P90</span> {{ lst_data.p90_lst_c }}°C · {% if lst_data.observation_date %}{{ lst_data.observation_date[:10] }}{% else %}<span data-i18n="profileDateUnavailable">Observation date unavailable</span>{% endif %}</p>
                     {% else %}
                     <h2>—</h2><p>Usable Landsat scene unavailable</p>
                     {% endif %}
@@ -271,7 +271,7 @@
             <div class="card-heading">
                 <div>
                     <h3><i class="bi bi-graph-up"></i> <span data-i18n="profileHistoryTitle">Historical surface-temperature trend</span></h3>
-                    <p>Quality-screened monthly Landsat overpass observations; this is not a monthly composite.</p>
+                    <p data-i18n="profileHistorySubtitle">Quality-screened monthly Landsat overpass observations; this is not a monthly composite.</p>
                 </div>
             </div>
             <form method="get" action="{{ url_for('main.environmental_intelligence') }}"
@@ -280,11 +280,11 @@
                 <input type="hidden" name="area" value="{{ selected_area.name }}">
                 <input type="hidden" name="load_trends" value="1">
                 <div style="min-width:160px;">
-                    <label class="form-label" for="years">History period</label>
+                    <label class="form-label" for="years" data-i18n="profileHistoryPeriod">History period</label>
                     <select class="form-select" id="years" name="years">
-                        <option value="1" {% if selected_years == 1 %}selected{% endif %}>1 year</option>
-                        <option value="2" {% if selected_years == 2 %}selected{% endif %}>2 years</option>
-                        <option value="3" {% if selected_years == 3 %}selected{% endif %}>3 years</option>
+                        <option value="1" {% if selected_years == 1 %}selected{% endif %} data-i18n="profileOneYear">1 year</option>
+                        <option value="2" {% if selected_years == 2 %}selected{% endif %} data-i18n="profileTwoYears">2 years</option>
+                        <option value="3" {% if selected_years == 3 %}selected{% endif %} data-i18n="profileThreeYears">3 years</option>
                     </select>
                 </div>
                 <button class="btn btn-outline-success" type="submit">
@@ -335,15 +335,13 @@
             </div>
             {% endif %}
 
-            <h4 style="margin-top:14px;">Same-calendar-month comparison</h4>
+            <h4 class="environment-comparison-title" data-i18n="profileSameMonthTitle">Same-calendar-month comparison</h4>
             <p class="small text-secondary">
-                Comparing matching months helps reduce seasonal mismatch.
-                Changes are based on earliest and latest available observations
-                for each month; missing values are not interpolated.
+                <span data-i18n="profileSameMonthDetail">Comparing matching months helps reduce seasonal mismatch. Changes are based on earliest and latest available observations for each month; missing values are not interpolated.</span>
             </p>
             <div style="overflow-x:auto;">
                 <table class="table table-sm align-middle">
-                    <thead><tr><th>Month</th><th>Comparison years</th><th>Mean LST change</th></tr></thead>
+                    <thead><tr><th data-i18n="profileTableMonth">Month</th><th data-i18n="profileTableYears">Comparison years</th><th data-i18n="profileTableChange">Mean LST change</th></tr></thead>
                     <tbody>
                     {% for item in same_month_comparisons if item.change_c is not none %}
                         <tr>
@@ -354,15 +352,13 @@
                             </td>
                         </tr>
                     {% else %}
-                        <tr><td colspan="3" class="text-secondary">No month has two or more matching-year observations in this period.</td></tr>
+                        <tr><td colspan="3" class="text-secondary" data-i18n="profileNoMatchingMonths">No month has two or more matching-year observations in this period.</td></tr>
                     {% endfor %}
                     </tbody>
                 </table>
             </div>
             <p class="small text-secondary">
-                Each point is a single daytime Landsat overpass selected by valid-pixel
-                coverage. It is not a monthly mean or continuous record; cloud, QA,
-                acquisition timing and seasonal conditions affect comparability.
+                <span data-i18n="profileChartFootnote">Each point is a single daytime Landsat overpass selected by valid-pixel coverage. It is not a monthly mean or continuous record; cloud, QA, acquisition timing and seasonal conditions affect comparability.</span>
             </p>
             {% else %}
             <div class="environment-history-empty">
