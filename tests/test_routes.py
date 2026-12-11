@@ -92,6 +92,48 @@ def test_report_download_returns_pdf(client):
     assert response.data.startswith(b"%PDF")
 
 
+def test_dashboard_weather_snapshot_uses_only_finite_live_observations():
+    locations = [
+        {
+            "name": "Cooler Area",
+            "weather": {"temperature": 28.2, "is_live": True},
+        },
+        {
+            "name": "Warmest Area",
+            "weather": {"temperature": 32.6, "is_live": True},
+        },
+        {
+            "name": "Demo Area",
+            "weather": {"temperature": 41.0, "is_live": False},
+        },
+        {
+            "name": "Invalid Area",
+            "weather": {"temperature": float("nan"), "is_live": True},
+        },
+    ]
+
+    snapshot = routes.build_dashboard_weather_snapshot(locations)
+
+    assert snapshot == {
+        "total_count": 4,
+        "live_count": 2,
+        "average_temperature": 30.4,
+        "warmest_area": "Warmest Area",
+        "warmest_temperature": 32.6,
+    }
+
+
+def test_dashboard_renders_live_neighbourhood_weather_snapshot(client):
+    response = client.get("/?city=Nagpur")
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "Neighbourhood Weather Snapshot" in html
+    assert "4 / 4" in html
+    assert "34.2°C" in html
+    assert "not satellite land-surface temperature" in html
+
+
 
 def test_prediction_post_uses_satellite_environmental_inputs(client, monkeypatch):
     sample_weather = {
