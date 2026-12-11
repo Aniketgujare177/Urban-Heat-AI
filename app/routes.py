@@ -860,11 +860,11 @@ def build_heat_map_data_coverage(locations, ai_mode=False):
             except (TypeError, ValueError):
                 pass
 
-        inputs = area.get("ai_prediction_inputs") or {}
+        sources = area.get("ai_prediction_sources") or {}
         if (
-            inputs.get("vegetation") is not None
-            and inputs.get("built_up_density") is not None
-            and weather.get("is_live") is True
+            weather.get("is_live") is True
+            and sources.get("vegetation")
+            and sources.get("built_up")
         ):
             complete_input_count += 1
 
