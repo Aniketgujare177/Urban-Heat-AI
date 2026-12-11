@@ -102,7 +102,7 @@
         <section class="content-card environment-profile-card" style="margin-bottom:24px;">
             <div class="card-heading">
                 <div>
-                    <h3 class="environment-profile-title">{{ selected_area.name }} — <span data-i18n="profileTitleSuffix">Environmental profile</span></h3>
+                    <h3 class="environment-profile-title">{{ selected_area.name }} — Environmental profile</h3>
                     <p data-i18n="profileSummarySubtitle">Neighbourhood-scale observations from live weather and satellite products.</p>
                 </div>
                 {% if prediction %}
@@ -175,7 +175,7 @@
                 </div>
                 <div class="stat-card">
                     <div class="stat-heading"><span data-i18n="profileVegetationMetric">Vegetation coverage</span><i class="bi bi-tree"></i></div>
-                    {% if vegetation_data %}
+                    {% if vegetation_data and vegetation_data.vegetation_percentage is not none %}
                     <h2>{{ vegetation_data.vegetation_percentage }}%</h2>
                     <p><span data-i18n="profileMeanNdvi">Mean NDVI</span> {{ vegetation_data.mean_ndvi }} · Sentinel-2 L2A</p>
                     {% else %}
@@ -184,7 +184,7 @@
                 </div>
                 <div class="stat-card">
                     <div class="stat-heading"><span data-i18n="profileBuiltUpMetric">Built-up coverage</span><i class="bi bi-buildings"></i></div>
-                    {% if built_up_data %}
+                    {% if built_up_data and built_up_data.built_up_percentage is not none %}
                     <h2>{{ built_up_data.built_up_percentage }}%</h2>
                     <p>ESA WorldCover {{ built_up_data.dataset_year }} {{ built_up_data.product_version }}</p>
                     {% else %}
@@ -193,9 +193,9 @@
                 </div>
                 <div class="stat-card">
                     <div class="stat-heading"><span data-i18n="profileLandsatMetric">Landsat surface temperature</span><i class="bi bi-thermometer-sun"></i></div>
-                    {% if lst_data %}
+                    {% if lst_data and lst_data.mean_lst_c is not none %}
                     <h2>{{ lst_data.mean_lst_c }}°C</h2>
-                    <p><span data-i18n="profileP90">P90</span> {{ lst_data.p90_lst_c }}°C · {% if lst_data.observation_date %}{{ lst_data.observation_date[:10] }}{% else %}<span data-i18n="profileDateUnavailable">Observation date unavailable</span>{% endif %}</p>
+                    <p>{% if lst_data.p90_lst_c is not none %}<span data-i18n="profileP90">P90</span> {{ lst_data.p90_lst_c }}°C · {% endif %}{% if lst_data.observation_date %}{{ lst_data.observation_date[:10] }}{% else %}<span data-i18n="profileDateUnavailable">Observation date unavailable</span>{% endif %}</p>
                     {% else %}
                     <h2>—</h2><p data-i18n="profileLandsatUnavailable">Usable Landsat scene unavailable</p>
                     {% endif %}
