@@ -1,487 +1,322 @@
-
 {% extends "base.html" %}
 
-{% block title %}Climate Reports | Urban Heat AI{% endblock %}
+{% block title %}City Environmental Reports | Urban Heat AI{% endblock %}
 
 {% block content %}
-
 <div class="dashboard-wrapper">
-
-    <!-- SIDEBAR -->
     <aside class="sidebar">
-
         <div class="brand">
             <i class="bi bi-leaf-fill brand-icon"></i>
             <span>Urban Heat AI</span>
         </div>
-
-        <div class="sidebar-label">WORKSPACE</div>
-
+        <div class="sidebar-label" data-i18n="workspace">WORKSPACE</div>
         <nav class="sidebar-nav">
-
-            <a href="{{ url_for('main.home') }}" class="nav-link">
-                <i class="bi bi-grid-1x2"></i>
-                <span>Dashboard</span>
-            </a>
-
-            <a href="{{ url_for('main.heat_map') }}" class="nav-link">
-                <i class="bi bi-map"></i>
-                <span>Heat Map</span>
-            </a>
-
-            <a href="{{ url_for('main.area_analysis') }}" class="nav-link">
-                <i class="bi bi-bar-chart-line"></i>
-                <span>Area Analysis</span>
-            </a>
-
-            <a href="{{ url_for('main.predictions') }}" class="nav-link">
-                <i class="bi bi-cpu"></i>
-                <span>AI Predictions</span>
-            </a>
-
-            <a href="{{ url_for('main.environmental_intelligence', city=selected_city|default('Nashik')) }}"
-               class="nav-link {% if request.endpoint == 'main.environmental_intelligence' %}active{% endif %}">
-                <i class="bi bi-globe2"></i>
-                <span>Environmental Profiles</span>
-            </a>
-
-            <a href="{{ url_for('main.city_comparison', city=selected_city|default('Nashik')) }}"
-               class="nav-link {% if request.endpoint == 'main.city_comparison' %}active{% endif %}">
-                <i class="bi bi-bar-chart-steps"></i>
-                <span>City Comparison</span>
-            </a>
-
-            <a href="{{ url_for('main.recommendations') }}" class="nav-link">
-                <i class="bi bi-lightbulb"></i>
-                <span>Recommendations</span>
-            </a>
-
-            <a href="{{ url_for('main.reports') }}"
-   class="nav-link {% if request.endpoint == 'main.reports' %}active{% endif %}">
-    <i class="bi bi-file-earmark-text"></i>
-    <span>Reports</span>
-</a>
-
+            <a href="{{ url_for('main.home') }}" class="nav-link"><i class="bi bi-grid-1x2"></i><span data-i18n="dashboard">Dashboard</span></a>
+            <a href="{{ url_for('main.heat_map', city=selected_city) }}" class="nav-link"><i class="bi bi-map"></i><span data-i18n="heatmap">Heat Map</span></a>
+            <a href="{{ url_for('main.area_analysis', city=selected_city) }}" class="nav-link"><i class="bi bi-bar-chart-line"></i><span data-i18n="analysis">Area Analysis</span></a>
+            <a href="{{ url_for('main.predictions', city=selected_city) }}" class="nav-link"><i class="bi bi-cpu"></i><span data-i18n="predictions">AI Predictions</span></a>
+            <a href="{{ url_for('main.environmental_intelligence', city=selected_city) }}" class="nav-link"><i class="bi bi-globe2"></i><span data-i18n="environmentalProfiles">Environmental Profiles</span></a>
+            <a href="{{ url_for('main.city_comparison', city=selected_city) }}" class="nav-link"><i class="bi bi-bar-chart-steps"></i><span data-i18n="cityComparison">City Comparison</span></a>
+            <a href="{{ url_for('main.recommendations', city=selected_city) }}" class="nav-link"><i class="bi bi-lightbulb"></i><span data-i18n="recommendations">Recommendations</span></a>
+            <a href="{{ url_for('main.reports', city=selected_city) }}" class="nav-link active"><i class="bi bi-file-earmark-text"></i><span data-i18n="reports">Reports</span></a>
         </nav>
-
         <div class="sidebar-bottom">
-
-            <div class="sidebar-label">SYSTEM</div>
-
-            <a href="#" class="nav-link">
-                <i class="bi bi-gear"></i>
-                <span>Settings</span>
-            </a>
-
+            <div class="sidebar-label" data-i18n="system">SYSTEM</div>
+            <a href="#" class="nav-link"><i class="bi bi-gear"></i><span data-i18n="settings">Settings</span></a>
             <div class="project-version">Urban Heat AI v1.0</div>
-
         </div>
-
     </aside>
 
-
-    <!-- MAIN CONTENT -->
     <main class="main-content">
-
-        <!-- TOPBAR -->
         <header class="topbar">
-
             <div>
-                <h2>Climate Reports</h2>
-                <p>Urban heat-risk insights and city-wise reports.</p>
+                <h2 data-i18n="cityReportPageTitle">City-wide Environmental Insights</h2>
+                <p data-i18n="cityReportPageSubtitle">A measurement-led report of live weather, satellite land cover and experimental AI outputs.</p>
             </div>
-
+            <div class="topbar-actions">
+                <select id="languageSelect" class="control-select" aria-label="Select language" data-i18n-aria="selectLanguage">
+                    <option value="en">English</option>
+                    <option value="mr">मराठी</option>
+                    <option value="hi">हिन्दी</option>
+                </select>
+                <button id="themeToggle" class="theme-button" type="button" aria-label="Toggle dark mode">
+                    <i id="themeIcon" class="bi bi-moon-stars"></i>
+                </button>
+            </div>
         </header>
 
-
-        <!-- CITY SELECTION -->
         <section class="location-section">
-
             <div>
-
-                <span class="section-label">REPORT LOCATION</span>
-
-                <h3>
-                    <i class="bi bi-geo-alt-fill"></i>
-                    {{ selected_city }}, Maharashtra
-                </h3>
-
-                <p>Climate intelligence report overview</p>
-
+                <span class="section-label" data-i18n="reportLocation">REPORT LOCATION</span>
+                <h3><i class="bi bi-geo-alt-fill"></i> {{ selected_city }}, Maharashtra</h3>
+                <p data-i18n="reportLocationHint">Choose a city and generate a fresh environmental report.</p>
             </div>
+            <a class="btn btn-outline-secondary" href="{{ url_for('main.city_comparison', city=selected_city) }}">
+                <i class="bi bi-bar-chart-steps"></i> <span data-i18n="reportOpenComparison">Open City Comparison</span>
+            </a>
+        </section>
 
-            <form method="GET"
-                  action="{{ url_for('main.reports') }}">
-
-                <select name="city"
-                        class="control-select"
-                        onchange="this.form.submit()">
-
-                    {% for city in cities %}
-
-                    <option value="{{ city }}"
-                        {% if city == selected_city %}selected{% endif %}>
-                        {{ city }}
-                    </option>
-
-                    {% endfor %}
-
-                </select>
-
+        <section class="content-card report-run-card">
+            <div class="card-heading">
+                <div>
+                    <h3><i class="bi bi-file-earmark-bar-graph"></i> <span data-i18n="reportGenerateTitle">Generate city report</span></h3>
+                    <p data-i18n="reportGenerateDescription">Weather and satellite sources are requested only after you run the report.</p>
+                </div>
+                {% if run_requested and summary %}
+                    <span class="status-tag" data-i18n="reportGeneratedStatus">REPORT GENERATED</span>
+                {% else %}
+                    <span class="status-tag" data-i18n="reportOnDemandStatus">ON-DEMAND ANALYSIS</span>
+                {% endif %}
+            </div>
+            <form id="city-report-form" class="report-run-form" method="get" action="{{ url_for('main.reports') }}">
+                <div>
+                    <label class="form-label" for="report-city" data-i18n="reportCityLabel">City</label>
+                    <select class="form-select" id="report-city" name="city">
+                        {% for city in cities %}
+                        <option value="{{ city }}" {% if city == selected_city %}selected{% endif %}>{{ city }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <input type="hidden" name="run" value="1">
+                <button id="generate-city-report" class="btn btn-success" type="submit">
+                    <i class="bi bi-play-circle"></i> <span data-i18n="reportGenerateButton">Generate environmental report</span>
+                </button>
             </form>
-
+            <p class="report-run-note" data-i18n="reportRunNote">
+                This report uses live Open-Meteo weather and available Sentinel-2 and ESA WorldCover inputs. It does not run historical Landsat archive scans for every neighbourhood.
+            </p>
         </section>
 
+        {% if error %}
+        <div class="alert alert-warning" role="alert">{{ error }}</div>
+        {% endif %}
 
-        <!-- REPORT HEADER -->
-        <section class="content-card" style="margin-bottom:24px;">
-
+        {% if summary %}
+        <section class="content-card report-overview-card">
             <div class="card-heading">
-
                 <div>
-                    <h3>
-                        <i class="bi bi-file-earmark-bar-graph"></i>
-                        Urban Heat Risk Assessment
-                    </h3>
-
-                    <p>
-                        City-level demonstration dataset and risk assessment.
-                    </p>
+                    <h3>{{ selected_city }} <span data-i18n="reportEnvironmentalOverview">environmental overview</span></h3>
+                    <p><span data-i18n="reportGeneratedAt">Generated</span>: {{ report_generated_at }} · {{ summary.total_neighbourhoods }} <span data-i18n="reportConfiguredAreas">configured neighbourhoods</span></p>
                 </div>
-
-                <span class="status-tag">CLIMATE REPORT</span>
-
+                <span class="status-tag" data-i18n="reportFreshSnapshot">FRESH DATA SNAPSHOT</span>
             </div>
 
-            <div style="display:flex;
-                        justify-content:space-between;
-                        flex-wrap:wrap;
-                        gap:15px;
-                        margin-top:20px;">
-
-                <div>
-                    <span class="section-label">CITY</span>
-                    <h4>{{ selected_city }}</h4>
-                </div>
-
-                <div>
-                    <span class="section-label">TOTAL AREAS ANALYSED</span>
-                    <h4>{{ total_areas }}</h4>
-                </div>
-
-                <div>
-                    <span class="section-label">REPORT DATE</span>
-                    <h4>{{ report_date }}</h4>
-                </div>
-
+            <div class="report-coverage-grid">
+                <article class="report-coverage-item">
+                    <span class="report-coverage-label" data-i18n="reportWeatherCoverage">LIVE WEATHER</span>
+                    <strong>{{ summary.weather_count }} / {{ summary.total_neighbourhoods }}</strong>
+                    <span data-i18n="reportWeatherCoverageDetail">usable Open-Meteo readings</span>
+                </article>
+                <article class="report-coverage-item">
+                    <span class="report-coverage-label" data-i18n="reportVegetationCoverage">SENTINEL-2</span>
+                    <strong>{{ summary.vegetation_count }} / {{ summary.total_neighbourhoods }}</strong>
+                    <span data-i18n="reportVegetationCoverageDetail">usable vegetation readings</span>
+                </article>
+                <article class="report-coverage-item">
+                    <span class="report-coverage-label" data-i18n="reportBuiltCoverage">ESA WORLDCOVER</span>
+                    <strong>{{ summary.built_up_count }} / {{ summary.total_neighbourhoods }}</strong>
+                    <span data-i18n="reportBuiltCoverageDetail">usable built-up readings</span>
+                </article>
+                <article class="report-coverage-item">
+                    <span class="report-coverage-label" data-i18n="reportCompleteCoverage">COMPLETE SATELLITE INPUTS</span>
+                    <strong>{{ summary.complete_environment_count }} / {{ summary.total_neighbourhoods }}</strong>
+                    <span data-i18n="reportCompleteCoverageDetail">vegetation + built-up data</span>
+                </article>
+                <article class="report-coverage-item">
+                    <span class="report-coverage-label" data-i18n="reportAiCoverage">EXPERIMENTAL AI</span>
+                    <strong>{{ summary.predicted_count }} / {{ summary.total_neighbourhoods }}</strong>
+                    <span data-i18n="reportAiCoverageDetail">successful model outputs</span>
+                </article>
             </div>
-
         </section>
 
-
-        <!-- RISK SUMMARY -->
-        <section class="stats-grid">
-
-            <div class="stat-card">
-
-                <div class="stat-heading">
-                    <span>Total Areas</span>
-                    <i class="bi bi-geo-alt"></i>
-                </div>
-
-                <h2>{{ total_areas }}</h2>
-
-                <p>Areas included in the dataset</p>
-
-            </div>
-
-
-            <div class="stat-card">
-
-                <div class="stat-heading">
-                    <span>High Risk</span>
-                    <i class="bi bi-exclamation-triangle"
-                       style="color:#dc3545;"></i>
-                </div>
-
-                <h2>{{ high_count }}</h2>
-
-                <p>Demonstration high-risk areas</p>
-
-            </div>
-
-
-            <div class="stat-card">
-
-                <div class="stat-heading">
-                    <span>Medium Risk</span>
-                    <i class="bi bi-exclamation-circle"
-                       style="color:#e6a000;"></i>
-                </div>
-
-                <h2>{{ medium_count }}</h2>
-
-                <p>Demonstration medium-risk areas</p>
-
-            </div>
-
-
-            <div class="stat-card">
-
-                <div class="stat-heading">
-                    <span>Low Risk</span>
-                    <i class="bi bi-check-circle"
-                       style="color:#198754;"></i>
-                </div>
-
-                <h2>{{ low_count }}</h2>
-
-                <p>Demonstration low-risk areas</p>
-
-            </div>
-
+        <section class="report-metric-grid">
+            <article class="stat-card">
+                <div class="stat-heading"><span data-i18n="reportAverageAir">Average live air temperature</span><i class="bi bi-thermometer-half"></i></div>
+                <h2>{% if summary.average_temperature is not none %}{{ summary.average_temperature }}°C{% else %}—{% endif %}</h2>
+                <p data-i18n="reportAirMetricNote">Mean of available neighbourhood readings</p>
+            </article>
+            <article class="stat-card">
+                <div class="stat-heading"><span data-i18n="reportAverageVegetation">Average vegetation coverage</span><i class="bi bi-tree"></i></div>
+                <h2>{% if summary.average_vegetation is not none %}{{ summary.average_vegetation }}%{% else %}—{% endif %}</h2>
+                <p data-i18n="reportVegetationMetricNote">Sentinel-2 measurements only</p>
+            </article>
+            <article class="stat-card">
+                <div class="stat-heading"><span data-i18n="reportAverageBuilt">Average built-up coverage</span><i class="bi bi-buildings"></i></div>
+                <h2>{% if summary.average_built_up is not none %}{{ summary.average_built_up }}%{% else %}—{% endif %}</h2>
+                <p data-i18n="reportBuiltMetricNote">ESA WorldCover 2021 v200</p>
+            </article>
+            <article class="stat-card">
+                <div class="stat-heading"><span data-i18n="reportAverageIntensity">Average expected AI intensity</span><i class="bi bi-cpu"></i></div>
+                <h2>{% if summary.average_intensity is not none %}{{ summary.average_intensity }} / 100{% else %}—{% endif %}</h2>
+                <p data-i18n="reportIntensityMetricNote">Experimental model-derived index</p>
+            </article>
         </section>
 
-
-        <!-- RISK DISTRIBUTION -->
-        <section class="content-card" style="margin-top:24px;">
-
+        <section class="content-card report-findings-card">
             <div class="card-heading">
-
                 <div>
-                    <h3>
-                        <i class="bi bi-bar-chart-line"></i>
-                        Risk Distribution
-                    </h3>
-
-                    <p>Neighbourhood classification in {{ selected_city }}</p>
+                    <h3><i class="bi bi-lightbulb"></i> <span data-i18n="reportFindingsTitle">City environmental findings</span></h3>
+                    <p data-i18n="reportFindingsSubtitle">Observations are calculated independently from available measurements.</p>
                 </div>
-
-                <span class="status-tag">AREA ANALYSIS</span>
-
+                <span class="status-tag" data-i18n="reportNoComposite">NO COMPOSITE SCORE</span>
             </div>
-
-
-            <!-- LOW -->
-            <div class="risk-item">
-
-                <span>Low Risk</span>
-
-                <div class="risk-bar">
-                    <div class="bar-fill low-fill"
-                         style="width:{{ risk_distribution.low }}%;">
+            <div class="report-findings-grid">
+                {% for item in findings %}
+                <article class="report-finding-item report-finding-{{ item.key }}">
+                    <div class="report-finding-icon">
+                        {% if item.key == "temperature" %}<i class="bi bi-thermometer-half"></i>
+                        {% elif item.key == "vegetation" %}<i class="bi bi-tree"></i>
+                        {% elif item.key == "built_up" %}<i class="bi bi-buildings"></i>
+                        {% else %}<i class="bi bi-cpu"></i>{% endif %}
                     </div>
-                </div>
-
-                <strong>{{ risk_distribution.low }}%</strong>
-
+                    <h4>{{ item.title }}</h4>
+                    <p>{{ item.detail }}</p>
+                </article>
+                {% endfor %}
             </div>
-
-
-            <!-- MEDIUM -->
-            <div class="risk-item">
-
-                <span>Medium Risk</span>
-
-                <div class="risk-bar">
-                    <div class="bar-fill medium-fill"
-                         style="width:{{ risk_distribution.medium }}%;">
-                    </div>
-                </div>
-
-                <strong>{{ risk_distribution.medium }}%</strong>
-
-            </div>
-
-
-            <!-- HIGH -->
-            <div class="risk-item">
-
-                <span>High Risk</span>
-
-                <div class="risk-bar">
-                    <div class="bar-fill high-fill"
-                         style="width:{{ risk_distribution.high }}%;">
-                    </div>
-                </div>
-
-                <strong>{{ risk_distribution.high }}%</strong>
-
-            </div>
-
         </section>
 
-
-        <!-- AREA-WISE REPORT -->
-        <section class="content-card" style="margin-top:24px;">
-
+        <section class="content-card report-ranking-card">
             <div class="card-heading">
-
                 <div>
-                    <h3>
-                        <i class="bi bi-buildings"></i>
-                        Neighbourhood Risk Details
-                    </h3>
-
-                    <p>Area-wise demonstration risk classification</p>
+                    <h3><i class="bi bi-trophy"></i> <span data-i18n="reportHighlightsTitle">Independent metric highlights</span></h3>
+                    <p data-i18n="reportHighlightsSubtitle">Each metric is ranked separately. No overall neighbourhood score is calculated.</p>
                 </div>
-
-                <span class="status-tag">SAMPLE DATA</span>
-
+                <span class="status-tag" data-i18n="reportIndependentStatus">INDEPENDENT RANKINGS</span>
             </div>
+            <div class="report-highlights-grid">
+                {% for board in rankings %}
+                <article class="report-highlight-item">
+                    <span class="report-highlight-title">{{ board.title }}</span>
+                    {% if board["items"] %}
+                        <strong>{{ board["items"][0].name }}</strong>
+                        <span>{{ board["items"][0].value }} {{ board.unit }}</span>
+                        <small>{% if board.direction == "asc" %}<span data-i18n="reportLowestAvailable">Lowest available value</span>{% else %}<span data-i18n="reportHighestAvailable">Highest available value</span>{% endif %}</small>
+                    {% else %}
+                        <strong data-i18n="reportNoMeasurement">No usable measurement</strong>
+                        <span>—</span>
+                        <small data-i18n="reportNoRankingDetail">This metric is unavailable for the current run.</small>
+                    {% endif %}
+                </article>
+                {% endfor %}
+            </div>
+        </section>
 
-
-            <div style="overflow-x:auto;">
-
-                <table class="table">
-
+        <section class="content-card report-table-card">
+            <div class="card-heading">
+                <div>
+                    <h3><i class="bi bi-table"></i> <span data-i18n="reportNeighbourhoodTable">Neighbourhood environmental measurements</span></h3>
+                    <p data-i18n="reportNeighbourhoodTableDetail">Only available live and satellite measurements are shown. Missing values remain unavailable.</p>
+                </div>
+                <span class="status-tag">{{ report_rows|length }} <span data-i18n="reportAreas">AREAS</span></span>
+            </div>
+            <div class="report-table-wrap">
+                <table class="table align-middle report-data-table">
                     <thead>
                         <tr>
-                            <th>Neighbourhood</th>
-                            <th>Sample Temperature</th>
-                            <th>Risk Level</th>
+                            <th data-i18n="reportNeighbourhood">Neighbourhood</th>
+                            <th data-i18n="reportAirTemp">Live air °C</th>
+                            <th data-i18n="reportVegetation">Vegetation %</th>
+                            <th data-i18n="reportBuiltUp">Built-up %</th>
+                            <th data-i18n="reportRisk">AI risk</th>
+                            <th data-i18n="reportConfidence">Confidence</th>
+                            <th data-i18n="reportIntensity">Intensity</th>
+                            <th data-i18n="reportProfile">Profile</th>
                         </tr>
                     </thead>
-
                     <tbody>
-
-                        {% for area in locations %}
-
+                    {% for item in report_rows %}
                         <tr>
-
+                            <td><strong>{{ item["name"] }}</strong></td>
+                            <td>{{ item["temperature"] if item["temperature"] is not none else "—" }}</td>
+                            <td>{{ item["vegetation"] if item["vegetation"] is not none else "—" }}</td>
+                            <td>{{ item["built_up"] if item["built_up"] is not none else "—" }}</td>
                             <td>
-                                <strong>{{ area.name }}</strong>
+                                {% if item["risk"] == "High" %}<span class="badge bg-danger">High</span>
+                                {% elif item["risk"] == "Medium" %}<span class="badge bg-warning text-dark">Medium</span>
+                                {% elif item["risk"] == "Low" %}<span class="badge bg-success">Low</span>
+                                {% else %}<span class="badge bg-secondary" data-i18n="reportUnavailable">Unavailable</span>{% endif %}
                             </td>
-
-                            <td>{{ area.temp }}°C</td>
-
+                            <td>{{ item["confidence"] if item["confidence"] is not none else "—" }}{% if item["confidence"] is not none %}%{% endif %}</td>
+                            <td>{{ item["intensity"] if item["intensity"] is not none else "—" }}</td>
                             <td>
-
-                                {% if area.risk == "High" %}
-
-                                <span class="status-tag"
-                                      style="background:#fde8e8;color:#c62828;">
-                                    HIGH
-                                </span>
-
-                                {% elif area.risk == "Medium" %}
-
-                                <span class="status-tag"
-                                      style="background:#fff3cd;color:#946200;">
-                                    MEDIUM
-                                </span>
-
-                                {% else %}
-
-                                <span class="status-tag"
-                                      style="background:#e6f6ed;color:#087b43;">
-                                    LOW
-                                </span>
-
-                                {% endif %}
-
-                            </td>
-
-                        </tr>
-
-                        {% else %}
-
-                        <tr>
-                            <td colspan="3">
-                                No area information available.
+                                <a class="btn btn-sm btn-outline-success"
+                                   href="{{ url_for('main.environmental_intelligence', city=selected_city, area=item['name']) }}">
+                                    <i class="bi bi-arrow-up-right"></i> <span data-i18n="reportViewProfile">View</span>
+                                </a>
                             </td>
                         </tr>
-
-                        {% endfor %}
-
+                    {% else %}
+                        <tr><td colspan="8" class="text-secondary" data-i18n="reportNoAreas">No configured neighbourhoods are available.</td></tr>
+                    {% endfor %}
                     </tbody>
-
                 </table>
-
             </div>
-
+            <p class="report-table-footnote" data-i18n="reportTableFootnote">
+                Satellite reference dates can differ across products. Mean values use only neighbourhoods with usable readings. Landsat surface-temperature history is available separately in each neighbourhood profile.
+            </p>
         </section>
 
-
-        <!-- REPORT NOTES -->
-        <section class="content-card" style="margin-top:24px;">
-
+        <section class="content-card report-limitations-card">
             <div class="card-heading">
-
                 <div>
-                    <h3>
-                        <i class="bi bi-info-circle"></i>
-                        Report Interpretation
-                    </h3>
-
-                    <p>Important information about this report</p>
+                    <h3><i class="bi bi-shield-exclamation"></i> <span data-i18n="reportInterpretationTitle">Interpretation and limitations</span></h3>
+                    <p data-i18n="reportInterpretationSubtitle">Read these notes before using the report for decisions.</p>
                 </div>
-
             </div>
-
-            <ul style="line-height:2;">
-
-                <li>
-                    Risk classifications are based on the project's
-                    demonstration neighbourhood dataset.
-                </li>
-
-                <li>
-                    Sample temperatures are not live neighbourhood
-                    temperature measurements.
-                </li>
-
-                <li>
-                    City-level weather data and sample area data
-                    are separate sources.
-                </li>
-
-                <li>
-                    The AI prediction model uses synthetic training
-                    data and requires real-world validation.
-                </li>
-
+            <ul class="report-limitations-list">
+                <li data-i18n="reportLimitOne">Live air temperature, vegetation coverage and built-up coverage are separate measurements with potentially different observation dates.</li>
+                <li data-i18n="reportLimitTwo">The Random Forest uses synthetic training data. AI labels and intensity values are experimental, not validated heat-health outcomes.</li>
+                <li data-i18n="reportLimitThree">No combined neighbourhood score is calculated. Missing readings are excluded rather than estimated.</li>
+                <li data-i18n="reportLimitFour">Historical Landsat archive scans are available in individual profiles and are not run city-wide in this report.</li>
             </ul>
-
         </section>
 
-
-        <!-- PDF DOWNLOAD - CONNECTED IN NEXT STEP -->
-        <section class="content-card" style="margin-top:24px;">
-
+        <section class="content-card report-export-card">
             <div class="card-heading">
-
                 <div>
-                    <h3>
-                        <i class="bi bi-file-pdf"></i>
-                        Export Climate Report
-                    </h3>
-
-                    <p>
-                        Download a printable city-wise climate report.
-                    </p>
+                    <h3><i class="bi bi-file-pdf"></i> <span data-i18n="reportExportTitle">Export environmental report</span></h3>
+                    <p data-i18n="reportExportDescription">Download a PDF containing source coverage, city averages, independent metric highlights and neighbourhood measurements.</p>
                 </div>
-
             </div>
-
-            <a href="{{ url_for('main.download_report', city=selected_city) }}"
-   class="btn btn-success">
-
-    <i class="bi bi-download"></i>
-    Download PDF Report
-
-</a>
-
+            <a class="btn btn-success" href="{{ url_for('main.download_report', city=selected_city) }}">
+                <i class="bi bi-download"></i> <span data-i18n="reportDownloadPdf">Download environmental PDF</span>
+            </a>
+            <p class="report-export-note" data-i18n="reportPdfFreshNote">The PDF export makes a fresh data request; its measurements may differ slightly from this screen.</p>
         </section>
+        {% elif run_requested and not error %}
+        <section class="content-card report-empty-state">
+            <div class="report-empty-icon"><i class="bi bi-database-exclamation"></i></div>
+            <h3 data-i18n="reportNoUsableData">No usable city data returned</h3>
+            <p data-i18n="reportNoUsableDataDetail">Retry the report later. Unavailable sources are not replaced with demonstration values.</p>
+        </section>
+        {% else %}
+        <section class="content-card report-empty-state">
+            <div class="report-empty-icon"><i class="bi bi-file-earmark-bar-graph"></i></div>
+            <h3 data-i18n="reportReadyTitle">Ready to generate a city report</h3>
+            <p data-i18n="reportReadyDetail">Choose a city above to collect available weather and satellite measurements for a fresh environmental overview.</p>
+        </section>
+        {% endif %}
 
-
-        <!-- FOOTER -->
         <footer class="dashboard-footer">
             Urban Heat AI © 2026 · Climate Intelligence Platform
         </footer>
-
     </main>
-
 </div>
+{% endblock %}
 
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const form = document.getElementById("city-report-form");
+    const button = document.getElementById("generate-city-report");
+    if (form && button) {
+        form.addEventListener("submit", function () {
+            button.disabled = true;
+            button.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Generating city report…';
+        });
+    }
+});
+</script>
 {% endblock %}
