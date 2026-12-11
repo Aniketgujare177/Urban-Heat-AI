@@ -41,32 +41,42 @@
     <main class="main-content">
         <header class="topbar">
             <div>
-                <h2>Neighbourhood Environmental Intelligence</h2>
-                <p>Satellite land cover, surface temperature history and data-led cooling actions.</p>
+                <h2 data-i18n="profilePageTitle">Neighbourhood Environmental Intelligence</h2>
+                <p data-i18n="profilePageSubtitle">Satellite land cover, surface temperature history and data-led cooling actions.</p>
+            </div>
+            <div class="topbar-actions">
+                <select id="languageSelect" class="control-select" aria-label="Select language" data-i18n-aria="selectLanguage">
+                    <option value="en">English</option>
+                    <option value="mr">मराठी</option>
+                    <option value="hi">हिन्दी</option>
+                </select>
+                <button id="themeToggle" class="theme-button" type="button" aria-label="Toggle dark mode">
+                    <i id="themeIcon" class="bi bi-moon-stars"></i>
+                </button>
             </div>
         </header>
 
         <section class="location-section">
             <div>
-                <span class="section-label">SELECTED CITY</span>
+                <span class="section-label" data-i18n="profileSelectedCity">SELECTED CITY</span>
                 <h3><i class="bi bi-geo-alt-fill"></i> {{ selected_city }}, Maharashtra</h3>
-                <p>Environmental measurements are loaded only after a neighbourhood is selected.</p>
+                <p data-i18n="profileSelectionHint">Environmental measurements are loaded only after a neighbourhood is selected.</p>
             </div>
             <a class="btn btn-outline-secondary" href="{{ url_for('main.heat_map', city=selected_city, mode='ai') }}">
-                <i class="bi bi-arrow-left"></i> Back to AI heat map
+                <i class="bi bi-arrow-left"></i> <span data-i18n="profileBackToMap">Back to AI heat map</span>
             </a>
         </section>
 
         <section class="content-card" style="margin-bottom:24px;">
             <div class="card-heading">
                 <div>
-                    <h3><i class="bi bi-geo"></i> Choose a neighbourhood</h3>
-                    <p>Select an area to load current weather and satellite-derived environmental indicators.</p>
+                    <h3><i class="bi bi-geo"></i> <span data-i18n="profileChooseArea">Choose a neighbourhood</span></h3>
+                    <p data-i18n="profileChooseAreaDetail">Select an area to load current weather and satellite-derived environmental indicators.</p>
                 </div>
             </div>
             <form class="environment-selector-form" method="get" action="{{ url_for('main.environmental_intelligence') }}">
                 <div style="min-width:180px;flex:1;">
-                    <label class="form-label" for="city">City</label>
+                    <label class="form-label" for="city" data-i18n="profileCityLabel">City</label>
                     <select class="form-select" id="city" name="city">
                         {% for city in cities %}
                         <option value="{{ city }}" {% if city == selected_city %}selected{% endif %}>{{ city }}</option>
@@ -74,16 +84,16 @@
                     </select>
                 </div>
                 <div style="min-width:220px;flex:2;">
-                    <label class="form-label" for="area">Neighbourhood</label>
+                    <label class="form-label" for="area" data-i18n="profileAreaLabel">Neighbourhood</label>
                     <select class="form-select" id="area" name="area" required>
-                        <option value="">Select neighbourhood</option>
+                        <option value="" data-i18n="profileSelectAreaOption">Select neighbourhood</option>
                         {% for area in locations %}
                         <option value="{{ area.name }}" {% if area.name == selected_area_name %}selected{% endif %}>{{ area.name }}</option>
                         {% endfor %}
                     </select>
                 </div>
                 <button class="btn btn-success" type="submit">
-                    <i class="bi bi-search"></i> Load environmental profile
+                    <i class="bi bi-search"></i> <span data-i18n="profileLoadButton">Load environmental profile</span>
                 </button>
             </form>
         </section>
@@ -92,8 +102,8 @@
         <section class="content-card environment-profile-card" style="margin-bottom:24px;">
             <div class="card-heading">
                 <div>
-                    <h3 class="environment-profile-title">{{ selected_area.name }} — Environmental profile</h3>
-                    <p>Neighbourhood-scale observations from live weather and satellite products.</p>
+                    <h3 class="environment-profile-title">{{ selected_area.name }} — <span data-i18n="profileTitleSuffix">Environmental profile</span></h3>
+                    <p data-i18n="profileSummarySubtitle">Neighbourhood-scale observations from live weather and satellite products.</p>
                 </div>
                 {% if prediction %}
                 <span class="status-tag">EXPERIMENTAL MODEL: {{ prediction.risk|upper }}</span>
@@ -297,6 +307,7 @@
             <div style="width:100%;overflow-x:auto;">
                 <svg class="environment-history-chart" viewBox="0 0 1000 330" role="img"
                      aria-label="Historical Landsat mean surface temperature by observation month"
+                     data-i18n-aria="profileChartAria"
                      style="width:100%;min-width:560px;height:auto;">
                     {% for tick in y_ticks %}
                     <line x1="76" y1="{{ tick.y }}" x2="960" y2="{{ tick.y }}"
@@ -354,10 +365,11 @@
                 acquisition timing and seasonal conditions affect comparability.
             </p>
             {% else %}
-            <p class="text-secondary">
-                Historical analysis is not loaded yet. Select a 1–3 year period
-                and load it when you need to inspect the Landsat archive.
-            </p>
+            <div class="environment-history-empty">
+                <i class="bi bi-calendar2-week"></i>
+                <strong data-i18n="profileHistoryNotLoaded">Historical analysis has not been loaded</strong>
+                <span data-i18n="profileHistoryNotLoadedDetail">Choose a 1–3 year period above to request quality-screened Landsat observations.</span>
+            </div>
             {% endif %}
         </section>
 
