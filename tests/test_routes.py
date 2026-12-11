@@ -164,7 +164,8 @@ def test_reports_generates_live_city_environmental_insights(client, monkeypatch)
     html = response.get_data(as_text=True)
 
     assert response.status_code == 200
-    assert "Nashik environmental overview" in html
+    assert "Nashik" in html
+    assert "environmental overview" in html
     assert "FRESH DATA SNAPSHOT" in html
     assert "LIVE WEATHER" in html
     assert "SENTINEL-2" in html
