@@ -2324,64 +2324,198 @@ def recommendations():
 # CLIMATE REPORTS
 # --------------------------------------------------
 
+def build_city_report_rows(locations):
+    """Prepare report-ready values without substituting demonstration readings."""
+    rows = []
+
+    def finite_number(value, minimum=None, maximum=None):
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            return None
+        if not isfinite(number):
+            return None
+        if minimum is not None and number < minimum:
+            return None
+        if maximum is not None and number > maximum:
+            return None
+        return round(number, 2)
+
+    for area in locations:
+        weather = area.get("weather") or {}
+        inputs = area.get("ai_prediction_inputs") or {}
+        prediction = area.get("ai_prediction") or {}
+        sources = area.get("ai_prediction_sources") or {}
+        probabilities = prediction.get("probabilities") or {}
+
+        temperature = (
+            finite_number(weather.get("temperature"))
+            if weather.get("is_live") is True else None
+        )
+        vegetation = finite_number(inputs.get("vegetation"), 0, 100)
+        built_up = finite_number(inputs.get("built_up_density"), 0, 100)
+
+        high_probability = finite_number(probabilities.get("High"), 0, 100)
+        medium_probability = finite_number(probabilities.get("Medium"), 0, 100)
+        intensity = None
+        if high_probability is not None and medium_probability is not None:
+            intensity = round(high_probability + 0.5 * medium_probability, 1)
+
+        confidence = finite_number(prediction.get("confidence"), 0, 100)
+        risk = prediction.get("risk")
+        if risk not in ("High", "Medium", "Low"):
+            risk = None
+
+        rows.append({
+            "name": str(area.get("name") or "Neighbourhood"),
+            "temperature": temperature,
+            "vegetation": vegetation,
+            "built_up": built_up,
+            "risk": risk,
+            "confidence": confidence,
+            "intensity": intensity,
+            "weather_source": weather.get("source") if temperature is not None else None,
+            "weather_time": weather.get("time") if temperature is not None else None,
+            "vegetation_source": sources.get("vegetation") if vegetation is not None else None,
+            "vegetation_date": sources.get("vegetation_date") if vegetation is not None else None,
+            "built_up_source": sources.get("built_up") if built_up is not None else None,
+            "built_up_year": sources.get("built_up_reference_year") if built_up is not None else None,
+        })
+
+    return rows
+
+
+def build_city_report_findings(summary, rankings):
+    """Create concise report findings from available metrics and independent rankings."""
+    boards = {board["key"]: board for board in rankings}
+
+    def leader(key):
+        board = boards.get(key) or {}
+        items = board.get("items") or []
+        return items[0] if items else None
+
+    findings = []
+    weather_leader = leader("temperature")
+    vegetation_leader = leader("vegetation")
+    built_up_leader = leader("built_up")
+    intensity_leader = leader("intensity")
+
+    if summary["average_temperature"] is not None:
+        detail = (
+            f"Mean live air temperature was {summary['average_temperature']:.2f}°C "
+            f"across {summary['weather_count']} of {summary['total_neighbourhoods']} "
+            "neighbourhoods with usable weather readings."
+        )
+        if weather_leader:
+            detail += (
+                f" Highest available reading: {weather_leader['name']} "
+                f"({weather_leader['value']:.2f}°C)."
+            )
+    else:
+        detail = "No usable live air-temperature observations were available in this run."
+    findings.append({"key": "temperature", "title": "Live air temperature", "detail": detail})
+
+    if summary["average_vegetation"] is not None:
+        detail = (
+            f"Mean measured vegetation coverage was {summary['average_vegetation']:.2f}% "
+            f"across {summary['vegetation_count']} neighbourhoods with usable Sentinel-2 data."
+        )
+        if vegetation_leader:
+            detail += (
+                f" Lowest measured coverage: {vegetation_leader['name']} "
+                f"({vegetation_leader['value']:.2f}%)."
+            )
+    else:
+        detail = "No usable Sentinel-2 vegetation measurements were available in this run."
+    findings.append({"key": "vegetation", "title": "Vegetation coverage", "detail": detail})
+
+    if summary["average_built_up"] is not None:
+        detail = (
+            f"Mean mapped built-up coverage was {summary['average_built_up']:.2f}% "
+            f"across {summary['built_up_count']} neighbourhoods with usable ESA WorldCover data."
+        )
+        if built_up_leader:
+            detail += (
+                f" Highest mapped coverage: {built_up_leader['name']} "
+                f"({built_up_leader['value']:.2f}%)."
+            )
+    else:
+        detail = "No usable ESA WorldCover built-up measurements were available in this run."
+    findings.append({"key": "built_up", "title": "Built-up coverage", "detail": detail})
+
+    if summary["predicted_count"]:
+        detail = (
+            f"{summary['predicted_count']} of {summary['total_neighbourhoods']} "
+            "neighbourhoods received an experimental model output. "
+        )
+        if summary["average_intensity"] is not None:
+            detail += f"Mean expected-intensity index: {summary['average_intensity']:.1f}/100. "
+        if intensity_leader:
+            detail += (
+                f"Highest index: {intensity_leader['name']} "
+                f"({intensity_leader['value']:.1f}/100)."
+            )
+        detail += (
+            " The Random Forest uses synthetic training data and is not a validated "
+            "real-world heat-risk assessment."
+        )
+    else:
+        detail = (
+            "No neighbourhood received a successful experimental model output. "
+            "Incomplete source inputs remain unavailable."
+        )
+    findings.append({"key": "intensity", "title": "Experimental AI outputs", "detail": detail})
+
+    return findings
+
+
 @main.route("/reports")
 def reports():
-
     selected_city = request.args.get("city", "Nashik")
-
     if selected_city not in CITY_DATA:
         selected_city = "Nashik"
 
-    # Get city demonstration data
-    city_info = CITY_DATA[selected_city]
-    locations = city_info["locations"]
+    run_requested = request.args.get("run") == "1"
+    locations = []
+    summary = None
+    rankings = []
+    report_rows = []
+    findings = []
+    report_generated_at = None
+    error = None
 
-    # Count risk categories
-    high_count = sum(
-        1 for area in locations
-        if area["risk"] == "High"
-    )
-
-    medium_count = sum(
-        1 for area in locations
-        if area["risk"] == "Medium"
-    )
-
-    low_count = sum(
-        1 for area in locations
-        if area["risk"] == "Low"
-    )
-
-    total_areas = len(locations)
-
-    # Calculate risk distribution
-    if total_areas > 0:
-        risk_distribution = {
-            "high": round(high_count / total_areas * 100),
-            "medium": round(medium_count / total_areas * 100),
-            "low": round(low_count / total_areas * 100),
-        }
-    else:
-        risk_distribution = {
-            "high": 0,
-            "medium": 0,
-            "low": 0,
-        }
-
-    # Current report date
-    report_date = datetime.now().strftime("%d %B %Y")
+    if run_requested:
+        try:
+            # City reports use the same explicit, on-demand source workflow
+            # as City Comparison. They do not trigger historical Landsat scans.
+            locations = get_city_locations_with_weather(selected_city)
+            add_ai_predictions_to_locations(locations)
+            summary = build_city_comparison_summary(locations)
+            rankings = build_city_metric_rankings(locations)
+            report_rows = build_city_report_rows(locations)
+            findings = build_city_report_findings(summary, rankings)
+            report_generated_at = datetime.now().astimezone().strftime(
+                "%d %b %Y, %I:%M:%S %p %z"
+            )
+        except Exception as exc:
+            print(f"City environmental report failed for {selected_city}: {exc}")
+            error = (
+                "The city report could not be generated. Please retry; "
+                "unavailable measurements are not replaced with sample values."
+            )
 
     return render_template(
         "reports.html",
         selected_city=selected_city,
         cities=list(CITY_DATA.keys()),
+        run_requested=run_requested,
         locations=locations,
-        total_areas=total_areas,
-        high_count=high_count,
-        medium_count=medium_count,
-        low_count=low_count,
-        risk_distribution=risk_distribution,
-        report_date=report_date,
+        summary=summary,
+        rankings=rankings,
+        report_rows=report_rows,
+        findings=findings,
+        report_generated_at=report_generated_at,
+        error=error,
     )
 
 
