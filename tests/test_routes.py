@@ -61,6 +61,10 @@ def test_translation_script_is_served_with_three_locales(client):
     assert "ऐतिहासिक भूपृष्ठ तापमान" in script
     assert "ऐतिहासिक भूमि सतह तापमान" in script
     assert "Satellite Environmental Analysis" in script
+    assert "profileSourceAvailability" in script
+    assert "profileHistoryNotLoaded" in script
+    assert "वस्ती पर्यावरण माहिती" in script
+    assert "मोहल्ला पर्यावरण जानकारी" in script
 
 
 @pytest.mark.parametrize(
@@ -1104,6 +1108,13 @@ def test_environmental_intelligence_loads_real_metric_sections(client, monkeypat
     assert "Screen highly built-up blocks for heat mitigation" in html
     assert "synthetic data" in html.lower()
     assert "Load Landsat history" in html
+    assert "Source availability" in html
+    assert html.count("is-available") == 4
+    assert "VEGETATION PROVENANCE" in html
+    assert "BUILT-UP PROVENANCE" in html
+    assert "LANDSAT PROVENANCE" in html
+    assert 'id="languageSelect"' in html
+    assert 'id="themeToggle"' in html
 
 
 def test_environmental_intelligence_loads_historical_lst_comparisons(client, monkeypatch):
@@ -1244,6 +1255,8 @@ def test_environmental_intelligence_handles_missing_satellite_sources(client, mo
     assert "WorldCover data unavailable" in html
     assert "Usable Landsat scene unavailable" in html
     assert "Missing sources remain unavailable" in html
+    assert html.count("is-unavailable") == 4
+    assert "Source availability" in html
 
 
 def test_city_comparison_page_does_not_fetch_sources_until_run_requested(client, monkeypatch):
