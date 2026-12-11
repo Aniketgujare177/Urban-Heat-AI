@@ -1150,3 +1150,70 @@ p, li, td, th, .nav-link, .card-heading p, .section-label {
     }
 }
 
+/* Dashboard: live neighbourhood weather snapshot */
+.weather-snapshot-card {
+    margin-bottom: 22px;
+}
+
+.weather-snapshot-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.weather-snapshot-metric {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    padding: 17px 18px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--primary-soft);
+}
+
+.weather-snapshot-label {
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.075em;
+    line-height: 1.4;
+}
+
+.weather-snapshot-value {
+    color: var(--text);
+    font-size: clamp(22px, 2vw, 28px);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.weather-snapshot-area {
+    font-size: clamp(17px, 1.55vw, 22px);
+}
+
+.weather-snapshot-detail {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.45;
+}
+
+.weather-snapshot-footnote {
+    margin: 13px 2px 0;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+@media (max-width: 520px) {
+    .weather-snapshot-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .weather-snapshot-metric {
+        padding: 14px;
+    }
+}
+
