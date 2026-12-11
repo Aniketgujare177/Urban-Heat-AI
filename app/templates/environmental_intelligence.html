@@ -168,9 +168,9 @@
                     <div class="stat-heading"><span data-i18n="profileLiveAirTemperature">Live air temperature</span><i class="bi bi-thermometer-half"></i></div>
                     {% if weather and weather.is_live and weather.temperature is not none %}
                     <h2>{{ weather.temperature }}°C</h2>
-                    <p data-i18n="profileWeatherMetricDetail">{{ weather.time }} · {{ weather.source }}</p>
+                    <p><span data-i18n="profileUpdated">Updated</span> {{ weather.time }} · {{ weather.source }}</p>
                     {% else %}
-                    <h2>—</h2><p>Live weather unavailable</p>
+                    <h2>—</h2><p data-i18n="profileWeatherUnavailable">Live weather unavailable</p>
                     {% endif %}
                 </div>
                 <div class="stat-card">
@@ -179,7 +179,7 @@
                     <h2>{{ vegetation_data.vegetation_percentage }}%</h2>
                     <p><span data-i18n="profileMeanNdvi">Mean NDVI</span> {{ vegetation_data.mean_ndvi }} · Sentinel-2 L2A</p>
                     {% else %}
-                    <h2>—</h2><p>Sentinel-2 data unavailable</p>
+                    <h2>—</h2><p data-i18n="profileVegetationUnavailable">Sentinel-2 data unavailable</p>
                     {% endif %}
                 </div>
                 <div class="stat-card">
@@ -188,7 +188,7 @@
                     <h2>{{ built_up_data.built_up_percentage }}%</h2>
                     <p>ESA WorldCover {{ built_up_data.dataset_year }} {{ built_up_data.product_version }}</p>
                     {% else %}
-                    <h2>—</h2><p>WorldCover data unavailable</p>
+                    <h2>—</h2><p data-i18n="profileBuiltUpUnavailable">WorldCover data unavailable</p>
                     {% endif %}
                 </div>
                 <div class="stat-card">
@@ -197,7 +197,7 @@
                     <h2>{{ lst_data.mean_lst_c }}°C</h2>
                     <p><span data-i18n="profileP90">P90</span> {{ lst_data.p90_lst_c }}°C · {% if lst_data.observation_date %}{{ lst_data.observation_date[:10] }}{% else %}<span data-i18n="profileDateUnavailable">Observation date unavailable</span>{% endif %}</p>
                     {% else %}
-                    <h2>—</h2><p>Usable Landsat scene unavailable</p>
+                    <h2>—</h2><p data-i18n="profileLandsatUnavailable">Usable Landsat scene unavailable</p>
                     {% endif %}
                 </div>
             </div>
@@ -229,10 +229,10 @@
                 {% endif %}
             </div>
             {% if prediction %}
-            <p class="small text-secondary" style="margin-top:12px;">
-                Experimental Random Forest output: {{ prediction.risk }} risk,
-                {{ prediction.confidence }}% top-class probability. The model was
-                trained on synthetic data and is not a validated real-world heat-risk assessment.
+            <p class="small text-secondary environment-model-note" style="margin-top:12px;">
+                <strong data-i18n="profileModelNoteLabel">Experimental model output:</strong>
+                {{ prediction.risk }} risk, {{ prediction.confidence }}% top-class probability.
+                <span data-i18n="profileModelNote">The model was trained on synthetic data and is not a validated real-world heat-risk assessment.</span>
             </p>
             {% endif %}
         </section>
