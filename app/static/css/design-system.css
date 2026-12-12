@@ -2670,23 +2670,21 @@ html[data-theme="dark"] .environment-source-state.is-unavailable {
     }
 }
 
-/* Tablet environmental profile selector: reserve usable width for city name */
+/* Tablet environmental profile selector: keep controls inside the content card */
 @media (min-width: 769px) and (max-width: 900px) {
     .environment-selector-form {
         display: grid !important;
-        grid-template-columns: minmax(125px, 0.8fr) minmax(190px, 1.4fr) max-content;
+        grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.35fr);
         align-items: end;
         gap: 10px;
+        width: 100%;
+        min-width: 0;
     }
 
-    .environment-selector-form > div:first-child {
-        min-width: 125px !important;
-        width: auto;
-    }
-
+    .environment-selector-form > div:first-child,
     .environment-selector-form > div:nth-child(2) {
-        min-width: 190px !important;
-        width: auto;
+        width: 100%;
+        min-width: 0 !important;
     }
 
     .environment-selector-form .form-select {
@@ -2695,8 +2693,11 @@ html[data-theme="dark"] .environment-source-state.is-unavailable {
     }
 
     .environment-selector-form > button {
-        min-width: max-content;
-        white-space: nowrap;
+        grid-column: 1 / -1;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        white-space: normal;
     }
 }
 
