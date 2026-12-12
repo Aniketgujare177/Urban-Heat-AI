@@ -1020,6 +1020,31 @@ const pageTextTranslations = {
     "Climate Intelligence Platform": { mr: "हवामान माहिती प्लॅटफॉर्म", hi: "जलवायु सूचना प्लेटफॉर्म" }
 };
 
+// Keep the fallback page translator in sync with the primary dictionaries.
+// Several newer pages use plain text rather than data-i18n attributes. Derive
+// fallback entries from the same reviewed English/Marathi/Hindi dictionary so
+// those pages do not silently remain in English when a locale is selected.
+Object.entries(translations.en).forEach(([key, englishText]) => {
+    if (typeof englishText !== "string" || !englishText.trim()) return;
+
+    // Preserve page-specific overrides already defined in this fallback map.
+    if (Object.prototype.hasOwnProperty.call(pageTextTranslations, englishText)) {
+        return;
+    }
+
+    const marathiText = translations.mr[key];
+    const hindiText = translations.hi[key];
+
+    if (typeof marathiText !== "string" && typeof hindiText !== "string") {
+        return;
+    }
+
+    pageTextTranslations[englishText] = {
+        mr: typeof marathiText === "string" ? marathiText : englishText,
+        hi: typeof hindiText === "string" ? hindiText : englishText
+    };
+});
+
 // Preserve original English text so users can switch languages repeatedly
 // without translations being applied on top of previous translations.
 const originalTextNodes = new WeakMap();
