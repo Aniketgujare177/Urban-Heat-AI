@@ -94,6 +94,23 @@ def test_main_pages_render(client, path):
     assert response.status_code == 200
 
 
+def test_city_comparison_chart_styles_use_shared_theme_tokens():
+    city_template_path = (
+        Path(__file__).resolve().parents[1]
+        / "app"
+        / "templates"
+        / "city_comparison.html"
+    )
+    city_template = city_template_path.read_text(encoding="utf-8")
+
+    assert "background: var(--surface);" in city_template
+    assert "color: var(--text);" in city_template
+    assert "background: var(--primary-soft);" in city_template
+    assert "border: 1px solid var(--border);" in city_template
+    assert "color: var(--muted);" in city_template
+    assert "box-shadow: var(--focus-ring);" in city_template
+
+
 def test_recommendations_navigation_link_is_well_formed_on_mobile_dock(client):
     response = client.get("/recommendations?city=Nashik")
 
