@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from app import create_app
@@ -214,6 +216,25 @@ def test_build_city_report_rows_excludes_demo_and_invalid_measurements():
     assert rows[0]["confidence"] is None
     assert rows[0]["intensity"] == 35.0
     assert rows[1]["temperature"] is None
+
+
+def test_responsive_design_system_supports_tablet_and_mobile_navigation():
+    css_path = (
+        Path(__file__).resolve().parents[1]
+        / "app"
+        / "static"
+        / "css"
+        / "design-system.css"
+    )
+    css = css_path.read_text(encoding="utf-8")
+
+    assert "@media (max-width: 768px)" in css
+    assert "height: calc(70px + env(safe-area-inset-bottom))" in css
+    assert "display: block !important;" in css
+    assert "width: 100%;" in css
+    assert "overflow-x: auto;" in css
+    assert ".report-table-wrap" in css
+    assert "@media (max-width: 360px)" in css
 
 
 def test_dashboard_weather_snapshot_uses_only_finite_live_observations():
