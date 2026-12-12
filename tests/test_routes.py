@@ -1780,6 +1780,16 @@ def test_city_comparison_renders_independent_metric_leaderboards(client, monkeyp
         "/city-comparison?city=Nashik",
     ],
 )
+def test_area_analysis_exposes_shared_language_and_theme_controls(client):
+    response = client.get("/area-analysis?city=Nashik")
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert 'id="languageSelect"' in html
+    assert 'id="themeToggle"' in html
+    assert 'data-i18n-aria="selectLanguage"' in html
+    assert 'data-i18n-aria="toggleTheme"' in html
+
+
 def test_workspace_navigation_includes_environmental_pages(client, path):
     response = client.get(path)
     assert response.status_code == 200
