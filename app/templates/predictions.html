@@ -131,7 +131,7 @@
                 </div>
             </div>
 
-            <form method="GET" action="{{ url_for('main.predictions') }}">
+            <form method="GET" data-loading-feedback action="{{ url_for('main.predictions') }}">
 
                 <div class="stats-grid">
 
@@ -400,7 +400,7 @@
             {% endif %}
 
             {% if weather and weather.is_live and vegetation_data and built_up_data %}
-            <form method="POST" action="{{ url_for('main.predictions') }}"
+            <form method="POST" data-loading-feedback action="{{ url_for('main.predictions') }}"
                   style="margin-top:24px;">
                 <input type="hidden" name="city" value="{{ selected_city }}">
                 <input type="hidden" name="area" value="{{ selected_area_name }}">
