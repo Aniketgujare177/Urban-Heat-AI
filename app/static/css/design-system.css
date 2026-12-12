@@ -2549,3 +2549,57 @@ html[data-theme="dark"] .environment-source-state.is-unavailable {
     }
 }
 
+/* Small-screen form stacking for long-running analysis pages */
+@media (max-width: 600px) {
+    .environment-selector-form > div {
+        width: 100%;
+        min-width: 0 !important;
+        flex: 1 1 100%;
+    }
+
+    .environment-selector-form .form-select,
+    .environment-selector-form .btn {
+        width: 100%;
+        min-height: 42px;
+    }
+
+    .environment-history-form {
+        display: grid !important;
+        width: 100%;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: stretch !important;
+        gap: 10px;
+    }
+
+    .environment-history-form > div {
+        width: 100%;
+        min-width: 0 !important;
+    }
+
+    .environment-history-form .form-select,
+    .environment-history-form .btn {
+        width: 100%;
+        min-height: 42px;
+    }
+
+    .city-comparison-settings-form {
+        display: grid !important;
+        width: 100%;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: stretch !important;
+        gap: 10px;
+    }
+
+    .city-comparison-settings-form > div {
+        width: 100%;
+        min-width: 0 !important;
+        flex: 1 1 auto;
+    }
+
+    .city-comparison-settings-form .form-select,
+    .city-comparison-settings-form .btn {
+        width: 100%;
+        min-height: 42px;
+    }
+}
+
