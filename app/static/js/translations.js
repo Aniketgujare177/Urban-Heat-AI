@@ -1018,6 +1018,90 @@ const pageTextTranslations = {
     "This avoids slowing down navigation. One year is the faster starting option; two- and three-year searches take longer.": { mr: "यामुळे नेव्हिगेशन मंद होत नाही. एक वर्ष हा जलद प्रारंभ पर्याय आहे; दोन आणि तीन वर्षांचे शोध अधिक वेळ घेतात.", hi: "इससे नेविगेशन धीमा नहीं होता। एक वर्ष तेज़ शुरुआती विकल्प है; दो और तीन वर्ष की खोज में अधिक समय लगता है।" },
     "Historical results depend on scene availability and quality. Months with insufficient valid pixels are omitted rather than filled with estimated temperatures.": { mr: "ऐतिहासिक परिणाम दृश्य उपलब्धता आणि गुणवत्तेवर अवलंबून असतात. पुरेसे वैध पिक्सेल नसलेले महिने अंदाजित तापमानाने भरले जात नाहीत; ते वगळले जातात.", hi: "ऐतिहासिक परिणाम दृश्य उपलब्धता और गुणवत्ता पर निर्भर करते हैं। पर्याप्त वैध पिक्सेल न होने वाले महीनों को अनुमानित तापमान से भरने के बजाय हटा दिया जाता है।" },
     "Climate Intelligence Platform": { mr: "हवामान माहिती प्लॅटफॉर्म", hi: "जलवायु सूचना प्लेटफॉर्म" }
+    "City-wide Environmental Comparison": { mr: "शहरव्यापी पर्यावरणीय तुलना", hi: "शहर-स्तरीय पर्यावरणीय तुलना" },
+    "Compare live weather, satellite land cover and experimental AI indicators across neighbourhoods.": { mr: "वस्त्यांमधील थेट हवामान, उपग्रह-आधारित भू-आच्छादन आणि प्रायोगिक AI निर्देशकांची तुलना करा.", hi: "मोहल्लों के बीच लाइव मौसम, उपग्रह-आधारित भूमि आवरण और प्रायोगिक AI संकेतकों की तुलना करें।" },
+    "CITY COMPARISON": { mr: "शहर तुलना", hi: "शहर तुलना" },
+    "neighbourhoods included in this run": { mr: "या प्रक्रियेत समाविष्ट वस्त्या", hi: "इस प्रक्रिया में शामिल मोहल्ले" },
+    "Open AI heat map": { mr: "AI उष्णता नकाशा उघडा", hi: "AI हीट मैप खोलें" },
+    "Comparison settings": { mr: "तुलना सेटिंग्ज", hi: "तुलना सेटिंग्स" },
+    "Choose a supported city. External weather and satellite measurements are fetched only after you run the comparison.": { mr: "समर्थित शहर निवडा. तुलना सुरू केल्यानंतरच बाह्य हवामान आणि उपग्रह मोजमापे मिळवली जातात.", hi: "समर्थित शहर चुनें। तुलना चलाने के बाद ही बाहरी मौसम और उपग्रह माप प्राप्त किए जाते हैं।" },
+    "Run city comparison": { mr: "शहराची तुलना सुरू करा", hi: "शहर की तुलना चलाएँ" },
+    "This comparison uses live Open-Meteo weather, Sentinel-2 vegetation and ESA WorldCover 2021 built-up coverage when available. It does not run a historical Landsat archive scan for every neighbourhood.": { mr: "उपलब्ध असल्यास या तुलनेत Open-Meteo चे थेट हवामान, Sentinel-2 वनस्पती मोजमाप आणि ESA WorldCover 2021 मधील बांधकाम क्षेत्राचे आच्छादन वापरले जाते. प्रत्येक वस्तीसाठी ऐतिहासिक Landsat संग्रह स्कॅन चालवला जात नाही.", hi: "उपलब्ध होने पर यह तुलना Open-Meteo के लाइव मौसम, Sentinel-2 वनस्पति माप और ESA WorldCover 2021 के निर्मित क्षेत्र आवरण का उपयोग करती है। प्रत्येक मोहल्ले के लिए ऐतिहासिक Landsat संग्रह स्कैन नहीं चलाया जाता।" },
+    "environmental overview": { mr: "पर्यावरणीय आढावा", hi: "पर्यावरणीय अवलोकन" },
+    "Run time:": { mr: "विश्लेषणाची वेळ:", hi: "विश्लेषण का समय:" },
+    "configured neighbourhoods": { mr: "नियोजित वस्त्या", hi: "कॉन्फ़िगर किए गए मोहल्ले" },
+    "EXPERIMENTAL AI SUMMARY": { mr: "प्रायोगिक AI सारांश", hi: "प्रायोगिक AI सारांश" },
+    "Live weather available": { mr: "थेट हवामान उपलब्ध", hi: "लाइव मौसम उपलब्ध" },
+    "Complete satellite inputs": { mr: "संपूर्ण उपग्रह इनपुट", hi: "पूर्ण उपग्रह इनपुट" },
+    "Sentinel-2 and WorldCover": { mr: "Sentinel-2 आणि WorldCover", hi: "Sentinel-2 और WorldCover" },
+    "AI predictions": { mr: "AI अंदाज", hi: "AI अनुमान" },
+    "Experimental model outputs": { mr: "प्रायोगिक मॉडेलचे परिणाम", hi: "प्रायोगिक मॉडल के परिणाम" },
+    "Unavailable predictions": { mr: "अंदाज उपलब्ध नाहीत", hi: "अनुमान उपलब्ध नहीं" },
+    "No substitute labels used": { mr: "पर्यायी लेबले वापरलेली नाहीत", hi: "विकल्प के रूप में लेबल उपयोग नहीं किए गए" },
+    "Average live air temperature": { mr: "थेट हवेच्या तापमानाची सरासरी", hi: "लाइव वायु तापमान का औसत" },
+    "Available live weather observations": { mr: "उपलब्ध थेट हवामान निरीक्षणे", hi: "उपलब्ध लाइव मौसम अवलोकन" },
+    "Average vegetation coverage": { mr: "वनस्पती आच्छादनाची सरासरी", hi: "वनस्पति आवरण का औसत" },
+    "Neighbourhoods with measured inputs": { mr: "मोजमापे उपलब्ध असलेल्या वस्त्या", hi: "जिन मोहल्लों के माप उपलब्ध हैं" },
+    "Average built-up coverage": { mr: "बांधकाम क्षेत्राच्या आच्छादनाची सरासरी", hi: "निर्मित क्षेत्र आवरण का औसत" },
+    "Average expected risk intensity": { mr: "अपेक्षित जोखीम तीव्रतेची सरासरी", hi: "अपेक्षित जोखिम तीव्रता का औसत" },
+    "Only successful model predictions": { mr: "फक्त यशस्वी मॉडेल अंदाज", hi: "केवल सफल मॉडल अनुमान" },
+    "Experimental AI risk distribution": { mr: "प्रायोगिक AI जोखीम वितरण", hi: "प्रायोगिक AI जोखिम वितरण" },
+    "These classes come from the Random Forest trained on synthetic data. They are experimental model labels, not validated measurements of neighbourhood heat-health risk.": { mr: "हे वर्ग कृत्रिम डेटावर प्रशिक्षित Random Forest मॉडेलमधून आले आहेत. ही प्रायोगिक मॉडेल लेबले आहेत; वस्त्यांमधील उष्णतेशी संबंधित आरोग्यधोक्याची प्रमाणित मोजमापे नाहीत.", hi: "ये वर्ग सिंथेटिक डेटा पर प्रशिक्षित Random Forest मॉडल से प्राप्त हुए हैं। ये प्रायोगिक मॉडल लेबल हैं, मोहल्लों में गर्मी से जुड़े स्वास्थ्य जोखिम के सत्यापित माप नहीं हैं।" },
+    "Neighbourhood environmental rankings": { mr: "वस्तींची पर्यावरणीय क्रमवारी", hi: "मोहल्लों की पर्यावरणीय रैंकिंग" },
+    "Independent metric rankings using only available measurements from this comparison run.": { mr: "या तुलना प्रक्रियेत उपलब्ध मोजमापांवर आधारित स्वतंत्र मेट्रिक क्रमवारी.", hi: "इस तुलना में उपलब्ध मापों के आधार पर स्वतंत्र मेट्रिक रैंकिंग।" },
+    "NO COMPOSITE SCORE": { mr: "एकत्रित स्कोअर नाही", hi: "कोई संयुक्त स्कोर नहीं" },
+    "Highest live air temperature": { mr: "सर्वाधिक थेट हवेचे तापमान", hi: "सबसे अधिक लाइव वायु तापमान" },
+    "Lowest vegetation coverage": { mr: "सर्वात कमी वनस्पती आच्छादन", hi: "सबसे कम वनस्पति आवरण" },
+    "Highest built-up coverage": { mr: "सर्वाधिक बांधकाम क्षेत्राचे आच्छादन", hi: "सबसे अधिक निर्मित क्षेत्र आवरण" },
+    "Highest experimental AI intensity": { mr: "सर्वाधिक प्रायोगिक AI तीव्रता", hi: "सबसे अधिक प्रायोगिक AI तीव्रता" },
+    "neighbourhoods with usable data": { mr: "उपयोगी डेटा उपलब्ध असलेल्या वस्त्या", hi: "उपयोगी डेटा वाले मोहल्ले" },
+    "Lowest value first": { mr: "सर्वात कमी मूल्य प्रथम", hi: "सबसे कम मान पहले" },
+    "Highest value first": { mr: "सर्वाधिक मूल्य प्रथम", hi: "सबसे अधिक मान पहले" },
+    "No usable measurements for this ranking.": { mr: "या क्रमवारीसाठी उपयोगी मोजमापे उपलब्ध नाहीत.", hi: "इस रैंकिंग के लिए उपयोगी माप उपलब्ध नहीं हैं।" },
+    "Temperature ranks use live air-temperature readings. Vegetation ranks use Sentinel-2 coverage, built-up ranks use ESA WorldCover 2021 v200, and AI intensity ranks use the experimental model index. Source dates can differ. Lower vegetation or higher built-up coverage indicates a screening priority for review, not a confirmed heat-health outcome. Rankings are separate; they are not combined into an overall neighbourhood score.": { mr: "तापमानाची क्रमवारी थेट हवेच्या तापमानाच्या नोंदींवर आधारित आहे. वनस्पतींची क्रमवारी Sentinel-2 आच्छादनावर, बांधकाम क्षेत्राची क्रमवारी ESA WorldCover 2021 v200 वर आणि AI तीव्रतेची क्रमवारी प्रायोगिक मॉडेल निर्देशांकावर आधारित आहे. स्रोतांच्या तारखा वेगवेगळ्या असू शकतात. कमी वनस्पती किंवा जास्त बांधकाम आच्छादन हे पुढील तपासणीसाठी संकेत आहेत; ते निश्चित उष्णता-आरोग्य परिणाम दर्शवत नाहीत. क्रमवारी स्वतंत्र आहेत; त्यांचा एकत्रित वस्ती स्कोअर तयार केला जात नाही.", hi: "तापमान रैंकिंग लाइव वायु-तापमान रीडिंग पर आधारित है। वनस्पति रैंकिंग Sentinel-2 आवरण, निर्मित क्षेत्र रैंकिंग ESA WorldCover 2021 v200 और AI तीव्रता रैंकिंग प्रायोगिक मॉडल सूचकांक पर आधारित है। स्रोतों की तिथियाँ अलग हो सकती हैं। कम वनस्पति या अधिक निर्मित क्षेत्र आवरण आगे की जाँच का संकेत है, पुष्टि किया हुआ गर्मी-स्वास्थ्य परिणाम नहीं। रैंकिंग अलग-अलग हैं; इन्हें मिलाकर कोई समग्र मोहल्ला स्कोर नहीं बनाया जाता।" },
+    "Interactive environmental comparison": { mr: "पर्यावरणीय परस्परसंवादी तुलना", hi: "इंटरैक्टिव पर्यावरणीय तुलना" },
+    "Select a metric to compare neighbourhood measurements visually.": { mr: "वस्त्यांमधील मोजमापांची दृश्यात्मक तुलना करण्यासाठी मेट्रिक निवडा.", hi: "मोहल्लों के मापों की दृश्य तुलना करने के लिए मेट्रिक चुनें।" },
+    "LIVE COMPARISON DATA": { mr: "थेट तुलना डेटा", hi: "लाइव तुलना डेटा" },
+    "Air temperature": { mr: "हवेचे तापमान", hi: "वायु तापमान" },
+    "Vegetation": { mr: "वनस्पती", hi: "वनस्पति" },
+    "Built-up": { mr: "बांधकाम क्षेत्र", hi: "निर्मित क्षेत्र" },
+    "AI intensity": { mr: "AI तीव्रता", hi: "AI तीव्रता" },
+    "No usable measurements are available for this metric in the current comparison.": { mr: "सध्याच्या तुलनेत या मेट्रिकसाठी उपयोगी मोजमापे उपलब्ध नाहीत.", hi: "वर्तमान तुलना में इस मेट्रिक के लिए उपयोगी माप उपलब्ध नहीं हैं।" },
+    "Bar length represents the measured value within the selected metric. Rows are ordered by that metric's ranking direction. Each metric has its own scale; bar lengths should not be compared between different units. Missing readings are excluded, not estimated.": { mr: "पट्टीची लांबी निवडलेल्या मेट्रिकचे मोजलेले मूल्य दर्शवते. ओळी त्या मेट्रिकच्या क्रमवारीनुसार लावल्या आहेत. प्रत्येक मेट्रिकचा स्वतंत्र मापदंड आहे; वेगवेगळ्या एककांतील पट्ट्यांची लांबी परस्पर तुलना करू नये. अनुपलब्ध नोंदी वगळल्या जातात; त्यांचा अंदाज लावला जात नाही.", hi: "बार की लंबाई चुने गए मेट्रिक का मापा गया मान दिखाती है। पंक्तियाँ उसी मेट्रिक की रैंकिंग दिशा के अनुसार व्यवस्थित हैं। हर मेट्रिक का अपना पैमाना है; अलग-अलग इकाइयों के बार की लंबाई की तुलना न करें। अनुपलब्ध रीडिंग को बाहर रखा जाता है, उनका अनुमान नहीं लगाया जाता।" },
+    "neighbourhood risk map": { mr: "वस्तीतील जोखीम नकाशा", hi: "मोहल्ला जोखिम मानचित्र" },
+    "Clustered AI markers and the model-derived intensity layer. Missing predictions are not shown as risk labels.": { mr: "गटबद्ध AI चिन्हे आणि मॉडेलने तयार केलेला तीव्रता स्तर. अनुपलब्ध अंदाज जोखीम लेबल म्हणून दाखवले जात नाहीत.", hi: "समूहित AI मार्कर और मॉडल-आधारित तीव्रता परत। अनुपलब्ध अनुमानों को जोखिम लेबल के रूप में नहीं दिखाया जाता।" },
+    "Measurements are shown only where the live or satellite source returned usable data.": { mr: "थेट हवामान किंवा उपग्रह स्रोताकडून उपयोगी डेटा मिळालेल्या ठिकाणीच मोजमापे दाखवली जातात.", hi: "माप केवल वहीं दिखाए जाते हैं जहाँ लाइव मौसम या उपग्रह स्रोत से उपयोगी डेटा मिला।" },
+    "Live air temp.": { mr: "थेट हवेचे तापमान", hi: "लाइव वायु तापमान" },
+    "AI risk": { mr: "AI जोखीम", hi: "AI जोखिम" },
+    "Expected intensity": { mr: "अपेक्षित तीव्रता", hi: "अपेक्षित तीव्रता" },
+    "Profile": { mr: "प्रोफाइल", hi: "प्रोफ़ाइल" },
+    "View profile": { mr: "प्रोफाइल पहा", hi: "प्रोफ़ाइल देखें" },
+    "Neighbourhood comparison": { mr: "वस्ती तुलना", hi: "मोहल्ला तुलना" },
+    "Sentinel-2 vegetation observations and ESA WorldCover 2021 v200 built-up reference data may represent different acquisition years. Average values use only available measurements. Landsat surface temperature history is available separately in each neighbourhood profile.": { mr: "Sentinel-2 वनस्पती निरीक्षणे आणि ESA WorldCover 2021 v200 मधील बांधकाम क्षेत्राचा संदर्भ डेटा वेगवेगळ्या वर्षांतील असू शकतो. सरासरी केवळ उपलब्ध मोजमापांवर आधारित आहे. Landsat पृष्ठभाग तापमानाचा इतिहास प्रत्येक वस्तीच्या प्रोफाइलमध्ये स्वतंत्रपणे उपलब्ध आहे.", hi: "Sentinel-2 के वनस्पति अवलोकन और ESA WorldCover 2021 v200 का निर्मित क्षेत्र संदर्भ डेटा अलग-अलग वर्षों के हो सकते हैं। औसत केवल उपलब्ध मापों पर आधारित है। Landsat सतह तापमान का इतिहास प्रत्येक मोहल्ले की प्रोफ़ाइल में अलग से उपलब्ध है।" },
+    "The comparison did not return usable neighbourhood data. Retry later; unavailable sources are not replaced with sample values.": { mr: "तुलनेत वस्त्यांचा उपयोगी डेटा मिळाला नाही. नंतर पुन्हा प्रयत्न करा; अनुपलब्ध स्रोतांच्या जागी नमुना मूल्ये वापरली जात नाहीत.", hi: "तुलना में मोहल्लों का उपयोगी डेटा नहीं मिला। बाद में पुनः प्रयास करें; अनुपलब्ध स्रोतों की जगह नमूना मान नहीं रखे जाते।" },
+    "Ready to compare neighbourhoods": { mr: "वस्त्यांची तुलना करण्यासाठी सज्ज", hi: "मोहल्लों की तुलना के लिए तैयार" },
+    "Run the comparison to fetch current weather and satellite environmental measurements for the selected city.": { mr: "निवडलेल्या शहरासाठी सध्याचे हवामान आणि उपग्रह पर्यावरणीय मोजमापे मिळवण्यासाठी तुलना सुरू करा.", hi: "चुने गए शहर के वर्तमान मौसम और उपग्रह पर्यावरणीय माप प्राप्त करने के लिए तुलना चलाएँ।" },
+    "Mean live air temperature was": { mr: "थेट हवेचे सरासरी तापमान होते", hi: "औसत लाइव वायु तापमान था" },
+    "Highest available reading:": { mr: "सर्वाधिक उपलब्ध नोंद:", hi: "सबसे अधिक उपलब्ध रीडिंग:" },
+    "No usable live air-temperature observations were available in this run.": { mr: "या प्रक्रियेत उपयोगी थेट हवेच्या तापमानाची निरीक्षणे उपलब्ध नव्हती.", hi: "इस प्रक्रिया में उपयोगी लाइव वायु-तापमान अवलोकन उपलब्ध नहीं थे।" },
+    "Mean measured vegetation coverage was": { mr: "मोजलेल्या वनस्पती आच्छादनाची सरासरी होती", hi: "मापे गए वनस्पति आवरण का औसत था" },
+    "neighbourhoods with usable weather readings": { mr: "उपयोगी हवामान नोंदी असलेल्या वस्त्या", hi: "उपयोगी मौसम रीडिंग वाले मोहल्ले" },
+    "neighbourhoods with usable Sentinel-2 data.": { mr: "उपयोगी Sentinel-2 डेटा उपलब्ध असलेल्या वस्त्या.", hi: "उपयोगी Sentinel-2 डेटा वाले मोहल्ले।" },
+    "Lowest measured coverage:": { mr: "सर्वात कमी मोजलेले आच्छादन:", hi: "सबसे कम मापा गया आवरण:" },
+    "No usable Sentinel-2 vegetation measurements were available in this run.": { mr: "या प्रक्रियेत Sentinel-2 ची उपयोगी वनस्पती मोजमापे उपलब्ध नव्हती.", hi: "इस प्रक्रिया में Sentinel-2 के उपयोगी वनस्पति माप उपलब्ध नहीं थे।" },
+    "Mean mapped built-up coverage was": { mr: "नकाशावर नोंदवलेल्या बांधकाम क्षेत्राच्या आच्छादनाची सरासरी होती", hi: "मानचित्रित निर्मित क्षेत्र आवरण का औसत था" },
+    "neighbourhoods with usable ESA WorldCover data.": { mr: "उपयोगी ESA WorldCover डेटा उपलब्ध असलेल्या वस्त्या.", hi: "उपयोगी ESA WorldCover डेटा वाले मोहल्ले।" },
+    "Highest mapped coverage:": { mr: "सर्वाधिक नकाशित आच्छादन:", hi: "सबसे अधिक मानचित्रित आवरण:" },
+    "No usable ESA WorldCover built-up measurements were available in this run.": { mr: "या प्रक्रियेत ESA WorldCover ची उपयोगी बांधकाम क्षेत्र मोजमापे उपलब्ध नव्हती.", hi: "इस प्रक्रिया में ESA WorldCover के उपयोगी निर्मित क्षेत्र माप उपलब्ध नहीं थे।" },
+    "neighbourhoods received an experimental model output.": { mr: "वस्त्यांना प्रायोगिक मॉडेल परिणाम मिळाला.", hi: "मोहल्लों को प्रायोगिक मॉडल परिणाम मिला।" },
+    "Mean expected-intensity index:": { mr: "अपेक्षित तीव्रता निर्देशांकाची सरासरी:", hi: "अपेक्षित तीव्रता सूचकांक का औसत:" },
+    "Highest index:": { mr: "सर्वाधिक निर्देशांक:", hi: "सबसे अधिक सूचकांक:" },
+    "The Random Forest uses synthetic training data and is not a validated real-world heat-risk assessment.": { mr: "Random Forest कृत्रिम प्रशिक्षण डेटाचा वापर करते आणि हे प्रत्यक्ष जगातील उष्णता-जोखमीचे प्रमाणित मूल्यांकन नाही.", hi: "Random Forest सिंथेटिक प्रशिक्षण डेटा का उपयोग करता है और यह वास्तविक दुनिया के गर्मी-जोखिम का सत्यापित मूल्यांकन नहीं है।" },
+    "No neighbourhood received a successful experimental model output. Incomplete source inputs remain unavailable.": { mr: "कोणत्याही वस्तीसाठी यशस्वी प्रायोगिक मॉडेल परिणाम मिळाला नाही. अपूर्ण स्रोत इनपुट उपलब्ध नाहीत.", hi: "किसी भी मोहल्ले के लिए सफल प्रायोगिक मॉडल परिणाम नहीं मिला। अधूरे स्रोत इनपुट अनुपलब्ध ही रहते हैं।" },
+    "Urban Heat AI": { mr: "Urban Heat AI", hi: "Urban Heat AI" },
+    "Urban Heat AI v1.0": { mr: "Urban Heat AI v1.0", hi: "Urban Heat AI v1.0" },
+    "Environmental Profiles": { mr: "पर्यावरणीय प्रोफाइल", hi: "पर्यावरणीय प्रोफ़ाइल" },
+    "Toggle dark mode": { mr: "डार्क मोड बदला", hi: "डार्क मोड बदलें" },
 };
 
 // Keep the fallback page translator in sync with the primary dictionaries.
@@ -1048,6 +1132,32 @@ Object.entries(translations.en).forEach(([key, englishText]) => {
 // Preserve original English text so users can switch languages repeatedly
 // without translations being applied on top of previous translations.
 const originalTextNodes = new WeakMap();
+
+function replaceWholePhrase(text, phrase, replacement) {
+    const startsWithWord = /[A-Za-z0-9_]/.test(phrase.charAt(0));
+    const endsWithWord = /[A-Za-z0-9_]/.test(phrase.charAt(phrase.length - 1));
+    let result = "";
+    let cursor = 0;
+    let index = text.indexOf(phrase, cursor);
+
+    while (index !== -1) {
+        const before = index > 0 ? text.charAt(index - 1) : "";
+        const afterIndex = index + phrase.length;
+        const after = afterIndex < text.length ? text.charAt(afterIndex) : "";
+        const validStart = !startsWithWord || !/[A-Za-z0-9_]/.test(before);
+        const validEnd = !endsWithWord || !/[A-Za-z0-9_]/.test(after);
+
+        if (validStart && validEnd) {
+            result += text.slice(cursor, index) + replacement;
+            cursor = afterIndex;
+            index = text.indexOf(phrase, cursor);
+        } else {
+            index = text.indexOf(phrase, index + 1);
+        }
+    }
+
+    return cursor === 0 ? text : result + text.slice(cursor);
+}
 
 function translateUnmarkedPageText(language) {
     if (language === "en") {
@@ -1096,9 +1206,15 @@ function translateUnmarkedPageText(language) {
         for (const [sourceText, localeValues] of entries) {
             const translatedValue = localeValues[language];
             if (translatedValue && translatedText.includes(sourceText)) {
-                translatedText = translatedText.split(sourceText).join(translatedValue);
+                translatedText = replaceWholePhrase(translatedText, sourceText, translatedValue);
             }
         }
+
+        const countConnector = language === "mr" ? "पैकी" : "में से";
+        translatedText = translatedText.replace(
+            /(\\d+(?:\\.\\d+)?)\\s+of\\s+(\\d+(?:\\.\\d+)?)/gi,
+            `$1 ${countConnector} $2`
+        );
 
         node.nodeValue = translatedText === originalText.trim().replace(/\s+/g, " ")
             ? originalText
