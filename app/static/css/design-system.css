@@ -2097,3 +2097,389 @@ html[data-theme="dark"] .environment-source-state.is-unavailable {
     }
 }
 
+/* Tablet and mobile responsive audit — shared workspace layout */
+@media (max-width: 768px) {
+    .dashboard-wrapper {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        overflow-x: clip;
+    }
+
+    .sidebar {
+        position: fixed;
+        top: auto;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 1100;
+        display: flex;
+        width: 100%;
+        height: calc(70px + env(safe-area-inset-bottom));
+        min-height: 70px;
+        flex-direction: row;
+        align-items: stretch;
+        padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+        border-top: 1px solid var(--border);
+        border-right: 0;
+        background: var(--surface);
+        box-shadow: 0 -6px 24px rgba(20, 60, 40, 0.09);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+    }
+
+    .sidebar .brand,
+    .sidebar .sidebar-label,
+    .sidebar .sidebar-bottom {
+        display: none !important;
+    }
+
+    .sidebar-nav {
+        display: flex;
+        width: 100%;
+        min-width: 0;
+        flex-direction: row;
+        align-items: stretch;
+        justify-content: flex-start;
+        gap: 4px;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+        scroll-snap-type: x proximity;
+    }
+
+    .sidebar-nav::-webkit-scrollbar {
+        display: none;
+    }
+
+    .sidebar-nav .nav-link,
+    .sidebar .nav-link {
+        display: flex;
+        flex: 1 0 62px;
+        min-width: 62px;
+        min-height: 56px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        padding: 5px 3px;
+        border-radius: 10px;
+        color: var(--muted);
+        font-size: 10px;
+        line-height: 1.15;
+        text-align: center;
+        scroll-snap-align: start;
+    }
+
+    .sidebar-nav .nav-link i,
+    .sidebar .nav-link i {
+        width: auto;
+        font-size: 18px;
+        line-height: 1;
+    }
+
+    .sidebar-nav .nav-link span,
+    .sidebar .nav-link span {
+        display: block !important;
+        max-width: 74px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .main-content {
+        width: 100%;
+        min-width: 0;
+        margin-left: 0;
+        padding: 22px 18px calc(100px + env(safe-area-inset-bottom));
+    }
+
+    .main-content > *,
+    .content-card,
+    .stat-card,
+    .location-section,
+    .topbar,
+    .card-heading {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .topbar {
+        align-items: flex-start;
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 22px;
+    }
+
+    .topbar > div:first-child {
+        flex: 1 1 280px;
+        min-width: 0;
+    }
+
+    .topbar h2,
+    .main-content > header h2 {
+        font-size: clamp(21px, 3vw, 25px);
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+    }
+
+    .topbar-actions {
+        width: auto;
+        max-width: 100%;
+        flex: 0 1 auto;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: 8px;
+    }
+
+    .topbar-actions .control-select {
+        min-width: 0;
+        max-width: 190px;
+    }
+
+    .stats-grid,
+    .content-grid,
+    .report-findings-grid,
+    .report-metric-grid,
+    .report-highlights-grid {
+        min-width: 0;
+    }
+
+    .stats-grid > *,
+    .content-grid > *,
+    .report-findings-grid > *,
+    .report-metric-grid > *,
+    .report-highlights-grid > * {
+        min-width: 0;
+    }
+
+    .location-section {
+        gap: 13px;
+    }
+
+    .location-section > div {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .location-section h3 {
+        overflow-wrap: anywhere;
+    }
+
+    .location-section .btn,
+    .location-section > a {
+        max-width: 100%;
+        white-space: normal;
+    }
+
+    .card-heading {
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 9px;
+    }
+
+    .card-heading > div {
+        min-width: 0;
+        flex: 1 1 220px;
+    }
+
+    .card-heading h3,
+    .card-heading p,
+    .report-finding-item p,
+    .environment-provenance-item,
+    .metric-chart-note {
+        overflow-wrap: anywhere;
+    }
+
+    .environment-selector-form,
+    .report-run-form {
+        width: 100%;
+    }
+
+    .environment-selector-form > div,
+    .report-run-form > div {
+        min-width: 0;
+    }
+
+    .environment-selector-form .btn,
+    .report-run-form .btn {
+        max-width: 100%;
+        white-space: normal;
+    }
+
+    .interactive-map,
+    .map-card .interactive-map {
+        width: 100%;
+        min-width: 0;
+        height: clamp(320px, 55vh, 440px);
+    }
+
+    .interactive-map iframe {
+        display: block;
+        width: 100% !important;
+        min-width: 0;
+    }
+
+    .environment-history-chart,
+    .content-card svg,
+    .content-card canvas,
+    .content-card img {
+        max-width: 100%;
+    }
+
+    .report-table-wrap,
+    .content-card > div[style*="overflow-x:auto"],
+    .content-card > div[style*="overflow-x: auto"] {
+        max-width: 100%;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+    }
+
+    .report-table-wrap .table,
+    .content-card > div[style*="overflow-x"] > .table {
+        width: max-content;
+        min-width: 100%;
+    }
+
+    pre,
+    .code-block {
+        max-width: 100%;
+        overflow-x: auto;
+    }
+}
+
+@media (max-width: 520px) {
+    .main-content {
+        padding: 17px 12px calc(98px + env(safe-area-inset-bottom));
+    }
+
+    .topbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .topbar-actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .topbar-actions .control-select {
+        flex: 1 1 135px;
+        max-width: none;
+    }
+
+    .topbar h2,
+    .main-content > header h2 {
+        font-size: 22px;
+    }
+
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 9px;
+    }
+
+    .stat-card {
+        padding: 13px 11px;
+    }
+
+    .stat-card h2 {
+        font-size: clamp(19px, 6vw, 23px);
+        overflow-wrap: anywhere;
+    }
+
+    .content-card {
+        padding: 14px 12px;
+        border-radius: 15px;
+    }
+
+    .location-section {
+        padding: 15px 13px;
+    }
+
+    .location-section h3 {
+        font-size: 18px;
+    }
+
+    .report-coverage-grid,
+    .report-metric-grid,
+    .report-findings-grid,
+    .report-highlights-grid,
+    .environment-source-status-grid,
+    .environment-provenance,
+    .weather-snapshot-grid,
+    .map-coverage-grid,
+    .map-control-guide {
+        grid-template-columns: 1fr !important;
+    }
+
+    .environment-source-status {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .metric-chart-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding: 2px 1px 8px;
+        overscroll-behavior-x: contain;
+    }
+
+    .metric-chart-tab {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+
+    .metric-chart-panel-heading,
+    .metric-comparison-row-heading {
+        flex-wrap: wrap;
+    }
+
+    .metric-comparison-row-heading strong {
+        white-space: normal;
+    }
+
+    .interactive-map,
+    .map-card .interactive-map {
+        height: 340px;
+        min-height: 340px;
+    }
+
+    .risk-item {
+        grid-template-columns: minmax(65px, 80px) 38px minmax(0, 1fr) !important;
+        gap: 6px;
+    }
+
+    .sidebar-nav .nav-link,
+    .sidebar .nav-link {
+        flex-basis: 58px;
+        min-width: 58px;
+        font-size: 9px;
+    }
+
+    .sidebar-nav .nav-link span,
+    .sidebar .nav-link span {
+        max-width: 68px;
+    }
+}
+
+@media (max-width: 360px) {
+    .stats-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    .sidebar {
+        padding-right: 5px;
+        padding-left: 5px;
+    }
+
+    .sidebar-nav .nav-link,
+    .sidebar .nav-link {
+        flex-basis: 54px;
+        min-width: 54px;
+        font-size: 8px;
+    }
+}
+
