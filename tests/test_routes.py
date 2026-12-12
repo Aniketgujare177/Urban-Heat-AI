@@ -1767,6 +1767,31 @@ def test_city_comparison_renders_independent_metric_leaderboards(client, monkeyp
     assert "Missing readings are excluded" in html
 
 
+def test_area_analysis_selected_neighbourhood_renders_detail_page(client, monkeypatch):
+    monkeypatch.setattr(
+        routes,
+        "analyze_vegetation",
+        lambda **kwargs: {
+            "mean_ndvi": 0.42,
+            "vegetation_percentage": 32.5,
+            "satellite_date": "2026-12-08T05:00:00Z",
+            "source": "Test Sentinel-2",
+        },
+    )
+
+    response = client.get(
+        "/area-analysis?city=Nashik&area=College%20Road"
+    )
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "College Road — Area Details" in html
+    assert "21.1°C" in html
+    assert "Demonstration classification" in html
+    assert "Neighbourhood Location" in html
+    assert "Cooling Recommendations" in html
+
+
 def test_area_analysis_exposes_shared_language_and_theme_controls(client):
     response = client.get("/area-analysis?city=Nashik")
     assert response.status_code == 200
