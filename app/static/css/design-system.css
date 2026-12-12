@@ -2701,3 +2701,18 @@ html[data-theme="dark"] .environment-source-state.is-unavailable {
     }
 }
 
+/* Dark-theme contrast for Bootstrap utility text and feedback */
+html[data-theme="dark"] .text-secondary,
+html[data-theme="dark"] .text-body-secondary {
+    color: var(--muted) !important;
+}
+
+html[data-theme="dark"] .alert-warning {
+    border-color: rgba(245, 158, 11, 0.34) !important;
+    background: rgba(245, 158, 11, 0.12) !important;
+    color: #f6d28b !important;
+}
+
+html[data-theme="dark"] .alert-warning .alert-link {
+    color: #fde68a !important;
+}
