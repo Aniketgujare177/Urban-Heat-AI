@@ -204,7 +204,7 @@
                 </div>
                 <span class="status-tag">NO COMPOSITE SCORE</span>
             </div>
-            <div class="stats-grid">
+            <div class="stats-grid city-ranking-grid">
                 {% for board in rankings %}
                 <div class="stat-card">
                     <div class="stat-heading">{{ board.title }}</div>
@@ -212,12 +212,12 @@
                         {{ board.available_count }} of {{ summary.total_neighbourhoods }} neighbourhoods
                     </p>
                     {% if board["items"] %}
-                    <ol style="list-style:none;padding:0;margin:0;">
+                    <ol class="city-ranking-list" style="list-style:none;padding:0;margin:0;">
                         {% for item in board["items"] %}
-                        <li style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border-color,#e5e7eb);">
-                            <span style="width:25px;height:25px;min-width:25px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#e7f4ef;color:#087f5b;font-size:12px;font-weight:700;">{{ item.rank }}</span>
-                            <span style="flex:1;font-size:13px;font-weight:600;">{{ item.name }}</span>
-                            <strong style="font-size:13px;white-space:nowrap;">{{ item.value }} {{ board.unit }}</strong>
+                        <li class="city-ranking-row">
+                            <span class="city-ranking-position">{{ item.rank }}</span>
+                            <span class="city-ranking-name">{{ item.name }}</span>
+                            <strong class="city-ranking-value">{{ item.value }} {{ board.unit }}</strong>
                         </li>
                         {% endfor %}
                     </ol>
