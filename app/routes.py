@@ -869,7 +869,20 @@ def create_heat_map(city, locations=None, use_ai_predictions=False):
         force_separate_button=True,
     ).add_to(heat_map)
 
-    return heat_map._repr_html_()
+    # Folium's notebook iframe wrapper defaults to a 60% aspect-ratio
+    # container. Our responsive page already defines the map frame height,
+    # so let the iframe fill that frame instead of leaving blank space below.
+    map_html = heat_map._repr_html_()
+    folium_wrapper = (
+        '<div style="position:relative;width:100%;height:0;padding-bottom:60%;">'
+    )
+    full_height_wrapper = (
+        '<div style="position:relative;width:100%;height:100%;padding-bottom:0;">'
+    )
+    if folium_wrapper not in map_html:
+        raise RuntimeError("Unexpected Folium iframe wrapper; map sizing was not adjusted.")
+
+    return map_html.replace(folium_wrapper, full_height_wrapper, 1)
 
 
 # --------------------------------------------------
