@@ -74,7 +74,7 @@
                     <p data-i18n="profileChooseAreaDetail">Select an area to load current weather and satellite-derived environmental indicators.</p>
                 </div>
             </div>
-            <form class="environment-selector-form" method="get" action="{{ url_for('main.environmental_intelligence') }}">
+            <form class="environment-selector-form" data-loading-feedback method="get" action="{{ url_for('main.environmental_intelligence') }}">
                 <div style="min-width:180px;flex:1;">
                     <label class="form-label" for="city" data-i18n="profileCityLabel">City</label>
                     <select class="form-select" id="city" name="city">
@@ -274,7 +274,7 @@
                     <p data-i18n="profileHistorySubtitle">Quality-screened monthly Landsat overpass observations; this is not a monthly composite.</p>
                 </div>
             </div>
-            <form class="environment-history-form" method="get" action="{{ url_for('main.environmental_intelligence') }}"
+            <form class="environment-history-form" data-loading-feedback method="get" action="{{ url_for('main.environmental_intelligence') }}"
                   style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:16px;">
                 <input type="hidden" name="city" value="{{ selected_city }}">
                 <input type="hidden" name="area" value="{{ selected_area.name }}">
