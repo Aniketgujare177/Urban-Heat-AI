@@ -252,6 +252,8 @@ def test_responsive_design_system_supports_tablet_and_mobile_navigation():
     assert "scrollbar-color: var(--primary) transparent;" in css
     assert ".environment-history-form" in css
     assert ".city-comparison-settings-form" in css
+    assert "@media (min-width: 769px) and (max-width: 900px)" in css
+    assert "grid-template-columns: minmax(125px, 0.8fr) minmax(190px, 1.4fr) max-content;" in css
     assert ".city-ranking-grid" in css
     assert "grid-template-columns: minmax(0, 1fr) !important;" in css
     assert ".city-ranking-row" in css
