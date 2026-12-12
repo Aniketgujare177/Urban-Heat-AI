@@ -48,6 +48,32 @@
     <!-- Urban Heat AI Translation System -->
     <script src="{{ url_for('static', filename='js/translations.js') }}"></script>
 
+    <!-- Shared loading feedback for longer form submissions -->
+    <script>
+        document.addEventListener("submit", function (event) {
+            const form = event.target;
+            if (!(form instanceof HTMLFormElement) ||
+                !form.hasAttribute("data-loading-feedback")) {
+                return;
+            }
+
+            const button = event.submitter ||
+                form.querySelector('button[type="submit"]');
+            if (!(button instanceof HTMLButtonElement) || button.disabled) {
+                return;
+            }
+
+            form.setAttribute("aria-busy", "true");
+            button.disabled = true;
+            button.setAttribute("aria-busy", "true");
+
+            const spinner = document.createElement("span");
+            spinner.className = "spinner-border spinner-border-sm me-2";
+            spinner.setAttribute("aria-hidden", "true");
+            button.prepend(spinner);
+        });
+    </script>
+
     <!-- Theme Management -->
     <script>
         const savedTheme =
