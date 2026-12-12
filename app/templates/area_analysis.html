@@ -40,6 +40,18 @@
     <span>AI Predictions</span>
 </a>
 
+            <a href="{{ url_for('main.environmental_intelligence', city=selected_city|default('Nashik')) }}"
+               class="nav-link {% if request.endpoint == 'main.environmental_intelligence' %}active{% endif %}">
+                <i class="bi bi-globe2"></i>
+                <span>Environmental Profiles</span>
+            </a>
+
+            <a href="{{ url_for('main.city_comparison', city=selected_city|default('Nashik')) }}"
+               class="nav-link {% if request.endpoint == 'main.city_comparison' %}active{% endif %}">
+                <i class="bi bi-bar-chart-steps"></i>
+                <span>City Comparison</span>
+            </a>
+
             <a href="{{ url_for('main.recommendations') }}" class="nav-link">
     <i class="bi bi-lightbulb"></i>
     <span data-i18n="recommendations">Recommendations</span>
@@ -78,6 +90,25 @@
             <div>
                 <h2>Area Analysis</h2>
                 <p>Explore neighbourhood-level heat information.</p>
+            </div>
+
+            <div class="topbar-actions">
+                <select id="languageSelect"
+                        class="control-select"
+                        aria-label="Select language"
+                        data-i18n-aria="selectLanguage">
+                    <option value="en">English</option>
+                    <option value="mr">मराठी</option>
+                    <option value="hi">हिन्दी</option>
+                </select>
+
+                <button id="themeToggle"
+                        class="theme-button"
+                        type="button"
+                        aria-label="Toggle dark mode"
+                        data-i18n-aria="toggleTheme">
+                    <i id="themeIcon" class="bi bi-moon-stars"></i>
+                </button>
             </div>
 
         </header>
@@ -336,8 +367,8 @@
 
  <!-- LIVE TEMPERATURE -->
 <td>
-    {% if area.live_temp is not none %}
-        <strong>{{ area.live_temp }}°C</strong>
+    {% if selected_area.live_temp is not none %}
+        <strong>{{ selected_area.live_temp }}°C</strong>
         <span style="color:#10b981;">(Live)</span>
     {% else %}
         Unavailable
@@ -346,13 +377,13 @@
 
 <!-- SAMPLE TEMPERATURE -->
 <td>
-    {{ area.temp }}°C
+    {{ selected_area.temp }}°C
     <span class="text-muted">(Sample)</span>
 </td>
 
 <!-- HEAT RISK -->
 <td>
-    {{ area.risk }}
+    {{ selected_area.risk }}
 </td>
 
     <!-- FEELS LIKE -->

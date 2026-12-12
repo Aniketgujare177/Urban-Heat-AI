@@ -8,6 +8,11 @@ __pycache__/
 *.py[cod]
 *.pyo
 
+# Test and coverage artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+
 # Environment variables and secrets
 .env
 .env.*
@@ -19,3 +24,7 @@ __pycache__/
 *.log
 .DS_Store
 Thumbs.db
+
+# Generated real-world training dataset (re-creatable from source APIs)
+data/real_world_training_data.csv
+data/real_world_training_data.csv.tmp

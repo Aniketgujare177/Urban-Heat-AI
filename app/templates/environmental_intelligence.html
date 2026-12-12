@@ -1,0 +1,385 @@
+{% extends "base.html" %}
+
+{% block title %}Neighbourhood Environmental Intelligence | Urban Heat AI{% endblock %}
+
+{% block content %}
+<div class="dashboard-wrapper">
+    <aside class="sidebar">
+        <div class="brand">
+            <i class="bi bi-leaf-fill brand-icon"></i>
+            <span>Urban Heat AI</span>
+        </div>
+        <div class="sidebar-label">WORKSPACE</div>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('main.home') }}" class="nav-link"><i class="bi bi-grid-1x2"></i><span>Dashboard</span></a>
+            <a href="{{ url_for('main.heat_map') }}" class="nav-link"><i class="bi bi-map"></i><span>Heat Map</span></a>
+            <a href="{{ url_for('main.area_analysis') }}" class="nav-link"><i class="bi bi-bar-chart-line"></i><span>Area Analysis</span></a>
+            <a href="{{ url_for('main.predictions') }}" class="nav-link"><i class="bi bi-cpu"></i><span>AI Predictions</span></a>
+
+            <a href="{{ url_for('main.environmental_intelligence', city=selected_city|default('Nashik')) }}"
+               class="nav-link {% if request.endpoint == 'main.environmental_intelligence' %}active{% endif %}">
+                <i class="bi bi-globe2"></i>
+                <span>Environmental Profiles</span>
+            </a>
+
+            <a href="{{ url_for('main.city_comparison', city=selected_city|default('Nashik')) }}"
+               class="nav-link {% if request.endpoint == 'main.city_comparison' %}active{% endif %}">
+                <i class="bi bi-bar-chart-steps"></i>
+                <span>City Comparison</span>
+            </a>
+            <a href="{{ url_for('main.recommendations') }}" class="nav-link"><i class="bi bi-lightbulb"></i><span>Recommendations</span></a>
+            
+            <a href="{{ url_for('main.reports') }}" class="nav-link"><i class="bi bi-file-earmark-text"></i><span>Reports</span></a>
+        </nav>
+        <div class="sidebar-bottom">
+            <div class="sidebar-label">SYSTEM</div>
+            <a href="#" class="nav-link"><i class="bi bi-gear"></i><span>Settings</span></a>
+            <div class="project-version">Urban Heat AI v1.0</div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <h2 data-i18n="profilePageTitle">Neighbourhood Environmental Intelligence</h2>
+                <p data-i18n="profilePageSubtitle">Satellite land cover, surface temperature history and data-led cooling actions.</p>
+            </div>
+            <div class="topbar-actions">
+                <select id="languageSelect" class="control-select" aria-label="Select language" data-i18n-aria="selectLanguage">
+                    <option value="en">English</option>
+                    <option value="mr">मराठी</option>
+                    <option value="hi">हिन्दी</option>
+                </select>
+                <button id="themeToggle" class="theme-button" type="button" aria-label="Toggle dark mode">
+                    <i id="themeIcon" class="bi bi-moon-stars"></i>
+                </button>
+            </div>
+        </header>
+
+        <section class="location-section">
+            <div>
+                <span class="section-label" data-i18n="profileSelectedCity">SELECTED CITY</span>
+                <h3><i class="bi bi-geo-alt-fill"></i> {{ selected_city }}, Maharashtra</h3>
+                <p data-i18n="profileSelectionHint">Environmental measurements are loaded only after a neighbourhood is selected.</p>
+            </div>
+            <a class="btn btn-outline-secondary" href="{{ url_for('main.heat_map', city=selected_city, mode='ai') }}">
+                <i class="bi bi-arrow-left"></i> <span data-i18n="profileBackToMap">Back to AI heat map</span>
+            </a>
+        </section>
+
+        <section class="content-card" style="margin-bottom:24px;">
+            <div class="card-heading">
+                <div>
+                    <h3><i class="bi bi-geo"></i> <span data-i18n="profileChooseArea">Choose a neighbourhood</span></h3>
+                    <p data-i18n="profileChooseAreaDetail">Select an area to load current weather and satellite-derived environmental indicators.</p>
+                </div>
+            </div>
+            <form class="environment-selector-form" data-loading-feedback method="get" action="{{ url_for('main.environmental_intelligence') }}">
+                <div style="min-width:180px;flex:1;">
+                    <label class="form-label" for="city" data-i18n="profileCityLabel">City</label>
+                    <select class="form-select" id="city" name="city">
+                        {% for city in cities %}
+                        <option value="{{ city }}" {% if city == selected_city %}selected{% endif %}>{{ city }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div style="min-width:220px;flex:2;">
+                    <label class="form-label" for="area" data-i18n="profileAreaLabel">Neighbourhood</label>
+                    <select class="form-select" id="area" name="area" required>
+                        <option value="" data-i18n="profileSelectAreaOption">Select neighbourhood</option>
+                        {% for area in locations %}
+                        <option value="{{ area.name }}" {% if area.name == selected_area_name %}selected{% endif %}>{{ area.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button class="btn btn-success" type="submit">
+                    <i class="bi bi-search"></i> <span data-i18n="profileLoadButton">Load environmental profile</span>
+                </button>
+            </form>
+        </section>
+
+        {% if selected_area %}
+        <section class="content-card environment-profile-card" style="margin-bottom:24px;">
+            <div class="card-heading">
+                <div>
+                    <h3 class="environment-profile-title">{{ selected_area.name }} — Environmental profile</h3>
+                    <p data-i18n="profileSummarySubtitle">Neighbourhood-scale observations from live weather and satellite products.</p>
+                </div>
+                {% if prediction %}
+                <span class="status-tag">EXPERIMENTAL MODEL: {{ prediction.risk|upper }}</span>
+                {% else %}
+                <span class="status-tag">MODEL RESULT UNAVAILABLE</span>
+                {% endif %}
+            </div>
+
+            {% if source_errors %}
+            <div class="alert alert-warning" role="alert">
+                {% for error in source_errors %}<div>{{ error }}</div>{% endfor %}
+                Missing sources remain unavailable; no substitute values are used.
+            </div>
+            {% endif %}
+
+            <div class="environment-source-overview">
+                <div class="environment-source-overview-heading">
+                    <div>
+                        <strong data-i18n="profileSourceAvailability">Source availability</strong>
+                        <p data-i18n="profileSourceAvailabilityDetail">Each measurement is checked independently. Missing data is never replaced with a sample value.</p>
+                    </div>
+                    <span class="environment-source-count">4 <span data-i18n="profileSourcesChecked">sources checked</span></span>
+                </div>
+                <div class="environment-source-status-grid">
+                    <div class="environment-source-status">
+                        <span class="environment-source-name"><i class="bi bi-cloud-sun"></i><span data-i18n="profileWeatherSource">Live weather</span></span>
+                        {% if weather and weather.is_live and weather.temperature is not none %}
+                            <span class="environment-source-state is-available"><i class="bi bi-check-circle-fill"></i><span data-i18n="profileAvailable">Available</span></span>
+                        {% else %}
+                            <span class="environment-source-state is-unavailable"><i class="bi bi-dash-circle"></i><span data-i18n="profileUnavailable">Unavailable</span></span>
+                        {% endif %}
+                    </div>
+                    <div class="environment-source-status">
+                        <span class="environment-source-name"><i class="bi bi-tree"></i><span data-i18n="profileVegetationSource">Sentinel-2 vegetation</span></span>
+                        {% if vegetation_data and vegetation_data.vegetation_percentage is not none %}
+                            <span class="environment-source-state is-available"><i class="bi bi-check-circle-fill"></i><span data-i18n="profileAvailable">Available</span></span>
+                        {% else %}
+                            <span class="environment-source-state is-unavailable"><i class="bi bi-dash-circle"></i><span data-i18n="profileUnavailable">Unavailable</span></span>
+                        {% endif %}
+                    </div>
+                    <div class="environment-source-status">
+                        <span class="environment-source-name"><i class="bi bi-buildings"></i><span data-i18n="profileBuiltUpSource">ESA WorldCover</span></span>
+                        {% if built_up_data and built_up_data.built_up_percentage is not none %}
+                            <span class="environment-source-state is-available"><i class="bi bi-check-circle-fill"></i><span data-i18n="profileAvailable">Available</span></span>
+                        {% else %}
+                            <span class="environment-source-state is-unavailable"><i class="bi bi-dash-circle"></i><span data-i18n="profileUnavailable">Unavailable</span></span>
+                        {% endif %}
+                    </div>
+                    <div class="environment-source-status">
+                        <span class="environment-source-name"><i class="bi bi-thermometer-half"></i><span data-i18n="profileLandsatSource">Landsat surface temperature</span></span>
+                        {% if lst_data and lst_data.mean_lst_c is not none %}
+                            <span class="environment-source-state is-available"><i class="bi bi-check-circle-fill"></i><span data-i18n="profileAvailable">Available</span></span>
+                        {% else %}
+                            <span class="environment-source-state is-unavailable"><i class="bi bi-dash-circle"></i><span data-i18n="profileUnavailable">Unavailable</span></span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="stats-grid environment-metric-grid">
+                <div class="stat-card">
+                    <div class="stat-heading"><span data-i18n="profileLiveAirTemperature">Live air temperature</span><i class="bi bi-thermometer-half"></i></div>
+                    {% if weather and weather.is_live and weather.temperature is not none %}
+                    <h2>{{ weather.temperature }}°C</h2>
+                    <p><span data-i18n="profileUpdated">Updated</span> {{ weather.time }} · {{ weather.source }}</p>
+                    {% else %}
+                    <h2>—</h2><p data-i18n="profileWeatherUnavailable">Live weather unavailable</p>
+                    {% endif %}
+                </div>
+                <div class="stat-card">
+                    <div class="stat-heading"><span data-i18n="profileVegetationMetric">Vegetation coverage</span><i class="bi bi-tree"></i></div>
+                    {% if vegetation_data and vegetation_data.vegetation_percentage is not none %}
+                    <h2>{{ vegetation_data.vegetation_percentage }}%</h2>
+                    <p><span data-i18n="profileMeanNdvi">Mean NDVI</span> {{ vegetation_data.mean_ndvi }} · Sentinel-2 L2A</p>
+                    {% else %}
+                    <h2>—</h2><p data-i18n="profileVegetationUnavailable">Sentinel-2 data unavailable</p>
+                    {% endif %}
+                </div>
+                <div class="stat-card">
+                    <div class="stat-heading"><span data-i18n="profileBuiltUpMetric">Built-up coverage</span><i class="bi bi-buildings"></i></div>
+                    {% if built_up_data and built_up_data.built_up_percentage is not none %}
+                    <h2>{{ built_up_data.built_up_percentage }}%</h2>
+                    <p>ESA WorldCover {{ built_up_data.dataset_year }} {{ built_up_data.product_version }}</p>
+                    {% else %}
+                    <h2>—</h2><p data-i18n="profileBuiltUpUnavailable">WorldCover data unavailable</p>
+                    {% endif %}
+                </div>
+                <div class="stat-card">
+                    <div class="stat-heading"><span data-i18n="profileLandsatMetric">Landsat surface temperature</span><i class="bi bi-thermometer-sun"></i></div>
+                    {% if lst_data and lst_data.mean_lst_c is not none %}
+                    <h2>{{ lst_data.mean_lst_c }}°C</h2>
+                    <p>{% if lst_data.p90_lst_c is not none %}<span data-i18n="profileP90">P90</span> {{ lst_data.p90_lst_c }}°C · {% endif %}{% if lst_data.observation_date %}{{ lst_data.observation_date[:10] }}{% else %}<span data-i18n="profileDateUnavailable">Observation date unavailable</span>{% endif %}</p>
+                    {% else %}
+                    <h2>—</h2><p data-i18n="profileLandsatUnavailable">Usable Landsat scene unavailable</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="environment-provenance">
+                {% if vegetation_data %}
+                <article class="environment-provenance-item">
+                    <span class="environment-provenance-label" data-i18n="profileVegetationProvenance">VEGETATION PROVENANCE</span>
+                    <strong>{{ vegetation_data.source }}</strong>
+                    <span>{% if vegetation_data.satellite_date %}<span data-i18n="profileAcquired">Acquired</span> {{ vegetation_data.satellite_date[:10] }}{% else %}<span data-i18n="profileDateUnavailable">Acquisition date unavailable</span>{% endif %}</span>
+                    <span><span data-i18n="profileCloudCover">Cloud cover</span>: {{ vegetation_data.cloud_cover if vegetation_data.cloud_cover is not none else "not reported" }}{% if vegetation_data.cloud_cover is not none %}%{% endif %}</span>
+                </article>
+                {% endif %}
+                {% if built_up_data %}
+                <article class="environment-provenance-item">
+                    <span class="environment-provenance-label" data-i18n="profileBuiltUpProvenance">BUILT-UP PROVENANCE</span>
+                    <strong>{{ built_up_data.source }}</strong>
+                    <span><span data-i18n="profileReferenceYear">Reference year</span>: {{ built_up_data.dataset_year }} · {{ built_up_data.product_version }}</span>
+                    <span>{{ built_up_data.spatial_resolution_m }} m <span data-i18n="profileReferenceResolution">reference map resolution</span></span>
+                </article>
+                {% endif %}
+                {% if lst_data %}
+                <article class="environment-provenance-item">
+                    <span class="environment-provenance-label" data-i18n="profileLandsatProvenance">LANDSAT PROVENANCE</span>
+                    <strong>{{ lst_data.source }}</strong>
+                    <span>{% if lst_data.observation_date %}<span data-i18n="profileObserved">Observed</span> {{ lst_data.observation_date[:10] }}{% else %}<span data-i18n="profileDateUnavailable">Observation date unavailable</span>{% endif %}</span>
+                    <span>{{ lst_data.valid_pixel_percentage }}% <span data-i18n="profileValidPixels">valid pixels</span> · 30 m <span data-i18n="profileProductGrid">product grid</span> / 100 m <span data-i18n="profileNativeThermal">native thermal resolution</span></span>
+                </article>
+                {% endif %}
+            </div>
+            {% if prediction %}
+            <p class="small text-secondary environment-model-note" style="margin-top:12px;">
+                <strong data-i18n="profileModelNoteLabel">Experimental model output:</strong>
+                {{ prediction.risk }} risk, {{ prediction.confidence }}% top-class probability.
+                <span data-i18n="profileModelNote">The model was trained on synthetic data and is not a validated real-world heat-risk assessment.</span>
+            </p>
+            {% endif %}
+        </section>
+
+        <section class="content-card environment-recommendations" style="margin-bottom:24px;">
+            <div class="card-heading">
+                <div>
+                    <h3><i class="bi bi-lightbulb"></i> <span data-i18n="profileRecommendationsTitle">Environmental recommendations</span></h3>
+                    <p>Actions are linked to the available measurements and transparent project screening rules.</p>
+                </div>
+            </div>
+            <div class="recommendation-list">
+                {% for item in recommendations %}
+                <div class="recommendation-item" style="align-items:flex-start;">
+                    <i class="bi bi-check-circle"></i>
+                    <div style="flex:1;">
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
+                            <h4 style="margin:0;">{{ item.title }}</h4>
+                            <span class="status-tag">{{ item.priority|upper }}</span>
+                        </div>
+                        <p style="margin-top:8px;">{{ item.action }}</p>
+                        <p class="small text-secondary" style="margin:4px 0 0;">
+                            <strong>Measurement basis:</strong> {{ item.basis }}
+                        </p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <p class="small text-secondary" style="margin-top:12px;">
+                The 25% vegetation and 50% built-up triggers are internal project
+                heuristics for screening, not official planning, health or engineering standards.
+            </p>
+        </section>
+
+        <section class="content-card environment-history-card" style="margin-bottom:24px;">
+            <div class="card-heading">
+                <div>
+                    <h3><i class="bi bi-graph-up"></i> <span data-i18n="profileHistoryTitle">Historical surface-temperature trend</span></h3>
+                    <p data-i18n="profileHistorySubtitle">Quality-screened monthly Landsat overpass observations; this is not a monthly composite.</p>
+                </div>
+            </div>
+            <form class="environment-history-form" data-loading-feedback method="get" action="{{ url_for('main.environmental_intelligence') }}"
+                  style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:16px;">
+                <input type="hidden" name="city" value="{{ selected_city }}">
+                <input type="hidden" name="area" value="{{ selected_area.name }}">
+                <input type="hidden" name="load_trends" value="1">
+                <div style="min-width:160px;">
+                    <label class="form-label" for="years" data-i18n="profileHistoryPeriod">History period</label>
+                    <select class="form-select" id="years" name="years">
+                        <option value="1" {% if selected_years == 1 %}selected{% endif %} data-i18n="profileOneYear">1 year</option>
+                        <option value="2" {% if selected_years == 2 %}selected{% endif %} data-i18n="profileTwoYears">2 years</option>
+                        <option value="3" {% if selected_years == 3 %}selected{% endif %} data-i18n="profileThreeYears">3 years</option>
+                    </select>
+                </div>
+                <button class="btn btn-outline-success" type="submit">
+                    <i class="bi bi-clock-history"></i> <span data-i18n="profileLoadHistory">Load Landsat history</span>
+                </button>
+            </form>
+
+            {% if history_error %}
+            <div class="alert alert-warning" role="alert">{{ history_error }}</div>
+            {% endif %}
+
+            {% if history_data %}
+            <p class="small text-secondary">
+                {{ history_data.months_with_data }} monthly observations from
+                {{ history_data.period_start }} to {{ history_data.period_end }}.
+                {{ history_data.months_without_usable_data|length }} months had no
+                usable scene at the configured 20% valid-pixel threshold.
+            </p>
+            {% if chart_points %}
+            <div style="width:100%;overflow-x:auto;">
+                <svg class="environment-history-chart" viewBox="0 0 1000 330" role="img"
+                     aria-label="Historical Landsat mean surface temperature by observation month"
+                     data-i18n-aria="profileChartAria"
+                     style="width:100%;min-width:560px;height:auto;">
+                    {% for tick in y_ticks %}
+                    <line x1="76" y1="{{ tick.y }}" x2="960" y2="{{ tick.y }}"
+                          class="environment-chart-gridline" stroke-dasharray="4 5" stroke-width="1"/>
+                    <text x="65" y="{{ tick.y + 4 }}" text-anchor="end"
+                          font-size="12" class="environment-chart-label">{{ tick.value }}°C</text>
+                    {% endfor %}
+                    {% for segment in chart_segments %}
+                    <polyline points="{{ segment }}" fill="none"
+                              class="environment-chart-series" stroke-width="3"
+                              stroke-linecap="round" stroke-linejoin="round"/>
+                    {% endfor %}
+                    {% for point in chart_points %}
+                    <circle cx="{{ point.x }}" cy="{{ point.y }}" r="4.5"
+                            class="environment-chart-point" stroke-width="2">
+                        <title>{{ point.month }} · {{ point.mean_lst_c }}°C · {{ point.scene_id }}</title>
+                    </circle>
+                    {% endfor %}
+                    {% for label in x_labels %}
+                    <text x="{{ label.x }}" y="300" text-anchor="middle"
+                          font-size="11" class="environment-chart-label">{{ label.label }}</text>
+                    {% endfor %}
+                    <line x1="76" y1="270" x2="960" y2="270" class="environment-chart-axis"/>
+                </svg>
+            </div>
+            {% endif %}
+
+            <h4 class="environment-comparison-title" data-i18n="profileSameMonthTitle">Same-calendar-month comparison</h4>
+            <p class="small text-secondary">
+                <span data-i18n="profileSameMonthDetail">Comparing matching months helps reduce seasonal mismatch. Changes are based on earliest and latest available observations for each month; missing values are not interpolated.</span>
+            </p>
+            <div style="overflow-x:auto;">
+                <table class="table table-sm align-middle">
+                    <thead><tr><th data-i18n="profileTableMonth">Month</th><th data-i18n="profileTableYears">Comparison years</th><th data-i18n="profileTableChange">Mean LST change</th></tr></thead>
+                    <tbody>
+                    {% for item in same_month_comparisons if item.change_c is not none %}
+                        <tr>
+                            <td>{{ item.month_name }}</td>
+                            <td>{{ item.comparison_start_year }}–{{ item.comparison_end_year }}</td>
+                            <td class="{% if item.change_c > 0 %}text-danger{% elif item.change_c < 0 %}text-success{% endif %}">
+                                {% if item.change_c > 0 %}+{% endif %}{{ item.change_c }}°C
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="3" class="text-secondary" data-i18n="profileNoMatchingMonths">No month has two or more matching-year observations in this period.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="small text-secondary">
+                <span data-i18n="profileChartFootnote">Each point is a single daytime Landsat overpass selected by valid-pixel coverage. It is not a monthly mean or continuous record; cloud, QA, acquisition timing and seasonal conditions affect comparability.</span>
+            </p>
+            {% else %}
+            <div class="environment-history-empty">
+                <i class="bi bi-calendar2-week"></i>
+                <strong data-i18n="profileHistoryNotLoaded">Historical analysis has not been loaded</strong>
+                <span data-i18n="profileHistoryNotLoadedDetail">Choose a 1–3 year period above to request quality-screened Landsat observations.</span>
+            </div>
+            {% endif %}
+        </section>
+
+        {% else %}
+        <section class="content-card environment-empty-state">
+            <div class="environment-empty-state-icon"><i class="bi bi-globe2"></i></div>
+            <h3 data-i18n="profileSelectArea">Select a neighbourhood to begin</h3>
+            <p data-i18n="profileSelectAreaDetail">The profile combines weather, vegetation, built-up cover and Landsat surface temperature where available.</p>
+        </section>
+        {% endif %}
+
+        <footer class="dashboard-footer">
+            Urban Heat AI © 2026 · Climate Intelligence Platform
+        </footer>
+    </main>
+</div>
+{% endblock %}
