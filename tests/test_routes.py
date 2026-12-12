@@ -89,6 +89,16 @@ def test_main_pages_render(client, path):
     assert response.status_code == 200
 
 
+def test_recommendations_navigation_link_is_well_formed_on_mobile_dock(client):
+    response = client.get("/recommendations?city=Nashik")
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert 'href="/recommendations" class="nav-link active">' in html
+    assert '<i class="bi bi-lightbulb"></i>' in html
+    assert "<span>Recommendations</span>" in html
+
+
 def test_city_query_falls_back_to_supported_city(client):
     response = client.get("/?city=NotARealCity")
     assert response.status_code == 200
@@ -239,6 +249,9 @@ def test_responsive_design_system_supports_tablet_and_mobile_navigation():
     assert "flex: 0 0 68px;" in css
     assert "-webkit-line-clamp: 2;" in css
     assert "scrollbar-color: var(--primary) transparent;" in css
+    assert ".environment-history-form" in css
+    assert ".city-comparison-settings-form" in css
+    assert "grid-template-columns: minmax(0, 1fr);" in css
 
 
 def test_dashboard_weather_snapshot_uses_only_finite_live_observations():
