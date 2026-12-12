@@ -100,6 +100,28 @@ def test_recommendations_navigation_link_is_well_formed_on_mobile_dock(client):
     assert "<span>Recommendations</span>" in html
 
 
+def test_shared_loading_feedback_is_added_to_long_running_forms():
+    root = Path(__file__).resolve().parents[1] / "app" / "templates"
+    base = (root / "base.html").read_text(encoding="utf-8")
+    environmental = (root / "environmental_intelligence.html").read_text(encoding="utf-8")
+    predictions = (root / "predictions.html").read_text(encoding="utf-8")
+    comparison = (root / "city_comparison.html").read_text(encoding="utf-8")
+    reports = (root / "reports.html").read_text(encoding="utf-8")
+
+    assert 'form.hasAttribute("data-loading-feedback")' in base
+    assert 'form.setAttribute("aria-busy", "true")' in base
+    assert 'button.setAttribute("aria-busy", "true")' in base
+    assert 'spinner.className = "spinner-border spinner-border-sm me-2"' in base
+
+    assert 'class="environment-selector-form" data-loading-feedback' in environmental
+    assert 'class="environment-history-form" data-loading-feedback' in environmental
+    assert 'method="GET" data-loading-feedback' in predictions
+    assert 'method="POST" data-loading-feedback' in predictions
+    assert 'class="city-comparison-settings-form" data-loading-feedback' in comparison
+    assert 'class="report-run-form" data-loading-feedback' in reports
+    assert 'data-i18n="reportGenerateButton"' in reports
+
+
 def test_brand_favicon_is_served_and_linked_from_workspace_pages(client):
     page = client.get("/")
 
