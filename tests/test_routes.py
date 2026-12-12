@@ -60,6 +60,11 @@ def test_translation_script_is_served_with_three_locales(client):
     assert "pageTextTranslations" in script
     assert "mr:" in script
     assert "hi:" in script
+    assert "Object.entries(translations.en)" in script
+    assert "translations.mr[key]" in script
+    assert "translations.hi[key]" in script
+    assert "pageTextTranslations[englishText]" in script
+    assert "Object.prototype.hasOwnProperty.call(pageTextTranslations, englishText)" in script
     assert "ऐतिहासिक भूपृष्ठ तापमान" in script
     assert "ऐतिहासिक भूमि सतह तापमान" in script
     assert "Satellite Environmental Analysis" in script
