@@ -807,6 +807,8 @@ def test_heat_map_exposes_switchable_basemaps_and_risk_overlay(client):
     assert "L.control.layers" in html
     assert "leaflet.fullscreen" in html
     assert "fitBounds" in html
+    assert "height:100%;padding-bottom:0;" in html
+    assert "height:0;padding-bottom:60%;" not in html
 
 
 def test_heat_map_data_coverage_counts_only_live_and_provenanced_inputs():
