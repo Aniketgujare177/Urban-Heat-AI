@@ -252,6 +252,20 @@ def test_responsive_design_system_supports_tablet_and_mobile_navigation():
     assert "scrollbar-color: var(--primary) transparent;" in css
     assert ".environment-history-form" in css
     assert ".city-comparison-settings-form" in css
+    assert ".city-ranking-grid" in css
+    assert "grid-template-columns: minmax(0, 1fr) !important;" in css
+    assert ".city-ranking-row" in css
+    assert "grid-template-columns: 25px minmax(0, 1fr) max-content;" in css
+
+    city_template_path = (
+        Path(__file__).resolve().parents[1]
+        / "app"
+        / "templates"
+        / "city_comparison.html"
+    )
+    city_template = city_template_path.read_text(encoding="utf-8")
+    assert 'class="stats-grid city-ranking-grid"' in city_template
+    assert 'class="city-ranking-value"' in city_template
     assert "grid-template-columns: minmax(0, 1fr);" in css
 
 
