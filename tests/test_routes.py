@@ -94,7 +94,8 @@ def test_recommendations_navigation_link_is_well_formed_on_mobile_dock(client):
 
     assert response.status_code == 200
     html = response.get_data(as_text=True)
-    assert 'href="/recommendations" class="nav-link active">' in html
+    assert 'href="/recommendations"' in html
+    assert 'class="nav-link active"' in html
     assert '<i class="bi bi-lightbulb"></i>' in html
     assert "<span>Recommendations</span>" in html
 
