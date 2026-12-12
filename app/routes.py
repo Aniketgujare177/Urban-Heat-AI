@@ -2612,6 +2612,14 @@ def download_report():
         fontSize=8,
         leading=11,
     )
+    table_header_style = ParagraphStyle(
+        "EnvironmentalReportTableHeader",
+        parent=small_style,
+        fontName="Helvetica-Bold",
+        textColor=colors.white,
+        fontSize=7,
+        leading=8,
+    )
 
     def display_value(value, suffix=""):
         return f"{value}{suffix}" if value is not None else "Not available"
@@ -2699,9 +2707,11 @@ def download_report():
     ))
 
     story.append(Paragraph("5. Independent metric highlights", heading_style))
-    highlights = [
-        ["Metric", "Highest / lowest available neighbourhood", "Value"],
-    ]
+    highlights = [[
+        Paragraph("Metric", table_header_style),
+        Paragraph("Highest / lowest<br/>available neighbourhood", table_header_style),
+        Paragraph("Value", table_header_style),
+    ]]
     for key in ("temperature", "vegetation", "built_up", "intensity"):
         board = next((item for item in rankings if item["key"] == key), None)
         entries = board.get("items", []) if board else []
