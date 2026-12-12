@@ -100,6 +100,20 @@ def test_recommendations_navigation_link_is_well_formed_on_mobile_dock(client):
     assert "<span>Recommendations</span>" in html
 
 
+def test_brand_favicon_is_served_and_linked_from_workspace_pages(client):
+    page = client.get("/")
+
+    assert page.status_code == 200
+    html = page.get_data(as_text=True)
+    assert 'rel="icon" type="image/svg+xml"' in html
+    assert "/static/favicon.svg" in html
+
+    favicon = client.get("/static/favicon.svg")
+    assert favicon.status_code == 200
+    assert favicon.mimetype == "image/svg+xml"
+    assert "<svg" in favicon.get_data(as_text=True)
+
+
 def test_city_query_falls_back_to_supported_city(client):
     response = client.get("/?city=NotARealCity")
     assert response.status_code == 200
