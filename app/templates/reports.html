@@ -68,7 +68,7 @@
                     <span class="status-tag" data-i18n="reportOnDemandStatus">ON-DEMAND ANALYSIS</span>
                 {% endif %}
             </div>
-            <form id="city-report-form" class="report-run-form" method="get" action="{{ url_for('main.reports') }}">
+            <form id="city-report-form" class="report-run-form" data-loading-feedback method="get" action="{{ url_for('main.reports') }}">
                 <div>
                     <label class="form-label" for="report-city" data-i18n="reportCityLabel">City</label>
                     <select class="form-select" id="report-city" name="city">
@@ -306,17 +306,3 @@
 </div>
 {% endblock %}
 
-{% block extra_js %}
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-    const form = document.getElementById("city-report-form");
-    const button = document.getElementById("generate-city-report");
-    if (form && button) {
-        form.addEventListener("submit", function () {
-            button.disabled = true;
-            button.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Generating city report…';
-        });
-    }
-});
-</script>
-{% endblock %}
