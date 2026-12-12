@@ -88,7 +88,7 @@
                     <p>Choose a supported city. External weather and satellite measurements are fetched only after you run the comparison.</p>
                 </div>
             </div>
-            <form id="city-comparison-form" class="city-comparison-settings-form" method="get"
+            <form id="city-comparison-form" class="city-comparison-settings-form" data-loading-feedback method="get"
                   action="{{ url_for('main.city_comparison') }}"
                   style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;">
                 <div style="min-width:220px;flex:1;">
@@ -417,16 +417,6 @@
 {% block extra_js %}
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-    const form = document.getElementById("city-comparison-form");
-    const runButton = document.getElementById("run-comparison-button");
-
-    if (form && runButton) {
-        form.addEventListener("submit", function () {
-            runButton.disabled = true;
-            runButton.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Fetching neighbourhood data…';
-        });
-    }
-
     const chartTabs = Array.from(document.querySelectorAll("[data-metric-chart-tab]"));
     const chartPanels = Array.from(document.querySelectorAll("[data-metric-chart-panel]"));
 
