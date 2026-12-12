@@ -235,6 +235,10 @@ def test_responsive_design_system_supports_tablet_and_mobile_navigation():
     assert "overflow-x: auto;" in css
     assert ".report-table-wrap" in css
     assert "@media (max-width: 360px)" in css
+    assert "flex: 0 1 auto;" in css
+    assert "flex: 0 0 68px;" in css
+    assert "-webkit-line-clamp: 2;" in css
+    assert "scrollbar-color: var(--primary) transparent;" in css
 
 
 def test_dashboard_weather_snapshot_uses_only_finite_live_observations():
