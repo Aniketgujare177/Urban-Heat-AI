@@ -873,16 +873,23 @@ def create_heat_map(city, locations=None, use_ai_predictions=False):
     # container. Our responsive page already defines the map frame height,
     # so let the iframe fill that frame instead of leaving blank space below.
     map_html = heat_map._repr_html_()
+    folium_outer_wrapper = '<div style="width:100%;">'
+    full_height_outer_wrapper = '<div style="width:100%;height:100%;">'
     folium_wrapper = (
         '<div style="position:relative;width:100%;height:0;padding-bottom:60%;">'
     )
     full_height_wrapper = (
         '<div style="position:relative;width:100%;height:100%;padding-bottom:0;">'
     )
-    if folium_wrapper not in map_html:
+    if folium_outer_wrapper not in map_html or folium_wrapper not in map_html:
         raise RuntimeError("Unexpected Folium iframe wrapper; map sizing was not adjusted.")
 
-    return map_html.replace(folium_wrapper, full_height_wrapper, 1)
+    # Both wrapper ancestors need explicit heights. Setting only the inner
+    # wrapper to height:100% leaves it resolving against an auto-height parent,
+    # which collapses the iframe to a thin strip on responsive browsers.
+    map_html = map_html.replace(folium_outer_wrapper, full_height_outer_wrapper, 1)
+    map_html = map_html.replace(folium_wrapper, full_height_wrapper, 1)
+    return map_html
 
 
 # --------------------------------------------------
