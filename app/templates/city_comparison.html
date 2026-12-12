@@ -200,6 +200,16 @@
                 <h2>City-wide Environmental Comparison</h2>
                 <p>Compare live weather, satellite land cover and experimental AI indicators across neighbourhoods.</p>
             </div>
+            <div class="topbar-actions">
+                <select id="languageSelect" class="control-select" aria-label="Select language" data-i18n-aria="selectLanguage">
+                    <option value="en">English</option>
+                    <option value="mr">मराठी</option>
+                    <option value="hi">हिन्दी</option>
+                </select>
+                <button id="themeToggle" class="theme-button" type="button" aria-label="Toggle dark mode" data-i18n-aria="toggleTheme">
+                    <i id="themeIcon" class="bi bi-moon-stars"></i>
+                </button>
+            </div>
         </header>
 
         <section class="location-section">
@@ -303,9 +313,9 @@
                 </div>
             </div>
 
-            <div style="margin-top:18px;padding:16px;border:1px solid var(--border-color,#e5e7eb);border-radius:12px;">
+            <div style="margin-top:18px;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--primary-soft);color:var(--text);">
                 <strong>Experimental AI risk distribution</strong>
-                <div style="display:flex;height:14px;border-radius:99px;overflow:hidden;background:#e5e7eb;margin-top:12px;">
+                <div style="display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--border);margin-top:12px;">
                     {% if summary.predicted_count > 0 %}
                     <div title="High Risk" style="width:{{ summary.high_count / summary.predicted_count * 100 }}%;background:#dc3545;"></div>
                     <div title="Medium Risk" style="width:{{ summary.medium_count / summary.predicted_count * 100 }}%;background:#f59e0b;"></div>
@@ -529,7 +539,7 @@
         {% else %}
         <section class="content-card">
             <div style="padding:28px 12px;text-align:center;">
-                <i class="bi bi-bar-chart-steps" style="font-size:42px;color:#0f766e;"></i>
+                <i class="bi bi-bar-chart-steps" style="font-size:42px;color:var(--primary);"></i>
                 <h3 style="margin-top:12px;">Ready to compare neighbourhoods</h3>
                 <p class="text-secondary">
                     Run the comparison to fetch current weather and satellite
