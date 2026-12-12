@@ -274,7 +274,7 @@
                     <p data-i18n="profileHistorySubtitle">Quality-screened monthly Landsat overpass observations; this is not a monthly composite.</p>
                 </div>
             </div>
-            <form method="get" action="{{ url_for('main.environmental_intelligence') }}"
+            <form class="environment-history-form" method="get" action="{{ url_for('main.environmental_intelligence') }}"
                   style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:16px;">
                 <input type="hidden" name="city" value="{{ selected_city }}">
                 <input type="hidden" name="area" value="{{ selected_area.name }}">
