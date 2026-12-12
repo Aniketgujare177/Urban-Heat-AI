@@ -52,6 +52,7 @@ const translations = {
         recommendationThree: "Develop green spaces and urban gardens.",
         footer: "Climate Intelligence Platform",
         selectLanguage: "Select language",
+        toggleTheme: "Toggle dark mode",
         selectCity: "Select city",
         weatherSnapshotTitle: "Neighbourhood Weather Snapshot",
         weatherSnapshotDescription: "Live air-temperature readings across configured neighbourhoods",
@@ -285,6 +286,7 @@ const translations = {
         recommendationThree: "हिरवीगार जागा आणि शहरी उद्याने विकसित करा.",
         footer: "हवामान माहिती प्लॅटफॉर्म",
         selectLanguage: "भाषा निवडा",
+        toggleTheme: "डार्क मोड बदला",
         selectCity: "शहर निवडा",
         weatherSnapshotTitle: "वस्तीतील हवामानाचा आढावा",
         weatherSnapshotDescription: "निवडलेल्या वस्त्यांमधील हवेच्या तापमानाची थेट निरीक्षणे",
@@ -518,6 +520,7 @@ const translations = {
         recommendationThree: "हरित क्षेत्र और शहरी उद्यान विकसित करें।",
         footer: "जलवायु सूचना प्लेटफॉर्म",
         selectLanguage: "भाषा चुनें",
+        toggleTheme: "डार्क मोड बदलें",
         selectCity: "शहर चुनें",
         weatherSnapshotTitle: "मोहल्ला मौसम अवलोकन",
         weatherSnapshotDescription: "चयनित मोहल्लों में हवा के तापमान के लाइव अवलोकन",
@@ -1212,7 +1215,7 @@ function translateUnmarkedPageText(language) {
 
         const countConnector = language === "mr" ? "पैकी" : "में से";
         translatedText = translatedText.replace(
-            /(\\d+(?:\\.\\d+)?)\\s+of\\s+(\\d+(?:\\.\\d+)?)/gi,
+            /(\d+(?:\.\d+)?)\s+of\s+(\d+(?:\.\d+)?)/gi,
             `$1 ${countConnector} $2`
         );
 
