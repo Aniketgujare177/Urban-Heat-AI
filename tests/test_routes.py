@@ -821,7 +821,8 @@ def test_heat_map_exposes_switchable_basemaps_and_risk_overlay(client):
     assert "L.control.layers" in html
     assert "leaflet.fullscreen" in html
     assert "fitBounds" in html
-    assert "height:100%;padding-bottom:0;" in html
+    assert 'style="width:100%;height:100%;"' in html
+    assert 'style="position:relative;width:100%;height:100%;padding-bottom:0;"' in html
     assert "height:0;padding-bottom:60%;" not in html
 
 
