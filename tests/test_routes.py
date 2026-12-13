@@ -1788,7 +1788,8 @@ def test_area_analysis_selected_neighbourhood_renders_detail_page(client, monkey
     assert response.status_code == 200
     html = response.get_data(as_text=True)
     assert "College Road — Area Details" in html
-    assert "21.1°C" in html
+    assert "34.2°C" in html  # live temperature from the shared test fixture
+    assert "39°C" in html  # sample reference temperature from CITY_DATA
     assert "Demonstration classification" in html
     assert "Mean NDVI" in html
     assert "0.42" in html
