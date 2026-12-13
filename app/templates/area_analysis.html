@@ -490,39 +490,60 @@
             </p>
         </div>
 
-        <span class="status-tag">SATELLITE DATA</span>
+        {% if satellite %}
+            <span class="status-tag">SATELLITE DATA</span>
+        {% else %}
+            <span class="status-tag">DATA UNAVAILABLE</span>
+        {% endif %}
     </div>
 
-    <div class="stats-grid">
+    {% if satellite %}
 
-        <div class="stat-card">
-            <div class="stat-heading">Mean NDVI</div>
-            <h2>0.238</h2>
-            <p>Average vegetation index</p>
+        <div class="stats-grid">
+
+            <div class="stat-card">
+                <div class="stat-heading">Mean NDVI</div>
+                <h2>{{ satellite.mean_ndvi }}</h2>
+                <p>Average vegetation index</p>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-heading">Vegetation Coverage</div>
+                <h2>{{ satellite.vegetation_percentage }}%</h2>
+                <p>Valid clear-land pixels with NDVI greater than 0.3</p>
+            </div>
+
         </div>
 
-        <div class="stat-card">
-            <div class="stat-heading">Vegetation Coverage</div>
-            <h2>32.54%</h2>
-            <p>NDVI greater than 0.3</p>
+        {% if satellite.image %}
+            <div style="margin-top:20px;">
+                <img
+                    src="{{ url_for('static', filename=satellite.image) }}"
+                    alt="{{ selected_area.name }} Sentinel-2 NDVI vegetation map"
+                    style="width:100%; max-width:800px; display:block;
+                           margin:auto; border-radius:12px;"
+                    loading="lazy"
+                >
+            </div>
+        {% endif %}
+
+        <p style="font-size:12px; color:var(--muted); margin-top:15px;">
+            Source: {{ satellite.source }} |
+            Acquisition date: {{ satellite.satellite_date[:10] }} |
+            Location: {{ selected_area.name }}, {{ selected_city }}
+            {% if satellite.cloud_cover is not none %}
+                | Scene cloud cover: {{ satellite.cloud_cover }}%
+            {% endif %}
+        </p>
+
+    {% else %}
+
+        <div class="alert alert-warning" role="status">
+            {{ satellite_error or "Usable Sentinel-2 vegetation measurements are currently unavailable for this neighbourhood." }}
+            Missing satellite measurements are not replaced with sample values.
         </div>
 
-    </div>
-
-    <div style="margin-top:20px;">
-        <img
-            src="{{ url_for('static', filename='images/college_road_ndvi.png') }}"
-            alt="College Road satellite NDVI vegetation map"
-            style="width:100%; max-width:800px; display:block;
-                   margin:auto; border-radius:12px;"
-        >
-    </div>
-
-    <p style="font-size:12px; color:#8290a5; margin-top:15px;">
-        Source: Sentinel-2 L2A |
-        Acquisition date: 2 October 2026 |
-        Location: College Road, Nashik
-    </p>
+    {% endif %}
 
 </div>
 
