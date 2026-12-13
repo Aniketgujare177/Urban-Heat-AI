@@ -1775,6 +1775,8 @@ def test_area_analysis_selected_neighbourhood_renders_detail_page(client, monkey
             "mean_ndvi": 0.42,
             "vegetation_percentage": 32.5,
             "satellite_date": "2026-12-08T05:00:00Z",
+            "cloud_cover": 4.1,
+            "image": "images/ndvi_college_road.png",
             "source": "Test Sentinel-2",
         },
     )
@@ -1788,8 +1790,34 @@ def test_area_analysis_selected_neighbourhood_renders_detail_page(client, monkey
     assert "College Road — Area Details" in html
     assert "21.1°C" in html
     assert "Demonstration classification" in html
+    assert "Mean NDVI" in html
+    assert "0.42" in html
+    assert "32.5%" in html
+    assert "Test Sentinel-2" in html
+    assert "2026-12-08" in html
+    assert "images/ndvi_college_road.png" in html
     assert "Neighbourhood Location" in html
     assert "Cooling Recommendations" in html
+    assert "0.238" not in html
+    assert "college_road_ndvi.png" not in html
+
+
+def test_area_analysis_shows_unavailable_state_when_satellite_fails(client, monkeypatch):
+    def unavailable(**kwargs):
+        raise RuntimeError("No usable Sentinel-2 scene found")
+
+    monkeypatch.setattr(routes, "analyze_vegetation", unavailable)
+
+    response = client.get(
+        "/area-analysis?city=Nashik&area=College%20Road"
+    )
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "Satellite analysis is currently unavailable." in html
+    assert "Missing satellite measurements are not replaced with sample values." in html
+    assert "0.238" not in html
+    assert "college_road_ndvi.png" not in html
 
 
 def test_area_analysis_exposes_shared_language_and_theme_controls(client):
