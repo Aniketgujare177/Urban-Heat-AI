@@ -329,6 +329,10 @@ def test_responsive_design_system_supports_tablet_and_mobile_navigation():
     assert 'class="stats-grid city-ranking-grid"' in city_template
     assert 'class="city-ranking-value"' in city_template
     assert "grid-template-columns: minmax(0, 1fr);" in css
+    assert "/* Mobile dashboard overflow correction */" in css
+    assert ".topbar-actions .theme-button" in css
+    assert "align-self: stretch;" in css
+    assert ".weather-overview > .card-heading .status-tag" in css
 
 
 def test_dashboard_weather_snapshot_uses_only_finite_live_observations():
