@@ -1662,7 +1662,30 @@ def area_analysis():
             fill_opacity=0.7
         ).add_to(detail_map)
 
+        # Folium's notebook iframe wrapper defaults to a 60%-aspect-ratio
+        # container. Match the main Heat Map page and fill the responsive
+        # neighbourhood map frame instead of leaving blank space below.
         area_map = detail_map._repr_html_()
+        folium_outer_wrapper = '<div style="width:100%;">'
+        full_height_outer_wrapper = '<div style="width:100%;height:100%;">'
+        folium_wrapper = (
+            '<div style="position:relative;width:100%;height:0;padding-bottom:60%;">'
+        )
+        full_height_wrapper = (
+            '<div style="position:relative;width:100%;height:100%;padding-bottom:0;">'
+        )
+
+        if folium_outer_wrapper not in area_map or folium_wrapper not in area_map:
+            raise RuntimeError(
+                "Unexpected Folium iframe wrapper; neighbourhood map sizing was not adjusted."
+            )
+
+        area_map = area_map.replace(
+            folium_outer_wrapper, full_height_outer_wrapper, 1
+        )
+        area_map = area_map.replace(
+            folium_wrapper, full_height_wrapper, 1
+        )
 
         # 4. Cooling recommendations
         if selected_area["risk"] == "High":
