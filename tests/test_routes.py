@@ -1803,6 +1803,9 @@ def test_area_analysis_selected_neighbourhood_renders_detail_page(client, monkey
     assert "images/ndvi_college_road.png" in html
     assert "Neighbourhood Location" in html
     assert "Cooling Recommendations" in html
+    assert 'width:100%;height:100%;' in html
+    assert 'height:100%;padding-bottom:0;' in html
+    assert 'padding-bottom:60%;' not in html
     metrics_start = html.index("<!-- AREA STATISTICS -->")
     metrics_end = html.index("<!-- WEATHER SOURCE INFORMATION -->", metrics_start)
     detail_metrics = html[metrics_start:metrics_end]
