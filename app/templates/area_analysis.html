@@ -365,26 +365,31 @@
 
 <div class="stats-grid">
 
- <!-- LIVE TEMPERATURE -->
-<td>
-    {% if selected_area.live_temp is not none %}
-        <strong>{{ selected_area.live_temp }}°C</strong>
-        <span style="color:#10b981;">(Live)</span>
-    {% else %}
-        Unavailable
-    {% endif %}
-</td>
+    <!-- LIVE TEMPERATURE -->
+    <div class="stat-card">
+        <div class="stat-heading">
+            Live Temperature
+            <i class="bi bi-thermometer-half"></i>
+        </div>
 
-<!-- SAMPLE TEMPERATURE -->
-<td>
-    {{ selected_area.temp }}°C
-    <span class="text-muted">(Sample)</span>
-</td>
+        {% if weather and weather.is_live and weather.temperature is not none %}
+            <h2>{{ weather.temperature }}°C</h2>
+            <p>Current observed air temperature</p>
+        {% else %}
+            <h2>--</h2>
+            <p>Live temperature unavailable</p>
+        {% endif %}
+    </div>
 
-<!-- HEAT RISK -->
-<td>
-    {{ selected_area.risk }}
-</td>
+    <!-- SAMPLE REFERENCE TEMPERATURE -->
+    <div class="stat-card">
+        <div class="stat-heading">
+            Sample Reference Temperature
+            <i class="bi bi-thermometer-sun"></i>
+        </div>
+        <h2>{{ selected_area.temp }}°C</h2>
+        <p>Demonstration reference value, not a live measurement</p>
+    </div>
 
     <!-- FEELS LIKE -->
     <div class="stat-card">
