@@ -2716,3 +2716,69 @@ html[data-theme="dark"] .alert-warning {
 html[data-theme="dark"] .alert-warning .alert-link {
     color: #fde68a !important;
 }
+
+
+/* Mobile dashboard overflow correction */
+@media (max-width: 520px) {
+    .topbar {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .topbar-actions {
+        display: flex;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        flex: 1 1 100%;
+        align-self: stretch;
+        align-items: center;
+        flex-wrap: nowrap;
+        box-sizing: border-box;
+    }
+
+    .topbar-actions .control-select {
+        flex: 1 1 0;
+        width: 0;
+        min-width: 0;
+        max-width: none;
+    }
+
+    .topbar-actions .theme-button {
+        flex: 0 0 42px;
+        width: 42px;
+    }
+
+    .weather-overview,
+    .location-section,
+    .main-content > .stats-grid {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .weather-overview > .card-heading {
+        display: flex;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .weather-overview > .card-heading > div {
+        flex: 1 1 180px;
+        min-width: 0;
+    }
+
+    .weather-overview > .card-heading .status-tag {
+        flex: 0 1 auto;
+        max-width: 100%;
+        white-space: normal;
+    }
+
+    .weather-overview > .weather-highlight > div:first-child {
+        min-width: 0;
+    }
+}
