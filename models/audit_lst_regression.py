@@ -191,7 +191,7 @@ def run_audit(
         "so interpret it as a spatial-transfer diagnostic, not a future-time test."
     )
 
-    print("\\n" + "=" * 72)
+    print("\n" + "=" * 72)
     print("JOINT SPATIOTEMPORAL HOLDOUT — UNSEEN NEIGHBOURHOODS")
     print("=" * 72)
     neighbourhood_holdout = evaluate_spatiotemporal_holdout(
@@ -206,7 +206,7 @@ def run_audit(
         f"reserved dates: {len(neighbourhood_holdout.attrs['reserved_dates'])}"
     )
     print(neighbourhood_holdout.round(3).to_string(index=False))
-    print("\\nMean metrics across held-out neighbourhoods:")
+    print("\nMean metrics across held-out neighbourhoods:")
     print(summarize_fold_metrics(neighbourhood_holdout))
     if neighbourhood_holdout.attrs["skipped_groups"]:
         print(
@@ -214,7 +214,7 @@ def run_audit(
             + ", ".join(neighbourhood_holdout.attrs["skipped_groups"])
         )
 
-    print("\\n" + "=" * 72)
+    print("\n" + "=" * 72)
     print("JOINT SPATIOTEMPORAL HOLDOUT — UNSEEN CITIES")
     print("=" * 72)
     city_holdout = evaluate_spatiotemporal_holdout(
@@ -228,7 +228,7 @@ def run_audit(
         f"reserved dates: {len(city_holdout.attrs['reserved_dates'])}"
     )
     print(city_holdout.round(3).to_string(index=False))
-    print("\\nMean metrics across held-out cities:")
+    print("\nMean metrics across held-out cities:")
     print(summarize_fold_metrics(city_holdout))
     if city_holdout.attrs["skipped_groups"]:
         print(
@@ -237,7 +237,7 @@ def run_audit(
         )
 
     print(
-        "\\nThis joint diagnostic excludes the held-out group entirely from "
+        "\nThis joint diagnostic excludes the held-out group entirely from "
         "training and uses only earlier training dates. The reserved dates "
         "were inspected in earlier experiments, so this is not an untouched "
         "final test set."
