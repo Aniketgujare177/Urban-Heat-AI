@@ -166,16 +166,22 @@ def test_spatiotemporal_holdout_keeps_groups_and_dates_disjoint():
         coverage_threshold=80,
     )
 
-    assert metrics["held_out_group"].nunique() == 2
-    assert len(metrics) == 2 * 3
+    group_metrics = metrics[metrics["aggregation"] == "group"]
+    pooled_metrics = metrics[metrics["aggregation"] == "pooled"]
+
+    assert group_metrics["held_out_group"].nunique() == 2
+    assert len(group_metrics) == 2 * 3
+    assert len(pooled_metrics) == 3
     assert set(metrics["model"]) == {
         "Mean Baseline",
         "Ridge Seasonal",
         "RF Seasonal",
     }
-    assert (metrics["train_max_date"] < metrics["validation_min_date"]).all()
-    assert (metrics["train_rows"] > 0).all()
-    assert (metrics["validation_rows"] > 0).all()
+    assert (group_metrics["train_max_date"] < group_metrics["validation_min_date"]).all()
+    assert (group_metrics["train_rows"] > 0).all()
+    assert (group_metrics["validation_rows"] > 0).all()
+    assert (pooled_metrics["validation_rows"] == group_metrics.groupby("model")["validation_rows"].sum().values).all()
+    assert pooled_metrics["R2"].notna().all()
 
 
 def test_spatiotemporal_city_holdout_uses_unseen_cities():
@@ -193,9 +199,16 @@ def test_spatiotemporal_city_holdout_uses_unseen_cities():
         coverage_threshold=80,
     )
 
-    assert metrics["held_out_group"].nunique() == 2
-    assert (metrics["train_max_date"] < metrics["validation_min_date"]).all()
-    assert (metrics["train_groups"] == 1).all()
+    group_metrics = metrics[metrics["aggregation"] == "group"]
+    pooled_metrics = metrics[metrics["aggregation"] == "pooled"]
+
+    assert group_metrics["held_out_group"].nunique() == 2
+    assert len(pooled_metrics) == 3
+    assert (group_metrics["train_max_date"] < group_metrics["validation_min_date"]).all()
+    assert (group_metrics["train_rows"] > 0).all()
+    assert (pooled_metrics["validation_rows"] > 0).all()
+    assert (pooled_metrics["validation_groups"] == 2).all()
+
 
 
 def test_spatiotemporal_holdout_rejects_too_many_reserved_dates():
