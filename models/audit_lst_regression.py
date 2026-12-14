@@ -158,12 +158,12 @@ def run_audit(
             f"{neighbourhood_splits} grouped folds"
         )
         print(neighbourhood_metrics.round(3).to_string(index=False))
-        print("\\nMean and standard deviation across folds:")
+        print("\nMean and standard deviation across folds:")
         print(summarize_fold_metrics(neighbourhood_metrics))
     else:
         print("Skipped: at least two neighbourhood groups are required.")
 
-    print("\\n" + "=" * 72)
+    print("\n" + "=" * 72)
     print("SPATIAL GENERALIZATION — HELD-OUT CITIES")
     print("=" * 72)
     city_count = development["city"].nunique()
@@ -179,7 +179,7 @@ def run_audit(
             f"Groups: {city_count} cities; {city_splits} leave-city-out folds"
         )
         print(city_metrics.round(3).to_string(index=False))
-        print("\\nMean and standard deviation across folds:")
+        print("\nMean and standard deviation across folds:")
         print(summarize_fold_metrics(city_metrics))
     else:
         print("Skipped: at least two city groups are required.")
