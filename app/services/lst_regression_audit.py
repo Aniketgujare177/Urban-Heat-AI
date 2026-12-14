@@ -13,7 +13,7 @@ from sklearn.ensemble import RandomForestRegressor
 from sklearn.inspection import permutation_importance
 from sklearn.linear_model import Ridge
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-from sklearn.model_selection import TimeSeriesSplit
+from sklearn.model_selection import GroupKFold, TimeSeriesSplit
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -145,6 +145,136 @@ def build_temporal_date_splits(
         (set(dates[train_idx]), set(dates[valid_idx]))
         for train_idx, valid_idx in splitter.split(dates)
     ]
+
+
+
+def build_grouped_splits(
+    data: pd.DataFrame,
+    group_columns=("city", "area_name"),
+    n_splits: int = 4,
+) -> list[tuple[list[int], list[int], set[str], set[str]]]:
+    """Build deterministic folds that keep each spatial group in one side.
+
+    With ("city", "area_name"), validation neighbourhoods are entirely unseen
+    during training. With ("city",), each validation fold is an unseen city.
+    """
+    if not isinstance(data, pd.DataFrame):
+        raise TypeError("Dataset must be a pandas DataFrame.")
+    if data.empty:
+        raise ValueError("Dataset is empty.")
+
+    if isinstance(group_columns, str):
+        group_columns = (group_columns,)
+    else:
+        group_columns = tuple(group_columns)
+
+    if not group_columns:
+        raise ValueError("At least one grouping column is required.")
+
+    missing = [column for column in group_columns if column not in data.columns]
+    if missing:
+        raise ValueError(
+            "Dataset is missing grouping columns: " + ", ".join(missing)
+        )
+    if data[list(group_columns)].isna().any().any():
+        raise ValueError("Grouping columns must not contain missing values.")
+    if n_splits < 2:
+        raise ValueError("n_splits must be at least 2.")
+
+    groups = data[list(group_columns)].astype(str).agg(" | ".join, axis=1)
+    unique_group_count = int(groups.nunique())
+    if unique_group_count < n_splits:
+        raise ValueError(
+            f"Need at least {n_splits} unique groups; found {unique_group_count}."
+        )
+
+    splitter = GroupKFold(n_splits=n_splits)
+    folds = []
+    for train_indices, validation_indices in splitter.split(
+        data, groups=groups.to_numpy()
+    ):
+        train_groups = set(groups.iloc[train_indices])
+        validation_groups = set(groups.iloc[validation_indices])
+
+        if train_groups & validation_groups:
+            raise RuntimeError("Grouped fold contains overlapping spatial groups.")
+
+        folds.append((
+            train_indices.tolist(),
+            validation_indices.tolist(),
+            train_groups,
+            validation_groups,
+        ))
+
+    return folds
+
+
+def evaluate_grouped_cv(
+    development: pd.DataFrame,
+    group_columns=("city", "area_name"),
+    n_splits: int = 4,
+    coverage_threshold: float = 20.0,
+) -> pd.DataFrame:
+    """Evaluate the regression models on entirely held-out spatial groups.
+
+    This measures transfer to unseen neighbourhoods or cities. It is a spatial
+    diagnostic, not a forward-in-time test: acquisition dates can overlap
+    between training and validation groups.
+    """
+    if not 0 <= coverage_threshold <= 100:
+        raise ValueError("coverage_threshold must be between 0 and 100.")
+
+    folds = build_grouped_splits(
+        development,
+        group_columns=group_columns,
+        n_splits=n_splits,
+    )
+    fold_rows = []
+
+    for fold_number, (
+        train_indices,
+        validation_indices,
+        train_groups,
+        validation_groups,
+    ) in enumerate(folds, start=1):
+        training = development.iloc[train_indices]
+        validation = development.iloc[validation_indices]
+
+        training = training[
+            training["lst_valid_pixel_percentage"] >= coverage_threshold
+        ]
+        validation = validation[
+            validation["lst_valid_pixel_percentage"] >= coverage_threshold
+        ]
+
+        if training.empty or validation.empty:
+            raise ValueError(
+                f"Coverage threshold {coverage_threshold:g}% leaves an "
+                f"empty train/validation partition in grouped fold {fold_number}."
+            )
+
+        X_train = training[SEASONAL_FEATURES]
+        X_valid = validation[SEASONAL_FEATURES]
+        y_train = training[TARGET_COLUMN]
+        y_valid = validation[TARGET_COLUMN]
+
+        for model_name, model in _new_models().items():
+            model.fit(X_train, y_train)
+            prediction = model.predict(X_valid)
+            fold_rows.append({
+                "fold": fold_number,
+                "model": model_name,
+                "group_columns": ", ".join(group_columns)
+                if not isinstance(group_columns, str)
+                else group_columns,
+                "train_groups": len(train_groups),
+                "validation_groups": len(validation_groups),
+                "train_rows": len(training),
+                "validation_rows": len(validation),
+                **_regression_metrics(y_valid, prediction),
+            })
+
+    return pd.DataFrame(fold_rows)
 
 
 def _new_models() -> dict:
