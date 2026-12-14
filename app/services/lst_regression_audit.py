@@ -406,7 +406,7 @@ def evaluate_spatiotemporal_holdout(
             "group_columns": ", ".join(group_columns),
             "model": model_name,
             "train_groups": np.nan,
-            "validation_groups": len(pooled_targets[model_name]) and len(
+            "validation_groups": len(
                 set(candidate_groups) - set(skipped_groups)
             ),
             "train_rows": np.nan,
