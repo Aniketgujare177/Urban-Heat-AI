@@ -229,13 +229,14 @@ The audit:
 - validates required columns, finite numeric values and unique sample IDs;
 - reserves the latest seven acquisition dates outside development cross-validation;
 - evaluates the mean baseline, Ridge Seasonal and Random Forest Seasonal using expanding-window folds grouped by acquisition date;
-- estimates exploratory Ridge feature importance using permutation on each validation fold;
+- evaluates spatial transfer with GroupKFold folds that hold out entire neighbourhoods and entire cities;
+- estimates exploratory Ridge feature importance using permutation on each temporal validation fold;
 - reports standardized Ridge coefficient stability across folds; and
 - compares results after applying 20%, 50%, 80%, 90% and 95% Landsat valid-pixel coverage thresholds, using the same date folds.
 
 Optional arguments include `--input`, `--holdout-dates`, `--splits`, `--permutation-repeats` and `--coverage-thresholds`.
 
-**Interpretation limits:** the latest-date reserve was inspected in earlier model-development experiments and is not an untouched final test set. Permutation importance is exploratory, especially when inputs are correlated; it does not establish causal influence. Coverage filtering is a sensitivity analysis, not an automatic instruction to discard observations. The audit does not save or promote a model, change the synthetic heat-risk classifier, or modify the source CSV.
+**Interpretation limits:** the latest-date reserve was inspected in earlier model-development experiments and is not an untouched final test set. Spatial grouped validation measures transfer to held-out neighbourhoods or cities, but acquisition dates can overlap across spatial groups; it is not a future-time test. The dataset has only four cities and sixteen neighbourhoods, so these grouped results are exploratory and sensitive to the small group count. Permutation importance is exploratory, especially when inputs are correlated; it does not establish causal influence. Coverage filtering is a sensitivity analysis, not an automatic instruction to discard observations. The audit does not save or promote a model, change the synthetic heat-risk classifier, or modify the source CSV.
 
 The committed synthetic Random Forest classifier was serialized with scikit-learn 1.9.1. The dependency is pinned to that version so the existing pickle is loaded with its training version; retraining or replacing that classifier is a separate task.
 
