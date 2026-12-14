@@ -14,6 +14,7 @@ from app.services.lst_regression_audit import (
     SEASONAL_FEATURES,
     TARGET_COLUMN,
     evaluate_temporal_cv,
+    evaluate_grouped_cv,
     prepare_audit_dataset,
     split_development_and_reserved_dates,
     summarize_feature_importance,
@@ -138,6 +139,55 @@ def run_audit(
         "\nCoefficients are measured per standardized feature. "
         "Sign consistency is the fraction of non-zero fold coefficients "
         "that share the majority sign."
+    )
+
+    print("\n" + "=" * 72)
+    print("SPATIAL GENERALIZATION — HELD-OUT NEIGHBOURHOODS")
+    print("=" * 72)
+    neighbourhood_count = development[["city", "area_name"]].drop_duplicates().shape[0]
+    neighbourhood_splits = min(4, neighbourhood_count)
+    if neighbourhood_splits >= 2:
+        neighbourhood_metrics = evaluate_grouped_cv(
+            development,
+            group_columns=("city", "area_name"),
+            n_splits=neighbourhood_splits,
+            coverage_threshold=base_threshold,
+        )
+        print(
+            f"Groups: {neighbourhood_count} neighbourhoods; "
+            f"{neighbourhood_splits} grouped folds"
+        )
+        print(neighbourhood_metrics.round(3).to_string(index=False))
+        print("\\nMean and standard deviation across folds:")
+        print(summarize_fold_metrics(neighbourhood_metrics))
+    else:
+        print("Skipped: at least two neighbourhood groups are required.")
+
+    print("\\n" + "=" * 72)
+    print("SPATIAL GENERALIZATION — HELD-OUT CITIES")
+    print("=" * 72)
+    city_count = development["city"].nunique()
+    city_splits = min(4, city_count)
+    if city_splits >= 2:
+        city_metrics = evaluate_grouped_cv(
+            development,
+            group_columns=("city",),
+            n_splits=city_splits,
+            coverage_threshold=base_threshold,
+        )
+        print(
+            f"Groups: {city_count} cities; {city_splits} leave-city-out folds"
+        )
+        print(city_metrics.round(3).to_string(index=False))
+        print("\\nMean and standard deviation across folds:")
+        print(summarize_fold_metrics(city_metrics))
+    else:
+        print("Skipped: at least two city groups are required.")
+
+    print(
+        "\\nSpatial grouped validation holds out all rows for a neighbourhood "
+        "or city. Acquisition dates can still overlap across spatial groups, "
+        "so interpret it as a spatial-transfer diagnostic, not a future-time test."
     )
 
     print("\n" + "=" * 72)
