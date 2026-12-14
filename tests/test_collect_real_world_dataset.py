@@ -126,3 +126,58 @@ def test_collect_all_areas_rejects_unknown_city(monkeypatch, tmp_path):
             output_path=tmp_path / "pilot.csv",
             city_filter="Unknown",
         )
+
+
+
+def test_collect_all_areas_can_skip_a_previously_collected_neighbourhood(
+    monkeypatch,
+    tmp_path,
+):
+    monkeypatch.setattr(
+        collector,
+        "CITY_DATA",
+        {
+            "Nashik": {
+                "locations": [
+                    {"name": "College Road"},
+                    {"name": "Gangapur Road"},
+                ]
+            }
+        },
+    )
+    calls = []
+
+    def fake_collect_area_records(city, area_name, years):
+        calls.append(area_name)
+        return [{"area": area_name}], {"months_with_data": 1}, []
+
+    monkeypatch.setattr(
+        collector, "collect_area_records", fake_collect_area_records
+    )
+    monkeypatch.setattr(
+        collector,
+        "append_real_world_training_records",
+        lambda records, output_path: {"records_written": len(records)},
+    )
+
+    summary = collector.collect_all_areas(
+        years=3,
+        output_path=tmp_path / "pilot.csv",
+        skip_areas=["Nashik:College Road"],
+    )
+
+    assert calls == ["Gangapur Road"]
+    assert summary["total_areas"] == 1
+    assert summary["skipped_by_request"] == ["Nashik / College Road"]
+    assert summary["areas_with_records"] == ["Nashik / Gangapur Road"]
+
+
+def test_collect_all_areas_rejects_malformed_skip_area(monkeypatch, tmp_path):
+    monkeypatch.setattr(collector, "CITY_DATA", {"Nashik": {"locations": []}})
+
+    with pytest.raises(ValueError, match="use CITY:AREA"):
+        collector.collect_all_areas(
+            years=1,
+            output_path=tmp_path / "pilot.csv",
+            skip_areas=["College Road"],
+        )
