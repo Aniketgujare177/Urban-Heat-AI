@@ -15,6 +15,7 @@ from app.services.lst_regression_audit import (
     TARGET_COLUMN,
     evaluate_temporal_cv,
     evaluate_grouped_cv,
+    evaluate_spatiotemporal_holdout,
     prepare_audit_dataset,
     split_development_and_reserved_dates,
     summarize_feature_importance,
@@ -188,6 +189,58 @@ def run_audit(
         "\nSpatial grouped validation holds out all rows for a neighbourhood "
         "or city. Acquisition dates can still overlap across spatial groups, "
         "so interpret it as a spatial-transfer diagnostic, not a future-time test."
+    )
+
+    print("\\n" + "=" * 72)
+    print("JOINT SPATIOTEMPORAL HOLDOUT — UNSEEN NEIGHBOURHOODS")
+    print("=" * 72)
+    neighbourhood_holdout = evaluate_spatiotemporal_holdout(
+        data,
+        holdout_dates=holdout_dates,
+        group_columns=("city", "area_name"),
+        coverage_threshold=base_threshold,
+    )
+    print(
+        f"Eligible neighbourhoods: "
+        f"{neighbourhood_holdout['held_out_group'].nunique()}; "
+        f"reserved dates: {len(neighbourhood_holdout.attrs['reserved_dates'])}"
+    )
+    print(neighbourhood_holdout.round(3).to_string(index=False))
+    print("\\nMean metrics across held-out neighbourhoods:")
+    print(summarize_fold_metrics(neighbourhood_holdout))
+    if neighbourhood_holdout.attrs["skipped_groups"]:
+        print(
+            "Skipped groups with insufficient eligible rows: "
+            + ", ".join(neighbourhood_holdout.attrs["skipped_groups"])
+        )
+
+    print("\\n" + "=" * 72)
+    print("JOINT SPATIOTEMPORAL HOLDOUT — UNSEEN CITIES")
+    print("=" * 72)
+    city_holdout = evaluate_spatiotemporal_holdout(
+        data,
+        holdout_dates=holdout_dates,
+        group_columns=("city",),
+        coverage_threshold=base_threshold,
+    )
+    print(
+        f"Eligible cities: {city_holdout['held_out_group'].nunique()}; "
+        f"reserved dates: {len(city_holdout.attrs['reserved_dates'])}"
+    )
+    print(city_holdout.round(3).to_string(index=False))
+    print("\\nMean metrics across held-out cities:")
+    print(summarize_fold_metrics(city_holdout))
+    if city_holdout.attrs["skipped_groups"]:
+        print(
+            "Skipped cities with insufficient eligible rows: "
+            + ", ".join(city_holdout.attrs["skipped_groups"])
+        )
+
+    print(
+        "\\nThis joint diagnostic excludes the held-out group entirely from "
+        "training and uses only earlier training dates. The reserved dates "
+        "were inspected in earlier experiments, so this is not an untouched "
+        "final test set."
     )
 
     print("\n" + "=" * 72)
