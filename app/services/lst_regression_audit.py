@@ -277,6 +277,118 @@ def evaluate_grouped_cv(
     return pd.DataFrame(fold_rows)
 
 
+
+def evaluate_spatiotemporal_holdout(
+    data: pd.DataFrame,
+    holdout_dates: int = 7,
+    group_columns=("city", "area_name"),
+    coverage_threshold: float = 20.0,
+) -> pd.DataFrame:
+    """Test later observations from groups excluded completely from training.
+
+    Training rows must be both earlier than the reserved date window and from
+    a different spatial group. Validation rows must belong to the held-out
+    group and fall inside the latest date window. This tests joint spatial and
+    temporal transfer. The result remains exploratory when the reserved dates
+    have already been inspected during model development.
+    """
+    if not isinstance(data, pd.DataFrame):
+        raise TypeError("Dataset must be a pandas DataFrame.")
+    if data.empty:
+        raise ValueError("Dataset is empty.")
+    if holdout_dates < 1:
+        raise ValueError("holdout_dates must be at least 1.")
+    if not 0 <= coverage_threshold <= 100:
+        raise ValueError("coverage_threshold must be between 0 and 100.")
+
+    if isinstance(group_columns, str):
+        group_columns = (group_columns,)
+    else:
+        group_columns = tuple(group_columns)
+    if not group_columns:
+        raise ValueError("At least one grouping column is required.")
+
+    required = {"date", "lst_valid_pixel_percentage", *group_columns}
+    missing = sorted(required - set(data.columns))
+    if missing:
+        raise ValueError(
+            "Dataset is missing required columns: " + ", ".join(missing)
+        )
+    if data[list(group_columns)].isna().any().any():
+        raise ValueError("Grouping columns must not contain missing values.")
+
+    dates = sorted(data["date"].dropna().unique())
+    if data["date"].isna().any():
+        raise ValueError("date contains missing values.")
+    if len(dates) <= holdout_dates:
+        raise ValueError(
+            "There must be more unique dates than reserved holdout dates."
+        )
+
+    reserved_dates = set(dates[-holdout_dates:])
+    first_reserved_date = min(reserved_dates)
+    groups = data[list(group_columns)].astype(str).agg(" | ".join, axis=1)
+
+    fold_rows = []
+    skipped_groups = []
+    candidate_groups = sorted(groups[data["date"].isin(reserved_dates)].unique())
+
+    for held_out_group in candidate_groups:
+        training = data[
+            (data["date"] < first_reserved_date)
+            & (groups != held_out_group)
+            & (data["lst_valid_pixel_percentage"] >= coverage_threshold)
+        ]
+        validation = data[
+            data["date"].isin(reserved_dates)
+            & (groups == held_out_group)
+            & (data["lst_valid_pixel_percentage"] >= coverage_threshold)
+        ]
+
+        if training.empty or validation.empty:
+            skipped_groups.append(held_out_group)
+            continue
+
+        if groups.loc[training.index].eq(held_out_group).any():
+            raise RuntimeError("Held-out spatial group leaked into training.")
+        if set(training["date"]) & set(validation["date"]):
+            raise RuntimeError("Spatiotemporal holdout contains overlapping dates.")
+        if max(training["date"]) >= min(validation["date"]):
+            raise RuntimeError("Training dates must precede validation dates.")
+
+        X_train = training[SEASONAL_FEATURES]
+        X_valid = validation[SEASONAL_FEATURES]
+        y_train = training[TARGET_COLUMN]
+        y_valid = validation[TARGET_COLUMN]
+
+        for model_name, model in _new_models().items():
+            model.fit(X_train, y_train)
+            prediction = model.predict(X_valid)
+            fold_rows.append({
+                "held_out_group": held_out_group,
+                "group_columns": ", ".join(group_columns),
+                "model": model_name,
+                "train_groups": int(groups.loc[training.index].nunique()),
+                "train_rows": len(training),
+                "validation_rows": len(validation),
+                "train_max_date": max(training["date"]),
+                "validation_min_date": min(validation["date"]),
+                "validation_max_date": max(validation["date"]),
+                **_regression_metrics(y_valid, prediction),
+            })
+
+    if not fold_rows:
+        raise ValueError(
+            "No spatial groups had both eligible historical training rows "
+            "and observations in the reserved recent-date window."
+        )
+
+    result = pd.DataFrame(fold_rows)
+    result.attrs["reserved_dates"] = sorted(reserved_dates)
+    result.attrs["skipped_groups"] = skipped_groups
+    return result
+
+
 def _new_models() -> dict:
     return {
         "Mean Baseline": DummyRegressor(strategy="mean"),
