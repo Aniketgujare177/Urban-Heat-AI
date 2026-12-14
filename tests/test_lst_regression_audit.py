@@ -4,6 +4,8 @@ import pytest
 
 from app.services.lst_regression_audit import (
     SEASONAL_FEATURES,
+    build_grouped_splits,
+    evaluate_grouped_cv,
     build_temporal_date_splits,
     evaluate_temporal_cv,
     prepare_audit_dataset,
@@ -108,6 +110,60 @@ def test_temporal_folds_keep_each_acquisition_date_intact():
         assert validation_dates
         assert max(train_dates) < min(validation_dates)
         assert train_dates.isdisjoint(validation_dates)
+
+
+
+def test_grouped_splits_keep_each_neighbourhood_out_of_training():
+    data = _sample_dataset(num_dates=8)
+    prepared = prepare_audit_dataset(data)
+
+    folds = build_grouped_splits(
+        prepared,
+        group_columns=("city", "area_name"),
+        n_splits=2,
+    )
+
+    assert len(folds) == 2
+    for train_indices, validation_indices, train_groups, validation_groups in folds:
+        assert train_indices
+        assert validation_indices
+        assert train_groups
+        assert validation_groups
+        assert train_groups.isdisjoint(validation_groups)
+
+
+def test_grouped_cv_evaluates_all_models_on_unseen_neighbourhoods():
+    prepared = prepare_audit_dataset(_sample_dataset(num_dates=8))
+
+    metrics = evaluate_grouped_cv(
+        prepared,
+        group_columns=("city", "area_name"),
+        n_splits=2,
+        coverage_threshold=80,
+    )
+
+    assert len(metrics) == 6
+    assert set(metrics["model"]) == {
+        "Mean Baseline",
+        "Ridge Seasonal",
+        "RF Seasonal",
+    }
+    assert (metrics["train_groups"] == 1).all()
+    assert (metrics["validation_groups"] == 1).all()
+    assert (metrics["train_rows"] > 0).all()
+    assert (metrics["validation_rows"] > 0).all()
+
+
+def test_grouped_cv_rejects_missing_grouping_columns():
+    prepared = prepare_audit_dataset(_sample_dataset())
+
+    with pytest.raises(ValueError, match="grouping columns"):
+        build_grouped_splits(
+            prepared,
+            group_columns=("region",),
+            n_splits=2,
+        )
+
 
 
 def test_temporal_audit_returns_metrics_importance_and_coefficients():
