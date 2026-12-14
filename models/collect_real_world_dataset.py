@@ -126,6 +126,108 @@ def collect_area_records(city, area_name, years=1):
     return records, history, skipped
 
 
+def collect_all_areas(
+    years=1,
+    output_path=DEFAULT_OUTPUT_PATH,
+    city_filter=None,
+):
+    """Collect configured neighbourhoods sequentially, saving after each area.
+
+    Per-area upserts make the run restartable: rerunning the command updates
+    matching scene keys instead of duplicating them.
+    """
+    if city_filter is not None and city_filter not in CITY_DATA:
+        raise ValueError(f"Unsupported city: {city_filter}")
+
+    cities = [city_filter] if city_filter else sorted(CITY_DATA)
+    summary = {
+        "total_areas": 0,
+        "areas_with_records": [],
+        "areas_without_records": [],
+        "failed_areas": [],
+        "records_collected": 0,
+        "landsat_months_found": 0,
+        "alignment_skips": 0,
+        "dataset_rows": None,
+        "output_path": str(output_path),
+    }
+
+    for city in cities:
+        for area in CITY_DATA[city]["locations"]:
+            area_name = area["name"]
+            label = f"{city} / {area_name}"
+            summary["total_areas"] += 1
+            print("\n" + "=" * 68)
+            print(f"BATCH COLLECTION: {label}")
+            print("=" * 68)
+
+            try:
+                records, history, skipped = collect_area_records(
+                    city,
+                    area_name,
+                    years=years,
+                )
+                summary["landsat_months_found"] += history.get(
+                    "months_with_data", 0
+                )
+                summary["alignment_skips"] += len(skipped)
+
+                if not records:
+                    summary["areas_without_records"].append(label)
+                    print("No complete aligned records for this neighbourhood.")
+                    continue
+
+                # Save after each area so completed work survives interruptions.
+                result = append_real_world_training_records(
+                    records,
+                    output_path,
+                )
+                summary["areas_with_records"].append(label)
+                summary["records_collected"] += len(records)
+                summary["dataset_rows"] = result["records_written"]
+                print(
+                    f"Saved {len(records)} records. "
+                    f"Dataset now contains {result['records_written']} rows."
+                )
+            except Exception as exc:
+                summary["failed_areas"].append((label, str(exc)))
+                print(f"FAILED {label}: {exc}")
+                print("Continuing with the next neighbourhood...")
+
+    return summary
+
+
+def print_batch_summary(summary, years):
+    print("\n" + "=" * 68)
+    print("BATCH COLLECTION SUMMARY")
+    print("=" * 68)
+    print(f"Historical period per area: {years} year(s)")
+    print(f"Neighbourhoods attempted: {summary['total_areas']}")
+    print(f"Neighbourhoods with records: {len(summary['areas_with_records'])}")
+    print(f"Neighbourhoods without records: {len(summary['areas_without_records'])}")
+    print(f"Failed neighbourhoods: {len(summary['failed_areas'])}")
+    print(f"Complete aligned records collected: {summary['records_collected']}")
+    print(f"Landsat months with data: {summary['landsat_months_found']}")
+    print(f"Skipped weather/vegetation alignments: {summary['alignment_skips']}")
+    if summary["dataset_rows"] is not None:
+        print(f"Dataset rows after upsert: {summary['dataset_rows']}")
+    print(f"CSV: {summary['output_path']}")
+
+    if summary["areas_without_records"]:
+        print("\nNo-record neighbourhoods:")
+        for label in summary["areas_without_records"]:
+            print(f"  - {label}")
+    if summary["failed_areas"]:
+        print("\nFailed neighbourhoods:")
+        for label, reason in summary["failed_areas"]:
+            print(f"  - {label}: {reason}")
+
+    print(
+        "\nThis CSV is an experimental LST regression dataset, "
+        "not a validated heat-risk training set."
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(
         description=(
@@ -133,16 +235,25 @@ def main():
             "for an experimental LST regression dataset."
         )
     )
+    collection_mode = parser.add_mutually_exclusive_group(required=True)
+    collection_mode.add_argument(
+        "--area",
+        help="Collect one exact neighbourhood from the selected city.",
+    )
+    collection_mode.add_argument(
+        "--all-areas",
+        action="store_true",
+        help="Collect every configured neighbourhood sequentially.",
+    )
     parser.add_argument(
         "--city",
         choices=sorted(CITY_DATA),
-        default="Nashik",
-        help="Configured city to collect (default: Nashik).",
-    )
-    parser.add_argument(
-        "--area",
-        required=True,
-        help="Exact neighbourhood name from the selected city configuration.",
+        default=None,
+        help=(
+            "City for --area, or optional city filter for --all-areas. "
+            "Without --city, --area defaults to Nashik and --all-areas "
+            "collects every configured city."
+        ),
     )
     parser.add_argument(
         "--years",
@@ -159,9 +270,31 @@ def main():
     )
     args = parser.parse_args()
 
+    if args.all_areas:
+        try:
+            summary = collect_all_areas(
+                years=args.years,
+                output_path=args.output,
+                city_filter=args.city,
+            )
+        except Exception as exc:
+            parser.exit(1, f"Batch collection failed: {exc}\n")
+
+        print_batch_summary(summary, args.years)
+        if not summary["areas_with_records"]:
+            parser.exit(1, "No neighbourhood produced complete aligned records.\n")
+        if summary["failed_areas"]:
+            parser.exit(
+                2,
+                "Batch completed with failures. Successful areas were saved; "
+                "rerun the same command to retry failed areas.\n",
+            )
+        return
+
+    city = args.city or "Nashik"
     try:
         records, history, skipped = collect_area_records(
-            args.city,
+            city,
             args.area,
             years=args.years,
         )
