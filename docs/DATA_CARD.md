@@ -138,7 +138,11 @@ reports a combined spatiotemporal diagnostic: training rows must come from
 other groups and earlier dates, while validation rows must come from the
 held-out group during the latest reserved date window. This tests a stricter
 transfer scenario, but the reserved dates in this snapshot were inspected in
-earlier experiments and are not an untouched final test set. The grouped and
+earlier experiments and are not an untouched final test set. The combined report retains per-group error metrics and pools all
+out-of-sample predictions by model to calculate overall MAE, RMSE and R².
+Per-group R² can be undefined when a held-out group has only one observation;
+pooled metrics address that small-group limitation but do not remove the
+dataset's limited sample-size and date-range constraints. The grouped and
 combined metrics are printed by the current audit rather than recorded in this
 historical snapshot table.
 
