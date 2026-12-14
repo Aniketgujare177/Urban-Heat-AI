@@ -331,6 +331,8 @@ def evaluate_spatiotemporal_holdout(
 
     fold_rows = []
     skipped_groups = []
+    pooled_targets = {}
+    pooled_predictions = {}
     candidate_groups = sorted(groups[data["date"].isin(reserved_dates)].unique())
 
     for held_out_group in candidate_groups:
@@ -364,7 +366,14 @@ def evaluate_spatiotemporal_holdout(
         for model_name, model in _new_models().items():
             model.fit(X_train, y_train)
             prediction = model.predict(X_valid)
+            pooled_targets.setdefault(model_name, []).extend(
+                y_valid.to_numpy(dtype=float).tolist()
+            )
+            pooled_predictions.setdefault(model_name, []).extend(
+                np.asarray(prediction, dtype=float).tolist()
+            )
             fold_rows.append({
+                "aggregation": "group",
                 "held_out_group": held_out_group,
                 "group_columns": ", ".join(group_columns),
                 "model": model_name,
@@ -383,7 +392,35 @@ def evaluate_spatiotemporal_holdout(
             "and observations in the reserved recent-date window."
         )
 
-    result = pd.DataFrame(fold_rows)
+    # Each observation appears once in the pooled result, predicted by a
+    # model that has never seen its spatial group and has only earlier dates.
+    # Pooling is more interpretable than averaging per-group R² values when
+    # some groups have only one validation observation.
+    pooled_rows = []
+    for model_name in pooled_targets:
+        actual = np.asarray(pooled_targets[model_name], dtype=float)
+        predicted = np.asarray(pooled_predictions[model_name], dtype=float)
+        pooled_rows.append({
+            "aggregation": "pooled",
+            "held_out_group": "ALL HELD-OUT GROUPS",
+            "group_columns": ", ".join(group_columns),
+            "model": model_name,
+            "train_groups": np.nan,
+            "validation_groups": len(pooled_targets[model_name]) and len(
+                set(candidate_groups) - set(skipped_groups)
+            ),
+            "train_rows": np.nan,
+            "validation_rows": len(actual),
+            "train_max_date": None,
+            "validation_min_date": min(reserved_dates),
+            "validation_max_date": max(reserved_dates),
+            **_regression_metrics(actual, predicted),
+        })
+
+    result = pd.concat(
+        [pd.DataFrame(fold_rows), pd.DataFrame(pooled_rows)],
+        ignore_index=True,
+    )
     result.attrs["reserved_dates"] = sorted(reserved_dates)
     result.attrs["skipped_groups"] = skipped_groups
     return result
