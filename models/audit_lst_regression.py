@@ -205,9 +205,20 @@ def run_audit(
         f"{neighbourhood_holdout['held_out_group'].nunique()}; "
         f"reserved dates: {len(neighbourhood_holdout.attrs['reserved_dates'])}"
     )
-    print(neighbourhood_holdout.round(3).to_string(index=False))
-    print("\nMean metrics across held-out neighbourhoods:")
-    print(summarize_fold_metrics(neighbourhood_holdout))
+    neighbourhood_group_metrics = neighbourhood_holdout[
+        neighbourhood_holdout["aggregation"] == "group"
+    ]
+    neighbourhood_pooled_metrics = neighbourhood_holdout[
+        neighbourhood_holdout["aggregation"] == "pooled"
+    ]
+    print("\nPer-neighbourhood metrics (R² is undefined for single-row groups):")
+    print(neighbourhood_group_metrics.round(3).to_string(index=False))
+    print("\nPooled out-of-sample metrics across held-out neighbourhoods:")
+    print(
+        neighbourhood_pooled_metrics[
+            ["model", "validation_groups", "validation_rows", "MAE", "RMSE", "R2"]
+        ].round(3).to_string(index=False)
+    )
     if neighbourhood_holdout.attrs["skipped_groups"]:
         print(
             "Skipped groups with insufficient eligible rows: "
@@ -227,9 +238,20 @@ def run_audit(
         f"Eligible cities: {city_holdout['held_out_group'].nunique()}; "
         f"reserved dates: {len(city_holdout.attrs['reserved_dates'])}"
     )
-    print(city_holdout.round(3).to_string(index=False))
-    print("\nMean metrics across held-out cities:")
-    print(summarize_fold_metrics(city_holdout))
+    city_group_metrics = city_holdout[
+        city_holdout["aggregation"] == "group"
+    ]
+    city_pooled_metrics = city_holdout[
+        city_holdout["aggregation"] == "pooled"
+    ]
+    print("\nPer-city metrics:")
+    print(city_group_metrics.round(3).to_string(index=False))
+    print("\nPooled out-of-sample metrics across held-out cities:")
+    print(
+        city_pooled_metrics[
+            ["model", "validation_groups", "validation_rows", "MAE", "RMSE", "R2"]
+        ].round(3).to_string(index=False)
+    )
     if city_holdout.attrs["skipped_groups"]:
         print(
             "Skipped cities with insufficient eligible rows: "
