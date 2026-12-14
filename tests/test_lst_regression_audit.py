@@ -6,6 +6,7 @@ from app.services.lst_regression_audit import (
     SEASONAL_FEATURES,
     build_grouped_splits,
     evaluate_grouped_cv,
+    evaluate_spatiotemporal_holdout,
     build_temporal_date_splits,
     evaluate_temporal_cv,
     prepare_audit_dataset,
@@ -152,6 +153,61 @@ def test_grouped_cv_evaluates_all_models_on_unseen_neighbourhoods():
     assert (metrics["validation_groups"] == 1).all()
     assert (metrics["train_rows"] > 0).all()
     assert (metrics["validation_rows"] > 0).all()
+
+
+
+def test_spatiotemporal_holdout_keeps_groups_and_dates_disjoint():
+    prepared = prepare_audit_dataset(_sample_dataset(num_dates=12))
+
+    metrics = evaluate_spatiotemporal_holdout(
+        prepared,
+        holdout_dates=2,
+        group_columns=("city", "area_name"),
+        coverage_threshold=80,
+    )
+
+    assert metrics["held_out_group"].nunique() == 2
+    assert len(metrics) == 2 * 3
+    assert set(metrics["model"]) == {
+        "Mean Baseline",
+        "Ridge Seasonal",
+        "RF Seasonal",
+    }
+    assert (metrics["train_max_date"] < metrics["validation_min_date"]).all()
+    assert (metrics["train_rows"] > 0).all()
+    assert (metrics["validation_rows"] > 0).all()
+
+
+def test_spatiotemporal_city_holdout_uses_unseen_cities():
+    data = _sample_dataset(num_dates=10)
+    data["city"] = data["area_name"].map({
+        "Area A": "City A",
+        "Area B": "City B",
+    })
+    prepared = prepare_audit_dataset(data)
+
+    metrics = evaluate_spatiotemporal_holdout(
+        prepared,
+        holdout_dates=2,
+        group_columns=("city",),
+        coverage_threshold=80,
+    )
+
+    assert metrics["held_out_group"].nunique() == 2
+    assert (metrics["train_max_date"] < metrics["validation_min_date"]).all()
+    assert (metrics["train_groups"] == 1).all()
+
+
+def test_spatiotemporal_holdout_rejects_too_many_reserved_dates():
+    prepared = prepare_audit_dataset(_sample_dataset(num_dates=4))
+
+    with pytest.raises(ValueError, match="more unique dates"):
+        evaluate_spatiotemporal_holdout(
+            prepared,
+            holdout_dates=4,
+            group_columns=("city", "area_name"),
+        )
+
 
 
 def test_grouped_cv_rejects_missing_grouping_columns():
