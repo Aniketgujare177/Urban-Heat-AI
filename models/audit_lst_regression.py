@@ -185,7 +185,7 @@ def run_audit(
         print("Skipped: at least two city groups are required.")
 
     print(
-        "\\nSpatial grouped validation holds out all rows for a neighbourhood "
+        "\nSpatial grouped validation holds out all rows for a neighbourhood "
         "or city. Acquisition dates can still overlap across spatial groups, "
         "so interpret it as a spatial-transfer diagnostic, not a future-time test."
     )
