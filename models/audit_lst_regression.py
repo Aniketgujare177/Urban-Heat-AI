@@ -200,14 +200,16 @@ def run_audit(
         group_columns=("city", "area_name"),
         coverage_threshold=base_threshold,
     )
-    print(
-        f"Eligible neighbourhoods: "
-        f"{neighbourhood_holdout['held_out_group'].nunique()}; "
-        f"reserved dates: {len(neighbourhood_holdout.attrs['reserved_dates'])}"
-    )
     neighbourhood_group_metrics = neighbourhood_holdout[
         neighbourhood_holdout["aggregation"] == "group"
     ]
+    eligible_neighbourhood_count = neighbourhood_group_metrics[
+        "held_out_group"
+    ].nunique()
+    print(
+        f"Eligible neighbourhoods: {eligible_neighbourhood_count}; "
+        f"reserved dates: {len(neighbourhood_holdout.attrs['reserved_dates'])}"
+    )
     neighbourhood_pooled_metrics = neighbourhood_holdout[
         neighbourhood_holdout["aggregation"] == "pooled"
     ]
@@ -234,13 +236,14 @@ def run_audit(
         group_columns=("city",),
         coverage_threshold=base_threshold,
     )
-    print(
-        f"Eligible cities: {city_holdout['held_out_group'].nunique()}; "
-        f"reserved dates: {len(city_holdout.attrs['reserved_dates'])}"
-    )
     city_group_metrics = city_holdout[
         city_holdout["aggregation"] == "group"
     ]
+    eligible_city_count = city_group_metrics["held_out_group"].nunique()
+    print(
+        f"Eligible cities: {eligible_city_count}; "
+        f"reserved dates: {len(city_holdout.attrs['reserved_dates'])}"
+    )
     city_pooled_metrics = city_holdout[
         city_holdout["aggregation"] == "pooled"
     ]
