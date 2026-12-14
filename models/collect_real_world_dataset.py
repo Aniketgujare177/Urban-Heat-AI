@@ -130,6 +130,7 @@ def collect_all_areas(
     years=1,
     output_path=DEFAULT_OUTPUT_PATH,
     city_filter=None,
+    skip_areas=None,
 ):
     """Collect configured neighbourhoods sequentially, saving after each area.
 
@@ -140,8 +141,31 @@ def collect_all_areas(
         raise ValueError(f"Unsupported city: {city_filter}")
 
     cities = [city_filter] if city_filter else sorted(CITY_DATA)
+    skip_set = set()
+    for item in skip_areas or []:
+        if ":" not in item:
+            raise ValueError(
+                f"Invalid --skip-area value {item!r}; use CITY:AREA."
+            )
+        skip_city, skip_area = item.split(":", 1)
+        if (
+            skip_city not in CITY_DATA
+            or skip_area not in {
+                location["name"] for location in CITY_DATA[skip_city]["locations"]
+            }
+        ):
+            raise ValueError(
+                f"Unknown area in --skip-area value {item!r}."
+            )
+        if city_filter and skip_city != city_filter:
+            raise ValueError(
+                f"Skipped area {item!r} is outside selected city {city_filter}."
+            )
+        skip_set.add((skip_city, skip_area))
+
     summary = {
         "total_areas": 0,
+        "skipped_by_request": [],
         "areas_with_records": [],
         "areas_without_records": [],
         "failed_areas": [],
@@ -156,6 +180,10 @@ def collect_all_areas(
         for area in CITY_DATA[city]["locations"]:
             area_name = area["name"]
             label = f"{city} / {area_name}"
+            if (city, area_name) in skip_set:
+                summary["skipped_by_request"].append(label)
+                print(f"Skipping previously collected neighbourhood: {label}")
+                continue
             summary["total_areas"] += 1
             print("\n" + "=" * 68)
             print(f"BATCH COLLECTION: {label}")
@@ -203,6 +231,7 @@ def print_batch_summary(summary, years):
     print("=" * 68)
     print(f"Historical period per area: {years} year(s)")
     print(f"Neighbourhoods attempted: {summary['total_areas']}")
+    print(f"Skipped by request: {len(summary['skipped_by_request'])}")
     print(f"Neighbourhoods with records: {len(summary['areas_with_records'])}")
     print(f"Neighbourhoods without records: {len(summary['areas_without_records'])}")
     print(f"Failed neighbourhoods: {len(summary['failed_areas'])}")
@@ -213,6 +242,10 @@ def print_batch_summary(summary, years):
         print(f"Dataset rows after upsert: {summary['dataset_rows']}")
     print(f"CSV: {summary['output_path']}")
 
+    if summary["skipped_by_request"]:
+        print("\nSkipped by request:")
+        for label in summary["skipped_by_request"]:
+            print(f"  - {label}")
     if summary["areas_without_records"]:
         print("\nNo-record neighbourhoods:")
         for label in summary["areas_without_records"]:
@@ -256,6 +289,16 @@ def main():
         ),
     )
     parser.add_argument(
+        "--skip-area",
+        action="append",
+        default=[],
+        metavar="CITY:AREA",
+        help=(
+            "Skip a neighbourhood already collected in this output CSV. "
+            "May be supplied more than once with --all-areas."
+        ),
+    )
+    parser.add_argument(
         "--years",
         type=int,
         choices=(1, 2, 3),
@@ -276,6 +319,7 @@ def main():
                 years=args.years,
                 output_path=args.output,
                 city_filter=args.city,
+                skip_areas=args.skip_area,
             )
         except Exception as exc:
             parser.exit(1, f"Batch collection failed: {exc}\n")
