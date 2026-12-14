@@ -132,14 +132,15 @@ untouched final test set**. The cross-validation folds are temporal, but they
 do not establish robust transfer to unseen cities or future seasons. The model
 is not production-validated.
 
-The audit command also includes grouped spatial diagnostics that hold out all
-rows from complete neighbourhood groups and complete city groups. These use
-the development observations after the recent-date reserve is removed. Dates
-can still overlap across different spatial groups, so the diagnostics measure
-spatial transfer within the observed development period rather than future
-temporal generalization. The grouped metrics have not been added to this
-snapshot table; run the current audit against the local CSV before reporting
-those results.
+The audit command includes grouped spatial diagnostics that hold out all
+rows from complete neighbourhood groups and complete city groups. It also
+reports a combined spatiotemporal diagnostic: training rows must come from
+other groups and earlier dates, while validation rows must come from the
+held-out group during the latest reserved date window. This tests a stricter
+transfer scenario, but the reserved dates in this snapshot were inspected in
+earlier experiments and are not an untouched final test set. The grouped and
+combined metrics are printed by the current audit rather than recorded in this
+historical snapshot table.
 
 The current application Random Forest heat-risk classifier remains trained on
 synthetic labels. This LST regression task does not replace that classifier
