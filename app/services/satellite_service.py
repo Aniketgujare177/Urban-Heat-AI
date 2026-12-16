@@ -899,7 +899,7 @@ def analyze_land_surface_temperature_history(
     )
 
     items = [
-        item for item in search.items()
+        item for item in _list_stac_items(search)
         if item.id.startswith(("LC08_L2SP_", "LC09_L2SP_"))
         and item.datetime is not None
         and all(key in item.assets for key in (
