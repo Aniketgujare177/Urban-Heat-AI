@@ -18,6 +18,11 @@ from rasterio.warp import transform_bounds
 from rasterio.vrt import WarpedVRT
 from rasterio.enums import Resampling
 
+from app.services.network_retry import (
+    is_transient_network_error,
+    retry_transient_network,
+)
+
 
 CATALOG_URL = "https://planetarycomputer.microsoft.com/api/stac/v1"
 
@@ -81,6 +86,7 @@ def _rank_sentinel_items_by_time(items, target_datetime):
 
 
 @lru_cache(maxsize=128)
+@retry_transient_network(max_attempts=4, initial_delay_seconds=2, max_delay_seconds=12)
 def analyze_vegetation(
     area_name,
     latitude,
@@ -292,6 +298,7 @@ def analyze_vegetation(
 # --------------------------------------------------
 
 @lru_cache(maxsize=64)
+@retry_transient_network(max_attempts=4, initial_delay_seconds=2, max_delay_seconds=12)
 def analyze_built_up_coverage(area_name, latitude, longitude):
     """
     Estimate built-up land-cover share in the same neighbourhood window
@@ -834,6 +841,7 @@ def analyze_land_surface_temperature(area_name, latitude, longitude):
 # --------------------------------------------------
 
 @lru_cache(maxsize=32)
+@retry_transient_network(max_attempts=4, initial_delay_seconds=2, max_delay_seconds=12)
 def analyze_land_surface_temperature_history(
     area_name,
     latitude,
@@ -947,6 +955,11 @@ def analyze_land_surface_temperature_history(
                 usable_month_candidates.append((signed_item, scene_result))
 
             except Exception as exc:
+                # A network read failure must abort this history pass so the
+                # outer retry wrapper can retry the catalog/scene operation.
+                # Genuine quality-filter failures remain ordinary skipped scenes.
+                if is_transient_network_error(exc):
+                    raise
                 print(
                     f"Historical Landsat scene skipped for {area_name} "
                     f"({candidate.id}): {exc}"
