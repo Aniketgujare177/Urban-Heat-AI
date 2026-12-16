@@ -9,6 +9,8 @@ import argparse
 from datetime import datetime
 from pathlib import Path
 
+from app.services.network_retry import is_transient_network_error
+
 from app.routes import CITY_DATA
 from app.services.historical_weather_service import (
     get_historical_weather_at_time,
@@ -122,6 +124,13 @@ def collect_area_records(city, area_name, years=1):
         except Exception as exc:
             skipped.append((month, str(exc)))
             print(f"  Skipped {month}: {exc}")
+            if is_transient_network_error(exc):
+                history["network_interrupted"] = True
+                print(
+                    "  Network interruption detected. Preserving records "
+                    "already aligned for this neighbourhood and pausing."
+                )
+                break
 
     return records, history, skipped
 
@@ -173,6 +182,8 @@ def collect_all_areas(
         "landsat_months_found": 0,
         "alignment_skips": 0,
         "dataset_rows": None,
+        "network_interrupted": False,
+        "interrupted_area": None,
         "output_path": str(output_path),
     }
 
@@ -201,6 +212,14 @@ def collect_all_areas(
                 summary["alignment_skips"] += len(skipped)
 
                 if not records:
+                    if history.get("network_interrupted"):
+                        summary["network_interrupted"] = True
+                        summary["interrupted_area"] = label
+                        print(
+                            "Network interruption detected before any complete "
+                            "records were available. Pausing the batch."
+                        )
+                        break
                     summary["areas_without_records"].append(label)
                     print("No complete aligned records for this neighbourhood.")
                     continue
@@ -217,10 +236,29 @@ def collect_all_areas(
                     f"Saved {len(records)} records. "
                     f"Dataset now contains {result['records_written']} rows."
                 )
+                if history.get("network_interrupted"):
+                    summary["network_interrupted"] = True
+                    summary["interrupted_area"] = label
+                    print(
+                        "Partial records saved. Pausing the batch because "
+                        "the network became unavailable."
+                    )
+                    break
             except Exception as exc:
                 summary["failed_areas"].append((label, str(exc)))
                 print(f"FAILED {label}: {exc}")
+                if is_transient_network_error(exc):
+                    summary["network_interrupted"] = True
+                    summary["interrupted_area"] = label
+                    print(
+                        "Network failure persisted after retries. "
+                        "Pausing instead of retrying every remaining area."
+                    )
+                    break
                 print("Continuing with the next neighbourhood...")
+
+        if summary["network_interrupted"]:
+            break
 
     return summary
 
@@ -235,6 +273,9 @@ def print_batch_summary(summary, years):
     print(f"Neighbourhoods with records: {len(summary['areas_with_records'])}")
     print(f"Neighbourhoods without records: {len(summary['areas_without_records'])}")
     print(f"Failed neighbourhoods: {len(summary['failed_areas'])}")
+    print(f"Network interrupted: {summary['network_interrupted']}")
+    if summary["interrupted_area"]:
+        print(f"Paused at: {summary['interrupted_area']}")
     print(f"Complete aligned records collected: {summary['records_collected']}")
     print(f"Landsat months with data: {summary['landsat_months_found']}")
     print(f"Skipped weather/vegetation alignments: {summary['alignment_skips']}")
@@ -327,6 +368,13 @@ def main():
         print_batch_summary(summary, args.years)
         if not summary["areas_with_records"]:
             parser.exit(1, "No neighbourhood produced complete aligned records.\n")
+        if summary["network_interrupted"]:
+            parser.exit(
+                2,
+                "Batch paused after a transient network failure. "
+                "Completed neighbourhoods were saved; restore connectivity "
+                "and rerun with --skip-area for already completed areas.\n",
+            )
         if summary["failed_areas"]:
             parser.exit(
                 2,
