@@ -10,6 +10,8 @@ from math import isfinite
 
 import requests
 
+from app.services.network_retry import retry_transient_network
+
 
 HISTORICAL_WEATHER_URL = "https://archive-api.open-meteo.com/v1/archive"
 HISTORICAL_WEATHER_MODEL = "era5_seamless"
@@ -41,6 +43,7 @@ def _parse_observation_datetime(value):
     return parsed.astimezone(timezone.utc)
 
 
+@retry_transient_network(max_attempts=4, initial_delay_seconds=2, max_delay_seconds=12)
 def get_historical_weather_at_time(
     latitude,
     longitude,
