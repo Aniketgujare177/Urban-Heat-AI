@@ -109,3 +109,38 @@ def test_stac_catalog_open_retries_transient_dns_failure(monkeypatch):
     assert satellite_service._open_stac_catalog() is catalog
     assert attempts == [satellite_service.CATALOG_URL] * 2
     assert delays == [2]
+
+
+
+def test_vegetation_catalog_outage_is_not_multiplied_by_nested_retries(
+    monkeypatch,
+):
+    from app.services import network_retry, satellite_service
+
+    attempts = []
+    delays = []
+
+    def offline_open(url):
+        attempts.append(url)
+        raise requests.exceptions.ConnectionError("Could not resolve host")
+
+    monkeypatch.setattr(satellite_service.Client, "open", offline_open)
+    monkeypatch.setattr(network_retry.time, "sleep", delays.append)
+    satellite_service.analyze_vegetation.cache_clear()
+
+    try:
+        with pytest.raises(
+            network_retry.TransientNetworkError,
+            match="failed after 4 attempts",
+        ):
+            satellite_service.analyze_vegetation(
+                "Offline Test",
+                20.0,
+                73.0,
+                observation_datetime="2026-11-08T05:00:00Z",
+            )
+
+        assert len(attempts) == 4
+        assert delays == [2, 4, 8]
+    finally:
+        satellite_service.analyze_vegetation.cache_clear()
