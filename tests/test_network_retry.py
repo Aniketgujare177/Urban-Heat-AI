@@ -85,3 +85,27 @@ def test_is_transient_network_error_rejects_data_quality_errors():
     )
 
     assert not network_retry.is_transient_network_error(error)
+
+
+
+def test_stac_catalog_open_retries_transient_dns_failure(monkeypatch):
+    from app.services import network_retry, satellite_service
+
+    attempts = []
+    catalog = object()
+
+    def flaky_open(url):
+        attempts.append(url)
+        if len(attempts) == 1:
+            raise requests.exceptions.ConnectionError(
+                "Could not resolve host"
+            )
+        return catalog
+
+    delays = []
+    monkeypatch.setattr(satellite_service.Client, "open", flaky_open)
+    monkeypatch.setattr(network_retry.time, "sleep", delays.append)
+
+    assert satellite_service._open_stac_catalog() is catalog
+    assert attempts == [satellite_service.CATALOG_URL] * 2
+    assert delays == [2]
