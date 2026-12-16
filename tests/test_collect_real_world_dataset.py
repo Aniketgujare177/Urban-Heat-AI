@@ -298,6 +298,7 @@ def test_collect_all_areas_stops_after_terminal_network_failure(
 def test_collect_area_records_skips_existing_scenes_before_weather_and_sentinel(
     monkeypatch,
     tmp_path,
+    capsys,
 ):
     monkeypatch.setattr(
         collector,
@@ -313,7 +314,11 @@ def test_collect_area_records_skips_existing_scenes_before_weather_and_sentinel(
     monkeypatch.setattr(
         collector,
         "load_existing_landsat_scene_keys",
-        lambda path: {("Nashik", "College Road", "ALREADY_SAVED")},
+        lambda path: {
+            ("Nashik", "College Road", "ALREADY_SAVED"),
+            ("Pune", "Aundh", "UNRELATED_SCENE_1"),
+            ("Mumbai", "Dadar", "UNRELATED_SCENE_2"),
+        },
     )
 
     observations = [
@@ -392,6 +397,10 @@ def test_collect_area_records_skips_existing_scenes_before_weather_and_sentinel(
     assert history["new_observations_pending"] == 1
     assert calls == {"built_up": 1, "weather": 1, "vegetation": 1}
     assert skipped == []
+    assert (
+        "Existing completed Landsat scene keys for Nashik / College Road: 1"
+        in capsys.readouterr().out
+    )
 
 
 def test_collect_area_records_makes_no_alignment_requests_when_all_scenes_exist(
