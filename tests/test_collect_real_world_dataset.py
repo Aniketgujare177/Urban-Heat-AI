@@ -181,3 +181,95 @@ def test_collect_all_areas_rejects_malformed_skip_area(monkeypatch, tmp_path):
             output_path=tmp_path / "pilot.csv",
             skip_areas=["College Road"],
         )
+
+
+
+def test_collect_all_areas_pauses_after_partial_records_on_network_interruption(
+    monkeypatch,
+    tmp_path,
+):
+    monkeypatch.setattr(
+        collector,
+        "CITY_DATA",
+        {
+            "Nashik": {
+                "locations": [
+                    {"name": "College Road"},
+                    {"name": "Gangapur Road"},
+                ]
+            }
+        },
+    )
+
+    calls = []
+    writes = []
+
+    def fake_collect_area_records(city, area_name, years):
+        calls.append(area_name)
+        return (
+            [{"area": area_name}],
+            {"months_with_data": 5, "network_interrupted": True},
+            [("2026-05", "temporary DNS failure")],
+        )
+
+    def fake_append(records, output_path):
+        writes.append(records)
+        return {"records_written": 115}
+
+    monkeypatch.setattr(
+        collector, "collect_area_records", fake_collect_area_records
+    )
+    monkeypatch.setattr(
+        collector, "append_real_world_training_records", fake_append
+    )
+
+    summary = collector.collect_all_areas(
+        years=3,
+        output_path=tmp_path / "pilot.csv",
+    )
+
+    assert calls == ["College Road"]
+    assert writes == [[{"area": "College Road"}]]
+    assert summary["areas_with_records"] == ["Nashik / College Road"]
+    assert summary["network_interrupted"] is True
+    assert summary["interrupted_area"] == "Nashik / College Road"
+    assert summary["dataset_rows"] == 115
+
+
+def test_collect_all_areas_stops_after_terminal_network_failure(
+    monkeypatch,
+    tmp_path,
+):
+    from app.services.network_retry import TransientNetworkError
+
+    monkeypatch.setattr(
+        collector,
+        "CITY_DATA",
+        {
+            "Nashik": {
+                "locations": [
+                    {"name": "College Road"},
+                    {"name": "Gangapur Road"},
+                ]
+            }
+        },
+    )
+    calls = []
+
+    def offline_collect(city, area_name, years):
+        calls.append(area_name)
+        raise TransientNetworkError("temporary DNS outage")
+
+    monkeypatch.setattr(
+        collector, "collect_area_records", offline_collect
+    )
+
+    summary = collector.collect_all_areas(
+        years=3,
+        output_path=tmp_path / "pilot.csv",
+    )
+
+    assert calls == ["College Road"]
+    assert summary["network_interrupted"] is True
+    assert summary["interrupted_area"] == "Nashik / College Road"
+    assert len(summary["failed_areas"]) == 1
