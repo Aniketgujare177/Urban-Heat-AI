@@ -144,3 +144,24 @@ def test_vegetation_catalog_outage_is_not_multiplied_by_nested_retries(
         assert delays == [2, 4, 8]
     finally:
         satellite_service.analyze_vegetation.cache_clear()
+
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "HTTP response code: 503",
+        "HTTP response code: 502",
+        "HTTP response code: 429",
+        "response code 504",
+        "HTTP 503",
+    ],
+)
+def test_is_transient_network_error_detects_http_raster_status_messages(message):
+    assert network_retry.is_transient_network_error(RuntimeError(message))
+
+
+def test_is_transient_network_error_does_not_retry_http_403():
+    assert not network_retry.is_transient_network_error(
+        RuntimeError("HTTP response code: 403")
+    )
