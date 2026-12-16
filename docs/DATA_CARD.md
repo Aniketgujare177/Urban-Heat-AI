@@ -256,11 +256,21 @@ the CSV immediately, rather than waiting for the entire neighbourhood to
 finish. This preserves completed rows if a later observation encounters a
 network failure or the run is stopped.
 
-The Landsat history query and candidate LST evaluation are still performed
-to determine whether a new or better monthly scene has become eligible. The
-resume behaviour therefore avoids repeating weather/Sentinel/WorldCover work
-for saved scene keys; it does not yet cache or eliminate the Landsat history
-raster evaluation.
+The Landsat history scan also maintains local month-level checkpoints
+under `data/.cache/landsat_history/` (git-ignored). A completed month stores
+the scene IDs considered and the selected LST summary. On a later run, that
+month is reused only when the current catalogue returns the same candidate
+scene IDs; a changed candidate list invalidates the month and triggers a fresh
+quality evaluation. A month interrupted by a transient raster/network failure
+is not marked complete. Previously completed months remain on disk and are
+reused on the next run, while the interrupted month is retried. Checkpoint
+writes use an atomic temporary-file replacement.
+
+The catalogue query is still performed on each run so candidate changes can
+be detected. The cache avoids repeating raster evaluation for unchanged,
+completed months; it does not eliminate the STAC catalogue request. These
+checkpoints are local, re-creatable engineering artifacts and are not part of
+the training CSV or committed to Git.
 
 To continue the expanded pilot, pass its exact CSV path so the collector reads
 and updates that same file:
