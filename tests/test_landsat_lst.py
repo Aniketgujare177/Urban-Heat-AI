@@ -147,7 +147,11 @@ def test_landsat_history_checkpoints_completed_months_and_resumes_after_503(
         item("LC09_FEB", "2024-02-20T05:00:00"),
     ]
     monkeypatch.setattr(service, "LST_HISTORY_CACHE_DIR", tmp_path)
-    monkeypatch.setattr(service, "_open_stac_catalog", lambda: object())
+    monkeypatch.setattr(
+        service,
+        "_open_stac_catalog",
+        lambda: SimpleNamespace(search=lambda **kwargs: object()),
+    )
     monkeypatch.setattr(service, "_list_stac_items", lambda search: scenes)
     monkeypatch.setattr(service, "_sign_stac_item", lambda candidate: candidate)
 
@@ -267,7 +271,11 @@ def test_landsat_history_rechecks_month_when_candidate_scene_ids_change(
     ]
     read_calls = []
     monkeypatch.setattr(service, "LST_HISTORY_CACHE_DIR", tmp_path)
-    monkeypatch.setattr(service, "_open_stac_catalog", lambda: object())
+    monkeypatch.setattr(
+        service,
+        "_open_stac_catalog",
+        lambda: SimpleNamespace(search=lambda **kwargs: object()),
+    )
     monkeypatch.setattr(
         service, "_list_stac_items", lambda search: list(catalog_items)
     )
