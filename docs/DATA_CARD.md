@@ -1,7 +1,8 @@
 # Urban Heat AI — Experimental LST Dataset Card
 
 **Dataset name:** Urban Heat AI real-world LST regression dataset  
-**Current local snapshot:** 106 observations  
+**Baseline local snapshot:** 106 observations  
+**Expanded pilot snapshot (16 December 2026 audit):** 225 observations  
 **Status:** Experimental research/engineering dataset; not a validated heat-health dataset  
 **Location scope:** Mumbai, Nagpur, Nashik and Pune, India  
 **Maintainer:** Urban Heat AI project
@@ -20,7 +21,9 @@ human heat-risk labels.
 
 ## 2. Snapshot profile
 
-The local snapshot used in the December 2026 experiments contains:
+### 2.1 Baseline dataset
+
+The 106-row local snapshot used in the original December 2026 model experiments contains:
 
 | Profile item | Value |
 |---|---:|
@@ -52,10 +55,70 @@ in every month or season, and monsoon-period coverage is particularly
 incomplete. A row count should not be interpreted as an equal or independent
 sample from each city, neighbourhood, season or weather condition.
 
-The profile above describes the local CSV snapshot used for the recorded
-experiments. The CSV is not committed to Git; a fresh collection can produce
-a different row count as new scenes become available and quality filters
-accept or reject different observations.
+The baseline profile above describes the original 106-row CSV used for the recorded
+experiments. The expanded pilot below is a separate local CSV. Neither CSV is
+committed to Git; a fresh collection can produce a different row count as new
+scenes become available and quality filters accept or reject different observations.
+
+### 2.2 Expanded pilot dataset — audited 16 December 2026
+
+The separate `data/real_world_training_data_expanded_pilot.csv` snapshot was
+profiled with `python -m models.audit_expanded_dataset`. Its reported integrity,
+range and alignment checks completed without flags:
+
+| Profile item | Value |
+|---|---:|
+| Observations | 225 |
+| Cities | 4 |
+| Neighbourhoods represented | 16 of 16 configured |
+| Unique Landsat scene IDs | 94 |
+| Duplicate sample IDs | 0 |
+| Duplicate city–area–scene keys | 0 |
+| Missing cells across required dataset fields | 0 |
+| Invalid observation/Sentinel/weather timestamps | 0 |
+| Reported measurement-range and time-alignment flags | 0 |
+| Observation date range | 21 Dec 2023 – 5 Dec 2026 |
+
+**Observations by city:** Mumbai 79, Nagpur 85, Nashik 39 and Pune 22.
+The neighbourhood-level counts are:
+
+| City | Neighbourhood | Rows |
+|---|---|---:|
+| Mumbai | Andheri | 20 |
+| Mumbai | Borivali | 20 |
+| Mumbai | Dadar | 19 |
+| Mumbai | Kurla | 20 |
+| Nagpur | Civil Lines | 22 |
+| Nagpur | Dharampeth | 26 |
+| Nagpur | Manish Nagar | 17 |
+| Nagpur | Sitabuldi | 20 |
+| Nashik | College Road | 14 |
+| Nashik | Gangapur Road | 14 |
+| Nashik | Nashik Road | 6 |
+| Nashik | Panchavati | 5 |
+| Pune | Aundh | 6 |
+| Pune | Hadapsar | 4 |
+| Pune | Kothrud | 6 |
+| Pune | Shivajinagar | 6 |
+
+**Observations by year:** 2023: 5; 2024: 57; 2025: 59; 2026: 104.
+Calendar-month counts pooled across all years are: January 19, February 34,
+March 37, April 36, May 21, June 6, July 0, August 0, September 0, October 19,
+November 31 and December 22.
+
+The expanded pilot is substantially imbalanced across neighbourhoods and
+seasons. July–September have no retained observations in this snapshot; June
+has only six. Several Nashik and Pune neighbourhoods have four to six rows.
+Pooled month counts do not describe coverage in each individual year. The
+reason for the missing monsoon-period observations has not been established
+by this profile alone. Do not relax Landsat quality screens merely to increase
+row counts. These clean integrity checks do not establish representative
+sampling, independent observations, measurement accuracy or model validity.
+
+The metrics in Section 6 below describe the earlier 106-row baseline
+experiments only. They must not be attributed to the 225-row expanded pilot.
+A new, explicitly versioned validation run is required before reporting
+performance on the expanded pilot.
 
 ## 3. Data sources and provenance
 
@@ -111,7 +174,7 @@ date. `target_lst_c` is the regression target. The target-derived
 leakage. `lst_valid_pixel_percentage` is quality metadata, not a predictor
 in this feature set.
 
-## 6. Exploratory validation snapshot
+## 6. Exploratory validation snapshot — 106-row baseline only
 
 The December 2026 robustness audit used 83 development observations across
 25 acquisition dates and three expanding-window, date-grouped validation
@@ -182,9 +245,13 @@ Choose another supported city/neighbourhood from `app/routes.py`, and use
 `--years 2` or `--years 3` for a longer archive. The output is written to
 `data/real_world_training_data.csv`, which is intentionally git-ignored.
 
-Run the exploratory audit after collection:
+Run the relevant local audit after collection:
 
 ```powershell
+# Expanded pilot integrity and coverage audit
+python -m models.audit_expanded_dataset
+
+# Earlier baseline LST regression audit (metrics in Section 6)
 python -m models.audit_lst_regression
 ```
 
