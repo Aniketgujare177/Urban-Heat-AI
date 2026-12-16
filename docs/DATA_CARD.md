@@ -242,8 +242,38 @@ python -m models.collect_real_world_dataset --city Nashik --area "College Road" 
 ```
 
 Choose another supported city/neighbourhood from `app/routes.py`, and use
-`--years 2` or `--years 3` for a longer archive. The output is written to
+`--years 2` or `--years 3` for a longer archive. The default output is
 `data/real_world_training_data.csv`, which is intentionally git-ignored.
+
+### Incremental resume and checkpoints
+
+The collector reads the selected output CSV before aligning observations.
+By default, a Landsat scene already recorded for the same city and
+neighbourhood is skipped before weather and Sentinel-2 alignment. The static
+WorldCover layer is fetched only when that neighbourhood has at least one new
+scene to align. Every newly completed, validated observation is upserted to
+the CSV immediately, rather than waiting for the entire neighbourhood to
+finish. This preserves completed rows if a later observation encounters a
+network failure or the run is stopped.
+
+The Landsat history query and candidate LST evaluation are still performed
+to determine whether a new or better monthly scene has become eligible. The
+resume behaviour therefore avoids repeating weather/Sentinel/WorldCover work
+for saved scene keys; it does not yet cache or eliminate the Landsat history
+raster evaluation.
+
+To continue the expanded pilot, pass its exact CSV path so the collector reads
+and updates that same file:
+
+```powershell
+python -m models.collect_real_world_dataset --city Nashik --area "Panchavati" --years 3 --output data/real_world_training_data_expanded_pilot.csv
+```
+
+Use `--refresh-existing-scenes` only when you intentionally want to re-run
+weather and Sentinel alignment for selected scene keys that are already in
+the output CSV. Without that flag, existing keys are skipped automatically.
+The same resume behaviour applies to `--all-areas`, provided the same
+`--output` path is used on every run.
 
 Run the relevant local audit after collection:
 
