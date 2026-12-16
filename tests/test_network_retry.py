@@ -1,0 +1,87 @@
+import requests
+import pytest
+
+from app.services import network_retry
+
+
+def test_retry_transient_network_retries_then_succeeds(monkeypatch):
+    attempts = []
+
+    def flaky_call():
+        attempts.append(len(attempts) + 1)
+        if len(attempts) < 3:
+            raise requests.exceptions.ConnectionError(
+                "Could not resolve host"
+            )
+        return "connected"
+
+    delays = []
+    monkeypatch.setattr(network_retry.time, "sleep", delays.append)
+
+    result = network_retry.retry_transient_network(
+        max_attempts=4,
+        initial_delay_seconds=1,
+        max_delay_seconds=5,
+    )(flaky_call)()
+
+    assert result == "connected"
+    assert len(attempts) == 3
+    assert delays == [1, 2]
+
+
+def test_retry_does_not_retry_non_transient_errors(monkeypatch):
+    attempts = []
+    monkeypatch.setattr(network_retry.time, "sleep", lambda _: pytest.fail("sleep"))
+
+    @network_retry.retry_transient_network(max_attempts=4)
+    def invalid_call():
+        attempts.append(1)
+        raise ValueError("invalid input")
+
+    with pytest.raises(ValueError, match="invalid input"):
+        invalid_call()
+
+    assert len(attempts) == 1
+
+
+def test_retry_exhaustion_raises_transient_network_error(monkeypatch):
+    attempts = []
+    delays = []
+    monkeypatch.setattr(network_retry.time, "sleep", delays.append)
+
+    @network_retry.retry_transient_network(
+        max_attempts=3,
+        initial_delay_seconds=1,
+        max_delay_seconds=5,
+    )
+    def offline_call():
+        attempts.append(1)
+        raise requests.exceptions.ConnectionError(
+            "Failed to resolve host"
+        )
+
+    with pytest.raises(
+        network_retry.TransientNetworkError,
+        match="failed after 3 attempts",
+    ):
+        offline_call()
+
+    assert len(attempts) == 3
+    assert delays == [1, 2]
+
+
+def test_is_transient_network_error_detects_raster_read_network_failure():
+    error = RuntimeError(
+        "Read failed. See previous exception for details. "
+        "CURL error: Could not resolve host"
+    )
+
+    assert network_retry.is_transient_network_error(error)
+
+
+def test_is_transient_network_error_rejects_data_quality_errors():
+    error = RuntimeError(
+        "No Landsat pixels passed the clear-land and uncertainty filters."
+    )
+
+    assert not network_retry.is_transient_network_error(error)
