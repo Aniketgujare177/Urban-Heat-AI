@@ -84,6 +84,9 @@ def test_audit_reports_clean_rows_and_missing_configured_areas():
     assert report["range_issues"]["weather_offset_over_90_minutes"] == 0
     assert report["month_counts"].set_index("month").loc[2, "observations"] == 1
     assert report["month_counts"].set_index("month").loc[3, "observations"] == 1
+    assert len(report["month_by_area"]) == 2
+    assert report["month_by_area"].loc[("Nashik", "College Road"), 2] == 1
+    assert report["month_by_area"].loc[("Pune", "Aundh"), 3] == 1
     assert report["missing_configured_areas"] == [("Mumbai", "Dadar")]
 
 
