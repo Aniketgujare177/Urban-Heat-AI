@@ -202,11 +202,13 @@ def collect_all_areas(
     output_path=DEFAULT_OUTPUT_PATH,
     city_filter=None,
     skip_areas=None,
+    refresh_existing_scenes=False,
 ):
-    """Collect configured neighbourhoods sequentially, saving after each area.
+    """Collect configured neighbourhoods with CSV-based resume and checkpoints.
 
-    Per-area upserts make the run restartable: rerunning the command updates
-    matching scene keys instead of duplicating them.
+    Existing scene keys are skipped by default. Each newly completed aligned
+    observation is upserted immediately, so a later interruption does not
+    discard earlier observations from the same neighbourhood.
     """
     if city_filter is not None and city_filter not in CITY_DATA:
         raise ValueError(f"Unsupported city: {city_filter}")
@@ -238,14 +240,17 @@ def collect_all_areas(
         "total_areas": 0,
         "skipped_by_request": [],
         "areas_with_records": [],
+        "areas_up_to_date": [],
         "areas_without_records": [],
         "failed_areas": [],
         "records_collected": 0,
+        "existing_records_skipped": 0,
         "landsat_months_found": 0,
         "alignment_skips": 0,
         "dataset_rows": None,
         "network_interrupted": False,
         "interrupted_area": None,
+        "refresh_existing_scenes": refresh_existing_scenes,
         "output_path": str(output_path),
     }
 
@@ -255,55 +260,80 @@ def collect_all_areas(
             label = f"{city} / {area_name}"
             if (city, area_name) in skip_set:
                 summary["skipped_by_request"].append(label)
-                print(f"Skipping previously collected neighbourhood: {label}")
+                print(f"Skipping neighbourhood by request: {label}")
                 continue
             summary["total_areas"] += 1
             print("\n" + "=" * 68)
             print(f"BATCH COLLECTION: {label}")
             print("=" * 68)
 
+            def checkpoint_record(record):
+                # Persist one observation immediately after all validation
+                # and temporal-alignment checks have succeeded.
+                result = append_real_world_training_records(
+                    [record],
+                    output_path,
+                )
+                summary["records_collected"] += 1
+                summary["dataset_rows"] = result["records_written"]
+
             try:
                 records, history, skipped = collect_area_records(
                     city,
                     area_name,
                     years=years,
+                    output_path=output_path,
+                    skip_existing=not refresh_existing_scenes,
+                    on_record=checkpoint_record,
                 )
                 summary["landsat_months_found"] += history.get(
                     "months_with_data", 0
                 )
                 summary["alignment_skips"] += len(skipped)
+                summary["existing_records_skipped"] += history.get(
+                    "existing_records_skipped", 0
+                )
 
                 if not records:
                     if history.get("network_interrupted"):
                         summary["network_interrupted"] = True
                         summary["interrupted_area"] = label
                         print(
-                            "Network interruption detected before any complete "
-                            "records were available. Pausing the batch."
+                            "Network interruption detected before any new "
+                            "complete records were available. Pausing the batch."
                         )
                         break
+
+                    selected_observations = history.get("observations", [])
+                    existing_skipped = history.get(
+                        "existing_records_skipped", 0
+                    )
+                    if (
+                        selected_observations
+                        and existing_skipped == len(selected_observations)
+                    ):
+                        summary["areas_up_to_date"].append(label)
+                        print(
+                            "Neighbourhood is already up to date: every "
+                            "selected Landsat scene is present in the CSV."
+                        )
+                        continue
+
                     summary["areas_without_records"].append(label)
-                    print("No complete aligned records for this neighbourhood.")
+                    print("No new complete aligned records for this neighbourhood.")
                     continue
 
-                # Save after each area so completed work survives interruptions.
-                result = append_real_world_training_records(
-                    records,
-                    output_path,
-                )
                 summary["areas_with_records"].append(label)
-                summary["records_collected"] += len(records)
-                summary["dataset_rows"] = result["records_written"]
                 print(
-                    f"Saved {len(records)} records. "
-                    f"Dataset now contains {result['records_written']} rows."
+                    f"Checkpointed {len(records)} records for {label}. "
+                    f"Dataset now contains {summary['dataset_rows']} rows."
                 )
                 if history.get("network_interrupted"):
                     summary["network_interrupted"] = True
                     summary["interrupted_area"] = label
                     print(
-                        "Partial records saved. Pausing the batch because "
-                        "the network became unavailable."
+                        "Partial records were checkpointed. Pausing the batch "
+                        "because the network became unavailable."
                     )
                     break
             except Exception as exc:
