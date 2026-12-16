@@ -914,7 +914,6 @@ def analyze_land_surface_temperature(area_name, latitude, longitude):
 # HISTORICAL LAND SURFACE TEMPERATURE OBSERVATIONS
 # --------------------------------------------------
 
-@lru_cache(maxsize=32)
 def analyze_land_surface_temperature_history(
     area_name,
     latitude,
@@ -923,19 +922,13 @@ def analyze_land_surface_temperature_history(
     min_valid_coverage=0.20,
     max_candidates_per_month=2
 ):
+    """Build monthly Landsat LST observations with durable month checkpoints.
+
+    A completed month is cached with the exact candidate scene IDs evaluated.
+    On a later run, its selected observation is reused only if the current
+    catalogue returns the same candidate IDs for that month. An interrupted
+    month is not marked complete and is retried on the next run.
     """
-    Build a monthly archive of best-quality single-scene Landsat LST
-    observations for the selected neighbourhood.
-
-    For each calendar month, evaluate up to max_candidates_per_month
-    recent-first scenes and retain the candidate with the highest valid
-    pixel coverage. Only scenes meeting min_valid_coverage are included.
-
-    Each record is one daytime satellite overpass, not a monthly mean
-    or multi-date composite. Seasonal differences must be considered
-    when interpreting the time series.
-    """
-
     if not isinstance(years, int) or not 1 <= years <= 5:
         raise ValueError("Historical analysis years must be between 1 and 5.")
 
@@ -954,6 +947,15 @@ def analyze_land_surface_temperature_history(
 
     end = datetime.now(timezone.utc)
     start = end - timedelta(days=365 * years)
+    checkpoint_path = _landsat_history_checkpoint_path(
+        area_name,
+        latitude,
+        longitude,
+        years,
+        min_valid_coverage,
+        max_candidates_per_month,
+    )
+    checkpoint = _load_landsat_history_checkpoint(checkpoint_path)
 
     catalog = _open_stac_catalog()
     search = catalog.search(
@@ -981,7 +983,6 @@ def analyze_land_surface_temperature_history(
             f"{area_name} in the requested historical period."
         )
 
-    # Group scene candidates by calendar month.
     monthly_candidates = {}
     for item in items:
         month_key = item.datetime.strftime("%Y-%m")
@@ -990,16 +991,46 @@ def analyze_land_surface_temperature_history(
     observations = []
     scenes_evaluated = 0
     usable_scenes = 0
+    cached_months_reused = 0
     months_without_usable_data = []
+    completed_months_this_run = set()
+    network_interrupted = False
+    interrupted_month = None
 
+    # Older calendar months are processed first. Each successfully completed
+    # month is atomically saved before moving on to the next month.
     for month_key in sorted(monthly_candidates):
         candidates = monthly_candidates[month_key][
             :max_candidates_per_month
         ]
+        candidate_scene_ids = [candidate.id for candidate in candidates]
+        cached_month = checkpoint["months"].get(month_key)
+
+        if (
+            cached_month
+            and cached_month.get("candidate_scene_ids") == candidate_scene_ids
+            and "observation" in cached_month
+        ):
+            cached_months_reused += 1
+            completed_months_this_run.add(month_key)
+            cached_observation = cached_month.get("observation")
+            if cached_observation is None:
+                months_without_usable_data.append(month_key)
+            else:
+                observations.append(cached_observation)
+            usable_scenes += int(cached_month.get("usable_scenes", 0))
+            print(
+                f"Historical Landsat month reused from checkpoint for "
+                f"{area_name} ({month_key}); candidate scenes unchanged."
+            )
+            continue
+
         usable_month_candidates = []
+        month_scenes_evaluated = 0
 
         for candidate in candidates:
             scenes_evaluated += 1
+            month_scenes_evaluated += 1
             try:
                 signed_item = _sign_stac_item(candidate)
                 scene_result = _read_landsat_lst_scene(
@@ -1028,60 +1059,87 @@ def analyze_land_surface_temperature_history(
                 usable_month_candidates.append((signed_item, scene_result))
 
             except Exception as exc:
-                # A network read failure must abort this history pass so the
-                # outer retry wrapper can retry the catalog/scene operation.
-                # Genuine quality-filter failures remain ordinary skipped scenes.
                 if is_transient_network_error(exc):
-                    raise
+                    network_interrupted = True
+                    interrupted_month = month_key
+                    print(
+                        f"Transient network failure while evaluating "
+                        f"{area_name} ({month_key}, {candidate.id}). "
+                        "This month remains incomplete; all previously "
+                        "completed months are safely checkpointed."
+                    )
+                    break
                 print(
                     f"Historical Landsat scene skipped for {area_name} "
                     f"({candidate.id}): {exc}"
                 )
 
-        if not usable_month_candidates:
-            months_without_usable_data.append(month_key)
-            continue
+        if network_interrupted:
+            break
 
-        selected_item, selected_result = _select_best_landsat_scene(
-            usable_month_candidates
-        )
-        usable_scenes += len(usable_month_candidates)
-
-        values = selected_result["valid_temperatures"]
-        coverage = (
-            selected_result["valid_pixels"]
-            / selected_result["total_pixels"] * 100
-        )
-
-        observations.append({
-            "month": month_key,
-            "observation_date": selected_item.datetime.isoformat(),
-            "scene_id": selected_item.id,
-            "mean_lst_c": round(float(np.mean(values)), 2),
-            "median_lst_c": round(float(np.median(values)), 2),
-            "p90_lst_c": round(float(np.percentile(values, 90)), 2),
-            "valid_pixels": selected_result["valid_pixels"],
-            "total_pixels": selected_result["total_pixels"],
-            "valid_pixel_percentage": round(coverage, 2),
-            "scene_cloud_cover": selected_item.properties.get(
-                "eo:cloud_cover"
+        observation = None
+        if usable_month_candidates:
+            selected_item, selected_result = _select_best_landsat_scene(
+                usable_month_candidates
             )
-        })
+            usable_scenes += len(usable_month_candidates)
 
-        print(
-            f"Historical Landsat month selected for {area_name} "
-            f"({month_key}): {selected_item.id}, "
-            f"{selected_result['valid_pixels']}/"
-            f"{selected_result['total_pixels']} valid pixels "
-            f"({coverage:.2f}%)."
-        )
+            values = selected_result["valid_temperatures"]
+            coverage = (
+                selected_result["valid_pixels"]
+                / selected_result["total_pixels"] * 100
+            )
 
-    if not observations:
+            observation = {
+                "month": month_key,
+                "observation_date": selected_item.datetime.isoformat(),
+                "scene_id": selected_item.id,
+                "mean_lst_c": round(float(np.mean(values)), 2),
+                "median_lst_c": round(float(np.median(values)), 2),
+                "p90_lst_c": round(float(np.percentile(values, 90)), 2),
+                "valid_pixels": selected_result["valid_pixels"],
+                "total_pixels": selected_result["total_pixels"],
+                "valid_pixel_percentage": round(coverage, 2),
+                "scene_cloud_cover": selected_item.properties.get(
+                    "eo:cloud_cover"
+                )
+            }
+            observations.append(observation)
+
+            print(
+                f"Historical Landsat month selected for {area_name} "
+                f"({month_key}): {selected_item.id}, "
+                f"{selected_result['valid_pixels']}/"
+                f"{selected_result['total_pixels']} valid pixels "
+                f"({coverage:.2f}%)."
+            )
+        else:
+            months_without_usable_data.append(month_key)
+
+        # A no-data result is also checkpointed, since all candidates for that
+        # month were actually evaluated. If the catalogue candidates change,
+        # the ID comparison above invalidates this entry automatically.
+        checkpoint["months"][month_key] = {
+            "candidate_scene_ids": candidate_scene_ids,
+            "observation": observation,
+            "usable_scenes": len(usable_month_candidates),
+            "scenes_evaluated": month_scenes_evaluated,
+            "completed_at": datetime.now(timezone.utc).isoformat(),
+        }
+        _save_landsat_history_checkpoint(checkpoint_path, checkpoint)
+        completed_months_this_run.add(month_key)
+
+    if not observations and not network_interrupted:
         raise RuntimeError(
             f"No monthly Landsat observations met the "
             f"{min_valid_coverage * 100:.1f}% valid-pixel coverage "
             f"requirement for {area_name}."
         )
+
+    pending_months = [
+        month_key for month_key in sorted(monthly_candidates)
+        if month_key not in completed_months_this_run
+    ]
 
     return {
         "area_name": area_name,
@@ -1094,6 +1152,11 @@ def analyze_land_surface_temperature_history(
         "months_without_usable_data": months_without_usable_data,
         "scenes_evaluated": scenes_evaluated,
         "usable_scenes_compared": usable_scenes,
+        "cached_months_reused": cached_months_reused,
+        "network_interrupted": network_interrupted,
+        "interrupted_month": interrupted_month,
+        "pending_months": pending_months,
+        "history_checkpoint_path": str(checkpoint_path),
         "minimum_valid_coverage_percentage": round(
             min_valid_coverage * 100, 1
         ),
