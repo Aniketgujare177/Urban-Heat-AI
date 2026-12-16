@@ -142,3 +142,36 @@ def test_historical_weather_rejects_invalid_coordinates_and_tolerance():
             "2026-11-08T05:40:00Z",
             max_time_difference_minutes=-5,
         )
+
+
+def test_historical_weather_retries_transient_connection_failure(monkeypatch):
+    import requests
+
+    from app.services import network_retry
+
+    attempts = []
+
+    def flaky_get(url, params, timeout):
+        attempts.append(1)
+        if len(attempts) == 1:
+            raise requests.exceptions.ConnectionError(
+                "Could not resolve host"
+            )
+        return FakeResponse(_payload())
+
+    delays = []
+    monkeypatch.setattr(
+        "app.services.historical_weather_service.requests.get",
+        flaky_get,
+    )
+    monkeypatch.setattr(network_retry.time, "sleep", delays.append)
+
+    result = get_historical_weather_at_time(
+        20.0059,
+        73.7621,
+        "2026-11-08T05:40:00Z",
+    )
+
+    assert result["temperature"] == 32.1
+    assert len(attempts) == 2
+    assert delays == [2]
