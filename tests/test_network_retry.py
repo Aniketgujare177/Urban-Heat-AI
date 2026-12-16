@@ -165,3 +165,25 @@ def test_is_transient_network_error_does_not_retry_http_403():
     assert not network_retry.is_transient_network_error(
         RuntimeError("HTTP response code: 403")
     )
+
+
+
+def test_retry_retries_raster_http_503_then_succeeds(monkeypatch):
+    attempts = []
+    delays = []
+    monkeypatch.setattr(network_retry.time, "sleep", delays.append)
+
+    @network_retry.retry_transient_network(
+        max_attempts=4,
+        initial_delay_seconds=1,
+        max_delay_seconds=5,
+    )
+    def raster_read():
+        attempts.append(1)
+        if len(attempts) < 3:
+            raise RuntimeError("HTTP response code: 503")
+        return "raster data"
+
+    assert raster_read() == "raster data"
+    assert len(attempts) == 3
+    assert delays == [1, 2]
