@@ -39,8 +39,20 @@
                 <span>AI Predictions</span>
             </a>
 
+            <a href="{{ url_for('main.environmental_intelligence', city=selected_city|default('Nashik')) }}"
+               class="nav-link {% if request.endpoint == 'main.environmental_intelligence' %}active{% endif %}">
+                <i class="bi bi-globe2"></i>
+                <span>Environmental Profiles</span>
+            </a>
+
+            <a href="{{ url_for('main.city_comparison', city=selected_city|default('Nashik')) }}"
+               class="nav-link {% if request.endpoint == 'main.city_comparison' %}active{% endif %}">
+                <i class="bi bi-bar-chart-steps"></i>
+                <span>City Comparison</span>
+            </a>
+
             <a href="{{ url_for('main.recommendations') }}"
-               class="nav-link {% if request.endpoint == 'main.recommendations' %}active{% endif %}"
+               class="nav-link {% if request.endpoint == 'main.recommendations' %}active{% endif %}">
                 <i class="bi bi-lightbulb"></i>
                 <span>Recommendations</span>
             </a>
