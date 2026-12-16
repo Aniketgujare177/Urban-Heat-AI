@@ -142,9 +142,9 @@ def test_landsat_history_checkpoints_completed_months_and_resumes_after_503(
         )
 
     scenes = [
-        item("LC08_JAN_NEWER", "2024-01-25T05:00:00"),
-        item("LC09_JAN_OLDER", "2024-01-10T05:00:00"),
-        item("LC09_FEB", "2024-02-20T05:00:00"),
+        item("LC08_L2SP_147047_20240125_02_T1", "2024-01-25T05:00:00"),
+        item("LC09_L2SP_147047_20240110_02_T1", "2024-01-10T05:00:00"),
+        item("LC09_L2SP_147047_20240220_02_T1", "2024-02-20T05:00:00"),
     ]
     monkeypatch.setattr(service, "LST_HISTORY_CACHE_DIR", tmp_path)
     monkeypatch.setattr(
@@ -159,11 +159,11 @@ def test_landsat_history_checkpoints_completed_months_and_resumes_after_503(
 
     def scene_result(candidate):
         read_calls.append(candidate.id)
-        if candidate.id == "LC09_FEB" and len(read_calls) <= 3:
+        if candidate.id == "LC09_L2SP_147047_20240220_02_T1" and len(read_calls) <= 3:
             raise network_retry.TransientNetworkError(
                 "HTTP response code: 503"
             )
-        count = 8 if candidate.id == "LC09_JAN_OLDER" else 5
+        count = 8 if candidate.id == "LC09_L2SP_147047_20240110_02_T1" else 5
         return {
             "valid_pixels": count,
             "total_pixels": 10,
@@ -185,12 +185,12 @@ def test_landsat_history_checkpoints_completed_months_and_resumes_after_503(
     assert first["interrupted_month"] == "2024-02"
     assert first["pending_months"] == ["2024-02"]
     assert [row["month"] for row in first["observations"]] == ["2024-01"]
-    assert first["observations"][0]["scene_id"] == "LC09_JAN_OLDER"
+    assert first["observations"][0]["scene_id"] == "LC09_L2SP_147047_20240110_02_T1"
     assert first["cached_months_reused"] == 0
     assert read_calls == [
-        "LC08_JAN_NEWER",
-        "LC09_JAN_OLDER",
-        "LC09_FEB",
+        "LC08_L2SP_147047_20240125_02_T1",
+        "LC09_L2SP_147047_20240110_02_T1",
+        "LC09_L2SP_147047_20240220_02_T1",
     ]
 
     checkpoint_path = service._landsat_history_checkpoint_path(
@@ -205,8 +205,8 @@ def test_landsat_history_checkpoints_completed_months_and_resumes_after_503(
         saved = json.load(handle)
     assert set(saved["months"]) == {"2024-01"}
     assert saved["months"]["2024-01"]["candidate_scene_ids"] == [
-        "LC08_JAN_NEWER",
-        "LC09_JAN_OLDER",
+        "LC08_L2SP_147047_20240125_02_T1",
+        "LC09_L2SP_147047_20240110_02_T1",
     ]
 
     read_calls.clear()
@@ -236,13 +236,13 @@ def test_landsat_history_checkpoints_completed_months_and_resumes_after_503(
     assert resumed["network_interrupted"] is False
     assert resumed["pending_months"] == []
     assert resumed["cached_months_reused"] == 1
-    assert read_calls == ["LC09_FEB"]
+    assert read_calls == ["LC09_L2SP_147047_20240220_02_T1"]
     assert [row["month"] for row in resumed["observations"]] == [
         "2024-01",
         "2024-02",
     ]
-    assert resumed["observations"][0]["scene_id"] == "LC09_JAN_OLDER"
-    assert resumed["observations"][1]["scene_id"] == "LC09_FEB"
+    assert resumed["observations"][0]["scene_id"] == "LC09_L2SP_147047_20240110_02_T1"
+    assert resumed["observations"][1]["scene_id"] == "LC09_L2SP_147047_20240220_02_T1"
 
 
 def test_landsat_history_rechecks_month_when_candidate_scene_ids_change(
@@ -267,7 +267,7 @@ def test_landsat_history_rechecks_month_when_candidate_scene_ids_change(
         )
 
     catalog_items = [
-        item("LC09_JAN_OLD", "2024-01-10T05:00:00"),
+        item("LC09_L2SP_147047_20240110_02_T1", "2024-01-10T05:00:00"),
     ]
     read_calls = []
     monkeypatch.setattr(service, "LST_HISTORY_CACHE_DIR", tmp_path)
@@ -297,11 +297,11 @@ def test_landsat_history_rechecks_month_when_candidate_scene_ids_change(
         73.8,
         years=3,
     )
-    assert first["observations"][0]["scene_id"] == "LC09_JAN_OLD"
-    assert read_calls == ["LC09_JAN_OLD"]
+    assert first["observations"][0]["scene_id"] == "LC09_L2SP_147047_20240110_02_T1"
+    assert read_calls == ["LC09_L2SP_147047_20240110_02_T1"]
 
     catalog_items.append(
-        item("LC08_JAN_NEW", "2024-01-25T05:00:00")
+        item("LC08_L2SP_147047_20240125_02_T1", "2024-01-25T05:00:00")
     )
     read_calls.clear()
 
@@ -313,5 +313,5 @@ def test_landsat_history_rechecks_month_when_candidate_scene_ids_change(
     )
 
     assert second["cached_months_reused"] == 0
-    assert read_calls == ["LC08_JAN_NEW", "LC09_JAN_OLD"]
-    assert second["observations"][0]["scene_id"] == "LC08_JAN_NEW"
+    assert read_calls == ["LC08_L2SP_147047_20240125_02_T1", "LC09_L2SP_147047_20240110_02_T1"]
+    assert second["observations"][0]["scene_id"] == "LC08_L2SP_147047_20240125_02_T1"
