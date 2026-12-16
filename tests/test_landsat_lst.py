@@ -157,7 +157,7 @@ def test_landsat_history_checkpoints_completed_months_and_resumes_after_503(
 
     read_calls = []
 
-    def scene_result(candidate):
+    def scene_result(candidate, bbox, area_name):
         read_calls.append(candidate.id)
         if candidate.id == "LC09_L2SP_147047_20240220_02_T1" and len(read_calls) <= 3:
             raise network_retry.TransientNetworkError(
@@ -211,7 +211,7 @@ def test_landsat_history_checkpoints_completed_months_and_resumes_after_503(
 
     read_calls.clear()
 
-    def recovered_scene_result(candidate):
+    def recovered_scene_result(candidate, bbox, area_name):
         read_calls.append(candidate.id)
         count = 7
         return {
@@ -281,7 +281,7 @@ def test_landsat_history_rechecks_month_when_candidate_scene_ids_change(
     )
     monkeypatch.setattr(service, "_sign_stac_item", lambda candidate: candidate)
 
-    def read_scene(candidate):
+    def read_scene(candidate, bbox, area_name):
         read_calls.append(candidate.id)
         return {
             "valid_pixels": 9,
