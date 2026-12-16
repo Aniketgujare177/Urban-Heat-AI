@@ -59,8 +59,8 @@ def is_transient_network_error(error):
 
         message = str(current).lower()
         if re.search(
-            r"\\b(?:http\\s+response\\s+code|response\\s+code|http)"
-            r"\\s*[:=]?\\s*(?:429|5\\d{2})\\b",
+            r"\b(?:http\s+response\s+code|response\s+code|http)"
+            r"\s*[:=]?\s*(?:429|5\d{2})\b",
             message,
         ):
             return True
