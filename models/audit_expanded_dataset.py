@@ -145,11 +145,12 @@ def build_dataset_audit(frame, expected_areas=None):
         .rename_axis("month")
         .reset_index(name="observations")
     )
-    month_by_area = pd.crosstab(
-        [data["city"], data["area_name"]],
-        data["_month"],
-        dropna=False,
-    ).reindex(columns=range(1, 13), fill_value=0)
+    month_by_area = (
+        data.groupby(["city", "area_name", "_month"])
+        .size()
+        .unstack("_month", fill_value=0)
+        .reindex(columns=range(1, 13), fill_value=0)
+    )
 
     present_areas = set(zip(data["city"], data["area_name"]))
     expected_areas = set(expected_areas or [])
