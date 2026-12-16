@@ -520,7 +520,11 @@ def main():
             on_record=checkpoint_record,
         )
         existing_rows = len(load_existing_landsat_scene_keys(args.output))
-        if not records and not history.get("existing_records_skipped"):
+        if (
+            not records
+            and not history.get("existing_records_skipped")
+            and not history.get("network_interrupted")
+        ):
             raise RuntimeError(
                 "No complete aligned records were collected. "
                 "No dataset file was changed."
@@ -533,6 +537,8 @@ def main():
     print(f"Landsat monthly observations: {history['months_with_data']}")
     print(f"Complete aligned records checkpointed: {len(records)}")
     print(f"Existing scene alignments skipped: {history.get('existing_records_skipped', 0)}")
+    print(f"Cached Landsat history months reused: {history.get('cached_months_reused', 0)}")
+    print(f"Pending Landsat history months: {len(history.get('pending_months', []))}")
     print(f"Skipped observations: {len(skipped)}")
     print(
         "Dataset rows after upsert: "
@@ -543,6 +549,14 @@ def main():
         "\nThis CSV is an experimental LST regression dataset. "
         "It is not yet a validated heat-risk training set."
     )
+    if history.get("network_interrupted"):
+        parser.exit(
+            2,
+            "Landsat history scan paused after a temporary network/service "
+            f"failure in {history.get('interrupted_month')}. Completed months "
+            "were checkpointed and any aligned observations were saved. "
+            "Rerun the same command; unchanged completed months will be reused.\n",
+        )
 
 
 if __name__ == "__main__":
