@@ -7,6 +7,7 @@ from app.services.training_dataset_service import (
     DATASET_FIELDS,
     append_real_world_training_records,
     build_real_world_training_record,
+    load_existing_landsat_scene_keys,
 )
 
 
@@ -160,3 +161,30 @@ def test_build_real_world_record_rejects_mixed_weather_units():
 
     with pytest.raises(ValueError, match="wind_speed_unit must be 'm/s'"):
         _build_record(observations)
+
+
+
+def test_load_existing_landsat_scene_keys_returns_empty_for_missing_file(tmp_path):
+    output_path = tmp_path / "not-created.csv"
+
+    assert load_existing_landsat_scene_keys(output_path) == set()
+
+
+def test_load_existing_landsat_scene_keys_reads_completed_scene_keys(tmp_path):
+    output_path = tmp_path / "real_world_training_data.csv"
+    record = _build_record()
+    append_real_world_training_records([record], output_path)
+
+    keys = load_existing_landsat_scene_keys(output_path)
+
+    assert keys == {
+        ("Nashik", "College Road", "LC09_TEST_SCENE")
+    }
+
+
+def test_load_existing_landsat_scene_keys_rejects_wrong_schema(tmp_path):
+    output_path = tmp_path / "old.csv"
+    output_path.write_text("city,area_name\nNashik,College Road\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="schema does not match"):
+        load_existing_landsat_scene_keys(output_path)
