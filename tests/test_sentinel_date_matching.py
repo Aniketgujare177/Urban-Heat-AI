@@ -138,6 +138,9 @@ def test_historical_vegetation_analysis_uses_past_scene_and_returns_scene_id(
             return FakeSearch()
 
     class FakeWindow:
+        width = 2
+        height = 2
+
         def round_offsets(self):
             return self
 
