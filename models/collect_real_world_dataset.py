@@ -23,6 +23,7 @@ from app.services.satellite_service import (
 from app.services.training_dataset_service import (
     append_real_world_training_records,
     build_real_world_training_record,
+    load_existing_landsat_scene_keys,
 )
 
 
@@ -32,8 +33,20 @@ DEFAULT_OUTPUT_PATH = (
 )
 
 
-def collect_area_records(city, area_name, years=1):
-    """Collect complete aligned records for one configured neighbourhood."""
+def collect_area_records(
+    city,
+    area_name,
+    years=1,
+    output_path=DEFAULT_OUTPUT_PATH,
+    skip_existing=True,
+    on_record=None,
+):
+    """Collect new aligned records for one configured neighbourhood.
+
+    Existing city/area/Landsat-scene keys are skipped before weather and
+    Sentinel requests. When supplied, on_record is called after each complete
+    record is built, allowing callers to checkpoint it immediately.
+    """
     if city not in CITY_DATA:
         raise ValueError(f"Unsupported city: {city}")
 
@@ -54,19 +67,58 @@ def collect_area_records(city, area_name, years=1):
 
     latitude = area["lat"]
     longitude = area["lon"]
+    existing_scene_keys = (
+        load_existing_landsat_scene_keys(output_path)
+        if skip_existing else set()
+    )
 
     print(f"\nCollecting historical observations: {city} / {area_name}")
     print(f"Coordinates: {latitude}, {longitude}")
     print(f"Historical period: {years} year(s)")
+    if skip_existing:
+        print(
+            f"Existing completed Landsat scene keys: "
+            f"{len(existing_scene_keys)}"
+        )
 
-    history = analyze_land_surface_temperature_history(
+    history = dict(analyze_land_surface_temperature_history(
         area_name=area_name,
         latitude=latitude,
         longitude=longitude,
         years=years,
         min_valid_coverage=0.20,
         max_candidates_per_month=2,
-    )
+    ))
+
+    observations_to_align = []
+    existing_records_skipped = 0
+    for lst_observation in history["observations"]:
+        scene_key = (
+            city,
+            area_name,
+            str(lst_observation["scene_id"]),
+        )
+        if scene_key in existing_scene_keys:
+            existing_records_skipped += 1
+            print(
+                f"Already in dataset; skipping weather/Sentinel alignment: "
+                f"{lst_observation['scene_id']}"
+            )
+            continue
+        observations_to_align.append(lst_observation)
+
+    history["existing_records_skipped"] = existing_records_skipped
+    history["new_observations_pending"] = len(observations_to_align)
+
+    if not observations_to_align:
+        print(
+            f"No new Landsat scenes to align for {city} / {area_name}. "
+            f"Already present: {existing_records_skipped}."
+        )
+        return [], history, []
+
+    # Fetch the static built-up layer only when at least one new scene needs
+    # alignment. Fully collected neighbourhoods make no WorldCover request.
     built_up = analyze_built_up_coverage(
         area_name=area_name,
         latitude=latitude,
@@ -77,13 +129,13 @@ def collect_area_records(city, area_name, years=1):
     skipped = []
 
     for index, lst_observation in enumerate(
-        history["observations"], start=1
+        observations_to_align, start=1
     ):
         observation_time = lst_observation["observation_date"]
         month = lst_observation["month"]
 
         print(
-            f"[{index}/{len(history['observations'])}] "
+            f"[{index}/{len(observations_to_align)}] "
             f"Aligning {month} ({observation_time})..."
         )
 
@@ -109,18 +161,6 @@ def collect_area_records(city, area_name, years=1):
                 vegetation_observation=vegetation,
                 built_up_observation=built_up,
             )
-            records.append(record)
-            sentinel_offset_days = abs(
-                (
-                    datetime.fromisoformat(record["sentinel_satellite_date"])
-                    - datetime.fromisoformat(record["observation_datetime"])
-                ).total_seconds()
-            ) / 86400
-            print(
-                f"  Added: LST={record['target_lst_c']:.2f} °C, "
-                f"weather offset={record['weather_time_difference_minutes']:.1f} min, "
-                f"Sentinel offset={sentinel_offset_days:.1f} days"
-            )
         except Exception as exc:
             skipped.append((month, str(exc)))
             print(f"  Skipped {month}: {exc}")
@@ -128,9 +168,31 @@ def collect_area_records(city, area_name, years=1):
                 history["network_interrupted"] = True
                 print(
                     "  Network interruption detected. Preserving records "
-                    "already aligned for this neighbourhood and pausing."
+                    "already checkpointed for this neighbourhood and pausing."
                 )
                 break
+            continue
+
+        # Keep persistence outside the alignment handler. A local write
+        # failure must not be mistaken for an upstream data-quality skip.
+        records.append(record)
+        if on_record is not None:
+            on_record(record)
+        existing_scene_keys.add(
+            (city, area_name, str(record["landsat_scene_id"]))
+        )
+
+        sentinel_offset_days = abs(
+            (
+                datetime.fromisoformat(record["sentinel_satellite_date"])
+                - datetime.fromisoformat(record["observation_datetime"])
+            ).total_seconds()
+        ) / 86400
+        print(
+            f"  Added: LST={record['target_lst_c']:.2f} °C, "
+            f"weather offset={record['weather_time_difference_minutes']:.1f} min, "
+            f"Sentinel offset={sentinel_offset_days:.1f} days"
+        )
 
     return records, history, skipped
 
