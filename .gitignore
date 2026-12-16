@@ -28,3 +28,6 @@ Thumbs.db
 # Generated real-world training dataset (re-creatable from source APIs)
 data/real_world_training_data.csv
 data/*.csv.tmp
+
+# Local geospatial processing checkpoints (re-creatable)
+data/.cache/
