@@ -103,8 +103,44 @@ def _rank_sentinel_items_by_time(items, target_datetime):
     return [entry[3] for entry in ranked]
 
 
-@lru_cache(maxsize=128)
 @retry_transient_network(max_attempts=4, initial_delay_seconds=2, max_delay_seconds=12)
+def _read_sentinel_bands(item, bbox):
+    """Read the Sentinel-2 red, NIR and classification bands with retries."""
+    with rasterio.open(item.assets["B04"].href) as src:
+        bounds = transform_bounds("EPSG:4326", src.crs, *bbox)
+        window = (
+            from_bounds(*bounds, transform=src.transform)
+            .round_offsets()
+            .round_lengths()
+        )
+        window = window.intersection(Window(0, 0, src.width, src.height))
+        if window.width <= 0 or window.height <= 0:
+            raise RuntimeError("Sentinel-2 scene does not overlap the analysis area.")
+        red = src.read(1, window=window).astype("float32")
+        local_transform = src.window_transform(window)
+        local_crs = src.crs
+
+    with rasterio.open(item.assets["B08"].href) as src:
+        nir = src.read(1, window=window).astype("float32")
+
+    if red.shape != nir.shape:
+        raise RuntimeError("Satellite band dimensions do not match.")
+
+    with rasterio.open(item.assets["SCL"].href) as src:
+        with WarpedVRT(
+            src,
+            crs=local_crs,
+            transform=local_transform,
+            width=red.shape[1],
+            height=red.shape[0],
+            resampling=Resampling.nearest,
+        ) as vrt:
+            scl = vrt.read(1)
+
+    return red, nir, scl
+
+
+@lru_cache(maxsize=128)
 def analyze_vegetation(
     area_name,
     latitude,
@@ -168,53 +204,8 @@ def analyze_vegetation(
 
     item = _sign_stac_item(items[0])
 
-    # Read red band
-    with rasterio.open(item.assets["B04"].href) as src:
-
-        bounds = transform_bounds(
-            "EPSG:4326",
-            src.crs,
-            *bbox
-        )
-
-        window = from_bounds(
-            *bounds,
-            transform=src.transform
-        ).round_offsets().round_lengths()
-
-        window = window.intersection(
-            Window(0, 0, src.width, src.height)
-        )
-
-        red = src.read(
-            1, window=window
-        ).astype("float32")
-
-        local_transform = src.window_transform(window)
-        local_crs = src.crs
-
-    # Read near-infrared band
-    with rasterio.open(item.assets["B08"].href) as src:
-        nir = src.read(
-            1, window=window
-        ).astype("float32")
-
-    if red.shape != nir.shape:
-        raise RuntimeError("Satellite band dimensions do not match.")
-
-    # Align Scene Classification Layer to the red band grid
-    with rasterio.open(item.assets["SCL"].href) as src:
-
-        with WarpedVRT(
-            src,
-            crs=local_crs,
-            transform=local_transform,
-            width=red.shape[1],
-            height=red.shape[0],
-            resampling=Resampling.nearest
-        ) as vrt:
-
-            scl = vrt.read(1)
+    # Read satellite assets as one retryable unit.
+    red, nir, scl = _read_sentinel_bands(item, bbox)
 
     denominator = nir + red
 
@@ -315,8 +306,25 @@ def analyze_vegetation(
 # BUILT-UP COVERAGE FROM ESA WORLDCOVER
 # --------------------------------------------------
 
-@lru_cache(maxsize=64)
 @retry_transient_network(max_attempts=4, initial_delay_seconds=2, max_delay_seconds=12)
+def _read_worldcover_map(map_asset_href, bbox, area_name):
+    """Read the WorldCover map window with bounded retries."""
+    with rasterio.open(map_asset_href) as src:
+        bounds = transform_bounds("EPSG:4326", src.crs, *bbox)
+        window = (
+            from_bounds(*bounds, transform=src.transform)
+            .round_offsets()
+            .round_lengths()
+        )
+        window = window.intersection(Window(0, 0, src.width, src.height))
+        if window.width <= 0 or window.height <= 0:
+            raise RuntimeError(
+                f"No ESA WorldCover pixels overlap {area_name}."
+            )
+        return src.read(1, window=window)
+
+
+@lru_cache(maxsize=64)
 def analyze_built_up_coverage(area_name, latitude, longitude):
     """
     Estimate built-up land-cover share in the same neighbourhood window
@@ -370,28 +378,7 @@ def analyze_built_up_coverage(area_name, latitude, longitude):
             "The ESA WorldCover item does not contain its map asset."
         )
 
-    with rasterio.open(map_asset.href) as src:
-        bounds = transform_bounds(
-            "EPSG:4326",
-            src.crs,
-            *bbox
-        )
-
-        window = from_bounds(
-            *bounds,
-            transform=src.transform
-        ).round_offsets().round_lengths()
-
-        window = window.intersection(
-            Window(0, 0, src.width, src.height)
-        )
-
-        if window.width <= 0 or window.height <= 0:
-            raise RuntimeError(
-                f"No ESA WorldCover pixels overlap {area_name}."
-            )
-
-        land_cover = src.read(1, window=window)
+    land_cover = _read_worldcover_map(map_asset.href, bbox, area_name)
 
     # ESA WorldCover 10 m class values. 0 is nodata.
     valid_classes = [
@@ -662,7 +649,6 @@ def _select_best_landsat_scene(candidates):
 
 
 @lru_cache(maxsize=64)
-@retry_transient_network(max_attempts=4, initial_delay_seconds=2, max_delay_seconds=12)
 def analyze_land_surface_temperature(area_name, latitude, longitude):
     """
     Calculate a neighbourhood LST summary from the latest usable
@@ -695,7 +681,7 @@ def analyze_land_surface_temperature(area_name, latitude, longitude):
     )
 
     items = [
-        item for item in search.items()
+        item for item in _list_stac_items(search)
         if item.id.startswith(("LC08_L2SP_", "LC09_L2SP_"))
         and all(key in item.assets for key in (
             "lwir11", "qa_pixel", "qa", "qa_radsat"
@@ -760,6 +746,8 @@ def analyze_land_surface_temperature(area_name, latitude, longitude):
                 break
 
         except Exception as exc:
+            if is_transient_network_error(exc):
+                raise
             scene_errors.append(str(exc))
             print(
                 f"Landsat LST scene skipped for {area_name} "
