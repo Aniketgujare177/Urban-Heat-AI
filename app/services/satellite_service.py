@@ -72,7 +72,8 @@ def _load_landsat_history_checkpoint(cache_path):
         with cache_path.open("r", encoding="utf-8") as handle:
             payload = json.load(handle)
         if (
-            payload.get("schema_version") != LST_HISTORY_CACHE_SCHEMA_VERSION
+            not isinstance(payload, dict)
+            or payload.get("schema_version") != LST_HISTORY_CACHE_SCHEMA_VERSION
             or not isinstance(payload.get("months"), dict)
         ):
             raise ValueError("Unsupported Landsat history checkpoint schema.")
