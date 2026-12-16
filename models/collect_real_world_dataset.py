@@ -249,6 +249,9 @@ def collect_all_areas(
         "failed_areas": [],
         "records_collected": 0,
         "existing_records_skipped": 0,
+        "cached_history_months_reused": 0,
+        "pending_history_months": 0,
+        "interrupted_month": None,
         "landsat_months_found": 0,
         "alignment_skips": 0,
         "dataset_rows": None,
@@ -297,6 +300,14 @@ def collect_all_areas(
                 summary["existing_records_skipped"] += history.get(
                     "existing_records_skipped", 0
                 )
+                summary["cached_history_months_reused"] += history.get(
+                    "cached_months_reused", 0
+                )
+                summary["pending_history_months"] += len(
+                    history.get("pending_months", [])
+                )
+                if history.get("interrupted_month"):
+                    summary["interrupted_month"] = history["interrupted_month"]
 
                 if not records:
                     if history.get("network_interrupted"):
@@ -375,6 +386,10 @@ def print_batch_summary(summary, years):
         print(f"Paused at: {summary['interrupted_area']}")
     print(f"Complete aligned records checkpointed: {summary['records_collected']}")
     print(f"Existing scene alignments skipped: {summary['existing_records_skipped']}")
+    print(f"Cached Landsat history months reused: {summary['cached_history_months_reused']}")
+    print(f"Pending Landsat history months: {summary['pending_history_months']}")
+    if summary["interrupted_month"]:
+        print(f"Interrupted Landsat month: {summary['interrupted_month']}")
     print(f"Landsat months with data: {summary['landsat_months_found']}")
     print(f"Skipped weather/vegetation alignments: {summary['alignment_skips']}")
     if summary["refresh_existing_scenes"]:
@@ -479,19 +494,20 @@ def main():
             parser.exit(1, f"Batch collection failed: {exc}\n")
 
         print_batch_summary(summary, args.years)
+        if summary["network_interrupted"]:
+            parser.exit(
+                2,
+                "Batch paused after a transient network failure. "
+                "Every completed Landsat month and aligned observation was "
+                "checkpointed; restore connectivity and rerun the same "
+                "command. Unchanged history months and existing scene keys "
+                "will be reused automatically.\n",
+            )
         if (
             not summary["areas_with_records"]
             and not summary["areas_up_to_date"]
         ):
             parser.exit(1, "No neighbourhood produced complete aligned records.\n")
-        if summary["network_interrupted"]:
-            parser.exit(
-                2,
-                "Batch paused after a transient network failure. "
-                "Every completed observation was checkpointed; restore "
-                "connectivity and rerun the same command. Existing scene "
-                "keys will be skipped automatically.\n",
-            )
         if summary["failed_areas"]:
             parser.exit(
                 2,
