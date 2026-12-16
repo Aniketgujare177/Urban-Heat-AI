@@ -32,6 +32,24 @@ IMAGE_DIR = PROJECT_ROOT / "app" / "static" / "images"
 IMAGE_DIR.mkdir(parents=True, exist_ok=True)
 
 
+@retry_transient_network(max_attempts=4, initial_delay_seconds=2, max_delay_seconds=12)
+def _open_stac_catalog():
+    """Open the STAC catalog with bounded retries for temporary network loss."""
+    return Client.open(CATALOG_URL)
+
+
+@retry_transient_network(max_attempts=4, initial_delay_seconds=2, max_delay_seconds=12)
+def _list_stac_items(search):
+    """Load STAC search results with bounded retries."""
+    return list(search.items())
+
+
+@retry_transient_network(max_attempts=4, initial_delay_seconds=2, max_delay_seconds=12)
+def _sign_stac_item(item):
+    """Sign asset URLs, retrying transient Planetary Computer failures."""
+    return planetary_computer.sign_inplace(item)
+
+
 def _parse_vegetation_target_datetime(value):
     """Parse an ISO timestamp and require an explicit timezone offset."""
     if isinstance(value, datetime):
@@ -107,7 +125,7 @@ def analyze_vegetation(
         latitude + 0.005
     ]
 
-    catalog = Client.open(CATALOG_URL)
+    catalog = _open_stac_catalog()
 
     target_datetime = None
     if observation_datetime is None:
@@ -128,7 +146,7 @@ def analyze_vegetation(
         max_items=20
     )
 
-    items = list(search.items())
+    items = _list_stac_items(search)
 
     if not items:
         raise RuntimeError(
@@ -148,7 +166,7 @@ def analyze_vegetation(
                 f"the Landsat pass was found for {area_name}."
             )
 
-    item = planetary_computer.sign_inplace(items[0])
+    item = _sign_stac_item(items[0])
 
     # Read red band
     with rasterio.open(item.assets["B04"].href) as src:
@@ -316,7 +334,7 @@ def analyze_built_up_coverage(area_name, latitude, longitude):
         latitude + 0.005
     ]
 
-    catalog = Client.open(CATALOG_URL)
+    catalog = _open_stac_catalog()
 
     search = catalog.search(
         collections=["esa-worldcover"],
@@ -324,7 +342,7 @@ def analyze_built_up_coverage(area_name, latitude, longitude):
         max_items=100
     )
 
-    items = list(search.items())
+    items = _list_stac_items(search)
 
     # The collection contains both 2020 v100 and 2021 v200 products.
     # Use the 2021 v200 product consistently and disclose its map year.
@@ -344,7 +362,7 @@ def analyze_built_up_coverage(area_name, latitude, longitude):
             f"ESA WorldCover 2021 data was not found for {area_name}."
         )
 
-    item = planetary_computer.sign_inplace(item)
+    item = _sign_stac_item(item)
 
     map_asset = item.assets.get("map")
     if map_asset is None:
@@ -495,6 +513,7 @@ def _landsat_lst_valid_mask(
     )
 
 
+@retry_transient_network(max_attempts=4, initial_delay_seconds=2, max_delay_seconds=12)
 def _read_landsat_lst_scene(item, bbox, area_name):
     """Read and align ST_B10, QA_PIXEL and ST_QA for one Landsat scene."""
     required_assets = ("lwir11", "qa_pixel", "qa", "qa_radsat")
@@ -643,6 +662,7 @@ def _select_best_landsat_scene(candidates):
 
 
 @lru_cache(maxsize=64)
+@retry_transient_network(max_attempts=4, initial_delay_seconds=2, max_delay_seconds=12)
 def analyze_land_surface_temperature(area_name, latitude, longitude):
     """
     Calculate a neighbourhood LST summary from the latest usable
@@ -662,7 +682,7 @@ def analyze_land_surface_temperature(area_name, latitude, longitude):
         latitude + 0.005
     ]
 
-    catalog = Client.open(CATALOG_URL)
+    catalog = _open_stac_catalog()
     end = datetime.now(timezone.utc)
     start = end - timedelta(days=180)
 
@@ -703,7 +723,7 @@ def analyze_land_surface_temperature(area_name, latitude, longitude):
     for candidate in items[:20]:
         scenes_evaluated += 1
         try:
-            signed_item = planetary_computer.sign_inplace(candidate)
+            signed_item = _sign_stac_item(candidate)
             scene_result = _read_landsat_lst_scene(
                 signed_item,
                 bbox,
@@ -841,7 +861,6 @@ def analyze_land_surface_temperature(area_name, latitude, longitude):
 # --------------------------------------------------
 
 @lru_cache(maxsize=32)
-@retry_transient_network(max_attempts=4, initial_delay_seconds=2, max_delay_seconds=12)
 def analyze_land_surface_temperature_history(
     area_name,
     latitude,
@@ -882,7 +901,7 @@ def analyze_land_surface_temperature_history(
     end = datetime.now(timezone.utc)
     start = end - timedelta(days=365 * years)
 
-    catalog = Client.open(CATALOG_URL)
+    catalog = _open_stac_catalog()
     search = catalog.search(
         collections=["landsat-c2-l2"],
         bbox=bbox,
@@ -928,7 +947,7 @@ def analyze_land_surface_temperature_history(
         for candidate in candidates:
             scenes_evaluated += 1
             try:
-                signed_item = planetary_computer.sign_inplace(candidate)
+                signed_item = _sign_stac_item(candidate)
                 scene_result = _read_landsat_lst_scene(
                     signed_item,
                     bbox,
