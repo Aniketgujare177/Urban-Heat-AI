@@ -76,9 +76,13 @@ def collect_area_records(
     print(f"Coordinates: {latitude}, {longitude}")
     print(f"Historical period: {years} year(s)")
     if skip_existing:
+        area_existing_count = sum(
+            1 for key in existing_scene_keys
+            if key[:2] == (city, area_name)
+        )
         print(
-            f"Existing completed Landsat scene keys: "
-            f"{len(existing_scene_keys)}"
+            f"Existing completed Landsat scene keys for "
+            f"{city} / {area_name}: {area_existing_count}"
         )
 
     history = dict(analyze_land_surface_temperature_history(
