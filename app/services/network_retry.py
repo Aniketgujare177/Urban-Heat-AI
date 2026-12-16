@@ -1,6 +1,7 @@
 """Bounded retries for temporary external data-service failures."""
 
 from functools import wraps
+import re
 import time
 
 import requests
@@ -57,6 +58,12 @@ def is_transient_network_error(error):
             return True
 
         message = str(current).lower()
+        if re.search(
+            r"\\b(?:http\\s+response\\s+code|response\\s+code|http)"
+            r"\\s*[:=]?\\s*(?:429|5\\d{2})\\b",
+            message,
+        ):
+            return True
         if any(marker in message for marker in _TRANSIENT_MESSAGE_MARKERS):
             return True
 
