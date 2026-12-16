@@ -1,5 +1,7 @@
 
 import re
+import json
+import hashlib
 import numpy as np
 import rasterio
 import planetary_computer
@@ -30,6 +32,70 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 IMAGE_DIR = PROJECT_ROOT / "app" / "static" / "images"
 
 IMAGE_DIR.mkdir(parents=True, exist_ok=True)
+
+
+LST_HISTORY_CACHE_DIR = PROJECT_ROOT / "data" / ".cache" / "landsat_history"
+LST_HISTORY_CACHE_SCHEMA_VERSION = 1
+
+
+def _landsat_history_checkpoint_path(
+    area_name,
+    latitude,
+    longitude,
+    years,
+    min_valid_coverage,
+    max_candidates_per_month,
+):
+    """Return a stable local checkpoint path for one history query."""
+    query = {
+        "schema_version": LST_HISTORY_CACHE_SCHEMA_VERSION,
+        "area_name": str(area_name),
+        "latitude": round(float(latitude), 6),
+        "longitude": round(float(longitude), 6),
+        "years": int(years),
+        "min_valid_coverage": float(min_valid_coverage),
+        "max_candidates_per_month": int(max_candidates_per_month),
+        "max_st_uncertainty_k": LANDSAT_MAX_ST_UNCERTAINTY_K,
+    }
+    fingerprint = hashlib.sha256(
+        json.dumps(query, sort_keys=True).encode("utf-8")
+    ).hexdigest()[:20]
+    slug = re.sub(r"[^a-z0-9]+", "_", str(area_name).lower()).strip("_")
+    return LST_HISTORY_CACHE_DIR / f"{slug}_{fingerprint}.json"
+
+
+def _load_landsat_history_checkpoint(cache_path):
+    """Load a monthly checkpoint, treating missing/corrupt cache as empty."""
+    if not cache_path.exists():
+        return {"schema_version": LST_HISTORY_CACHE_SCHEMA_VERSION, "months": {}}
+    try:
+        with cache_path.open("r", encoding="utf-8") as handle:
+            payload = json.load(handle)
+        if (
+            payload.get("schema_version") != LST_HISTORY_CACHE_SCHEMA_VERSION
+            or not isinstance(payload.get("months"), dict)
+        ):
+            raise ValueError("Unsupported Landsat history checkpoint schema.")
+        return payload
+    except (OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
+        print(
+            f"Could not use Landsat history checkpoint {cache_path}: {exc}. "
+            "Rebuilding monthly selections."
+        )
+        return {"schema_version": LST_HISTORY_CACHE_SCHEMA_VERSION, "months": {}}
+
+
+def _save_landsat_history_checkpoint(cache_path, payload):
+    """Atomically persist completed monthly selections as JSON."""
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    temporary_path = cache_path.with_suffix(cache_path.suffix + ".tmp")
+    try:
+        with temporary_path.open("w", encoding="utf-8") as handle:
+            json.dump(payload, handle, indent=2, sort_keys=True)
+        temporary_path.replace(cache_path)
+    finally:
+        if temporary_path.exists():
+            temporary_path.unlink()
 
 
 @retry_transient_network(max_attempts=4, initial_delay_seconds=2, max_delay_seconds=12)
