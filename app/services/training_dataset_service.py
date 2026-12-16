@@ -43,6 +43,42 @@ DATASET_FIELDS = [
     "lst_source",
 ]
 
+def load_existing_landsat_scene_keys(output_path):
+    """Read completed city/area/Landsat-scene keys from an existing CSV.
+
+    A missing output file is treated as an empty dataset. Existing files must
+    use the current schema so collection never silently skips scenes using
+    malformed or incompatible keys.
+    """
+    output_path = Path(output_path)
+    if not output_path.exists():
+        return set()
+
+    with output_path.open("r", newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        if reader.fieldnames != DATASET_FIELDS:
+            raise ValueError(
+                "Existing training CSV schema does not match the "
+                "current dataset schema; export to a new file."
+            )
+
+        keys = set()
+        for row_number, row in enumerate(reader, start=2):
+            key = (
+                (row.get("city") or "").strip(),
+                (row.get("area_name") or "").strip(),
+                (row.get("landsat_scene_id") or "").strip(),
+            )
+            if not all(key):
+                raise ValueError(
+                    "Existing training CSV contains an empty city, area or "
+                    f"Landsat scene ID on row {row_number}."
+                )
+            keys.add(key)
+
+    return keys
+
+
 
 def _parse_aware_datetime(value, field_name):
     if isinstance(value, datetime):
