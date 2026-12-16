@@ -362,25 +362,33 @@ def print_batch_summary(summary, years):
     print(f"Historical period per area: {years} year(s)")
     print(f"Neighbourhoods attempted: {summary['total_areas']}")
     print(f"Skipped by request: {len(summary['skipped_by_request'])}")
-    print(f"Neighbourhoods with records: {len(summary['areas_with_records'])}")
-    print(f"Neighbourhoods without records: {len(summary['areas_without_records'])}")
+    print(f"Neighbourhoods with new records: {len(summary['areas_with_records'])}")
+    print(f"Neighbourhoods already up to date: {len(summary['areas_up_to_date'])}")
+    print(f"Neighbourhoods without new records: {len(summary['areas_without_records'])}")
     print(f"Failed neighbourhoods: {len(summary['failed_areas'])}")
     print(f"Network interrupted: {summary['network_interrupted']}")
     if summary["interrupted_area"]:
         print(f"Paused at: {summary['interrupted_area']}")
-    print(f"Complete aligned records collected: {summary['records_collected']}")
+    print(f"Complete aligned records checkpointed: {summary['records_collected']}")
+    print(f"Existing scene alignments skipped: {summary['existing_records_skipped']}")
     print(f"Landsat months with data: {summary['landsat_months_found']}")
     print(f"Skipped weather/vegetation alignments: {summary['alignment_skips']}")
+    if summary["refresh_existing_scenes"]:
+        print("Existing scenes were reprocessed by explicit request.")
     if summary["dataset_rows"] is not None:
         print(f"Dataset rows after upsert: {summary['dataset_rows']}")
     print(f"CSV: {summary['output_path']}")
 
+    if summary["areas_up_to_date"]:
+        print("\nAlready up-to-date neighbourhoods:")
+        for label in summary["areas_up_to_date"]:
+            print(f"  - {label}")
     if summary["skipped_by_request"]:
         print("\nSkipped by request:")
         for label in summary["skipped_by_request"]:
             print(f"  - {label}")
     if summary["areas_without_records"]:
-        print("\nNo-record neighbourhoods:")
+        print("\nNo-new-record neighbourhoods:")
         for label in summary["areas_without_records"]:
             print(f"  - {label}")
     if summary["failed_areas"]:
@@ -427,8 +435,16 @@ def main():
         default=[],
         metavar="CITY:AREA",
         help=(
-            "Skip a neighbourhood already collected in this output CSV. "
-            "May be supplied more than once with --all-areas."
+            "Skip a neighbourhood by request. May be supplied more than "
+            "once with --all-areas."
+        ),
+    )
+    parser.add_argument(
+        "--refresh-existing-scenes",
+        action="store_true",
+        help=(
+            "Re-run weather and Sentinel alignment for scene keys already "
+            "in the output CSV instead of skipping them."
         ),
     )
     parser.add_argument(
@@ -453,55 +469,72 @@ def main():
                 output_path=args.output,
                 city_filter=args.city,
                 skip_areas=args.skip_area,
+                refresh_existing_scenes=args.refresh_existing_scenes,
             )
         except Exception as exc:
             parser.exit(1, f"Batch collection failed: {exc}\n")
 
         print_batch_summary(summary, args.years)
-        if not summary["areas_with_records"]:
+        if (
+            not summary["areas_with_records"]
+            and not summary["areas_up_to_date"]
+        ):
             parser.exit(1, "No neighbourhood produced complete aligned records.\n")
         if summary["network_interrupted"]:
             parser.exit(
                 2,
                 "Batch paused after a transient network failure. "
-                "Completed neighbourhoods were saved; restore connectivity "
-                "and rerun with --skip-area for already completed areas.\n",
+                "Every completed observation was checkpointed; restore "
+                "connectivity and rerun the same command. Existing scene "
+                "keys will be skipped automatically.\n",
             )
         if summary["failed_areas"]:
             parser.exit(
                 2,
-                "Batch completed with failures. Successful areas were saved; "
-                "rerun the same command to retry failed areas.\n",
+                "Batch completed with failures. Completed observations were "
+                "checkpointed; rerun the same command to retry remaining work.\n",
             )
         return
 
     city = args.city or "Nashik"
+    checkpoint_result = {}
+
+    def checkpoint_record(record):
+        result = append_real_world_training_records(
+            [record],
+            args.output,
+        )
+        checkpoint_result.update(result)
+
     try:
         records, history, skipped = collect_area_records(
             city,
             args.area,
             years=args.years,
+            output_path=args.output,
+            skip_existing=not args.refresh_existing_scenes,
+            on_record=checkpoint_record,
         )
-        if not records:
+        existing_rows = len(load_existing_landsat_scene_keys(args.output))
+        if not records and not history.get("existing_records_skipped"):
             raise RuntimeError(
                 "No complete aligned records were collected. "
-                "No dataset file was written."
+                "No dataset file was changed."
             )
-
-        result = append_real_world_training_records(
-            records,
-            args.output,
-        )
     except Exception as exc:
         parser.exit(1, f"Collection failed: {exc}\n")
 
     print("\nCollection summary")
     print("------------------")
     print(f"Landsat monthly observations: {history['months_with_data']}")
-    print(f"Complete aligned records: {len(records)}")
+    print(f"Complete aligned records checkpointed: {len(records)}")
+    print(f"Existing scene alignments skipped: {history.get('existing_records_skipped', 0)}")
     print(f"Skipped observations: {len(skipped)}")
-    print(f"Dataset rows after upsert: {result['records_written']}")
-    print(f"CSV: {result['path']}")
+    print(
+        "Dataset rows after upsert: "
+        f"{checkpoint_result.get('records_written', existing_rows)}"
+    )
+    print(f"CSV: {args.output}")
     print(
         "\nThis CSV is an experimental LST regression dataset. "
         "It is not yet a validated heat-risk training set."
