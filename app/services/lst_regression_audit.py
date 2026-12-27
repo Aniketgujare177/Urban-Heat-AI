@@ -83,11 +83,26 @@ def prepare_audit_dataset(data: pd.DataFrame) -> pd.DataFrame:
                 f"{column} contains missing or non-finite values."
             )
 
-    coverage = prepared["lst_valid_pixel_percentage"]
+        coverage = prepared["lst_valid_pixel_percentage"]
     if not coverage.between(0, 100).all():
         raise ValueError(
             "lst_valid_pixel_percentage must be between 0 and 100."
         )
+
+    percentage_columns = [
+        "humidity",
+        "vegetation",
+        "built_up_density",
+    ]
+
+    for column in percentage_columns:
+        if not prepared[column].between(0, 100).all():
+            raise ValueError(
+                f"{column} must be between 0 and 100."
+            )
+
+    if (prepared["wind_speed"] < 0).any():
+        raise ValueError("wind_speed cannot be negative.")
 
     prepared["observation_datetime"] = timestamps
     prepared["date"] = timestamps.dt.date

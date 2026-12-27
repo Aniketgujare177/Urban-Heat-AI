@@ -302,3 +302,24 @@ def test_temporal_audit_rejects_impossible_coverage_threshold():
             development,
             coverage_threshold=101,
         )
+
+@pytest.mark.parametrize(
+    ("column", "value"),
+    [
+        ("humidity", 101),
+        ("humidity", -1),
+        ("wind_speed", -0.1),
+        ("vegetation", 101),
+        ("vegetation", -1),
+        ("built_up_density", 101),
+        ("built_up_density", -1),
+    ],
+)
+def test_prepare_audit_dataset_rejects_invalid_feature_ranges(
+    column, value
+):
+    data = _sample_dataset()
+    data.loc[0, column] = value
+
+    with pytest.raises(ValueError, match=column):
+        prepare_audit_dataset(data)
