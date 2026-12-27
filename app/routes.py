@@ -1,5 +1,5 @@
 
-from flask import Blueprint, render_template, request, send_file
+from flask import Blueprint, render_template, request, send_file, current_app, has_app_context
 from datetime import datetime
 from io import BytesIO
 from math import ceil, floor, isfinite
@@ -159,7 +159,7 @@ def get_city_locations_with_weather(city):
             location["lon"]
         )
 
-        print("WEATHER DEBUG:", location["name"], weather)
+        current_app.logger.debug("WEATHER DEBUG: %s %s", location["name"], weather)
 
         location["weather"] = weather
 
@@ -254,17 +254,21 @@ def add_ai_predictions_to_locations(locations):
             area["ai_prediction_generated_at"] = generated_at
             successful_predictions += 1
 
-            print(
-                "AI MAP PREDICTION:",
-                area["name"],
-                prediction
-            )
+            if has_app_context():
+                    current_app.logger.debug(
+                    "AI MAP PREDICTION: %s -> %s",
+                    area["name"],
+                    area["ai_risk_prediction"],
+                )
 
         except Exception as exc:
             # Keep the map usable if one neighbourhood's data source fails.
-            print(
-                f"AI MAP PREDICTION FAILED: {area['name']}: {exc}"
-            )
+            if has_app_context():
+                    current_app.logger.warning(
+                    "AI MAP PREDICTION FAILED: %s: %s",
+                    area["name"],
+                    exc,
+                )
             area["ai_prediction_error"] = (
                 "Satellite data or prediction model unavailable"
             )
@@ -1109,8 +1113,9 @@ def city_comparison():
                 use_ai_predictions=True
             )
         except Exception as exc:
-            print(
-                f"City comparison failed for {selected_city}: {exc}"
+            current_app.logger.exception(
+                "City comparison failed for %s",
+                selected_city,
             )
             error = (
                 "The city comparison could not be completed. "
@@ -1309,10 +1314,7 @@ def environmental_intelligence():
         try:
             weather = get_location_weather(latitude, longitude)
         except Exception as exc:
-            print(
-                f"Environmental intelligence weather error for "
-                f"{selected_area_name}: {exc}"
-            )
+            current_app.logger.warning("Environmental intelligence weather error for: %s", exc)
             source_errors.append("Live weather is unavailable.")
 
         try:
@@ -1322,10 +1324,7 @@ def environmental_intelligence():
                 longitude=longitude
             )
         except Exception as exc:
-            print(
-                f"Environmental intelligence vegetation error for "
-                f"{selected_area_name}: {exc}"
-            )
+            current_app.logger.warning("Environmental intelligence vegetation error for: %s", exc)
             source_errors.append("Sentinel-2 vegetation analysis is unavailable.")
 
         try:
@@ -1335,10 +1334,7 @@ def environmental_intelligence():
                 longitude=longitude
             )
         except Exception as exc:
-            print(
-                f"Environmental intelligence built-up error for "
-                f"{selected_area_name}: {exc}"
-            )
+            current_app.logger.warning("Environmental intelligence built-up error for: %s", exc)
             source_errors.append("ESA WorldCover built-up analysis is unavailable.")
 
         try:
@@ -1348,10 +1344,7 @@ def environmental_intelligence():
                 longitude=longitude
             )
         except Exception as exc:
-            print(
-                f"Environmental intelligence Landsat error for "
-                f"{selected_area_name}: {exc}"
-            )
+            current_app.logger.warning("Environmental intelligence Landsat error for: %s", exc)
             source_errors.append("Current Landsat surface-temperature analysis is unavailable.")
 
         if (
@@ -1369,10 +1362,7 @@ def environmental_intelligence():
                     built_up_density=built_up_data["built_up_percentage"]
                 )
             except Exception as exc:
-                print(
-                    f"Environmental intelligence prediction error for "
-                    f"{selected_area_name}: {exc}"
-                )
+                current_app.logger.exception("Environmental intelligence prediction error for: %s", exc)
                 source_errors.append("Experimental model prediction is unavailable.")
 
         if request.args.get("load_trends") == "1":
@@ -1403,10 +1393,7 @@ def environmental_intelligence():
                 ) = _build_historical_chart(observations)
 
             except Exception as exc:
-                print(
-                    f"Environmental intelligence historical LST error for "
-                    f"{selected_area_name}: {exc}"
-                )
+                current_app.logger.exception("Environmental intelligence historical LST error for: %s", exc)
                 history_error = (
                     "Historical Landsat observations are currently unavailable "
                     "for this neighbourhood and period."
@@ -1614,7 +1601,7 @@ def area_analysis():
             )
 
         except Exception as exc:
-            print(f"Satellite analysis error: {exc}")
+            current_app.logger.exception("Satellite analysis error")
             satellite_error = (
                 "Satellite analysis is currently unavailable."
             )
@@ -1709,10 +1696,14 @@ def area_analysis():
                 "Continue monitoring local heat conditions."
             ]
 
-    print("TEMPLATE DATA:", [
-    (area["name"], area.get("temp"), area.get("live_temp"))
-    for area in locations
-])
+    if has_app_context():
+        current_app.logger.debug(
+            "TEMPLATE DATA: %s",
+            [
+                (loc.get("name"), loc.get("temp"), loc.get("live_temp"))
+                for loc in locations
+            ],
+        )
 
     return render_template(
         "area_analysis.html",
@@ -2072,9 +2063,11 @@ def historical_analysis():
             ) = _build_historical_chart(observations)
 
         except Exception as exc:
-            print(
-                f"Historical Landsat analysis error for "
-                f"{selected_area['name']}: {exc}"
+            current_app.logger.warning(
+                "Historical Landsat analysis error for %s (%s): %s",
+                selected_city,
+                selected_area,
+                exc,
             )
             error = (
                 "Historical Landsat observations are currently "
@@ -2153,7 +2146,7 @@ def predictions():
                 longitude=longitude
             )
         except Exception as exc:
-            print(f"Sentinel-2 vegetation analysis error: {exc}")
+            current_app.logger.warning("Sentinel-2 vegetation analysis error: %s", exc)
             satellite_errors.append(
                 "Sentinel-2 vegetation analysis is unavailable."
             )
@@ -2165,7 +2158,7 @@ def predictions():
                 longitude=longitude
             )
         except Exception as exc:
-            print(f"ESA WorldCover analysis error: {exc}")
+            current_app.logger.warning("ESA WorldCover analysis error: %s", exc)
             satellite_errors.append(
                 "ESA WorldCover built-up analysis is unavailable."
             )
@@ -2177,7 +2170,7 @@ def predictions():
                 longitude=longitude
             )
         except Exception as exc:
-            print(f"Landsat surface-temperature analysis error: {exc}")
+            current_app.logger.warning("Landsat surface-temperature analysis error: %s", exc)
             lst_error = (
                 "Landsat surface-temperature data is currently unavailable "
                 "for this neighbourhood."
@@ -2545,7 +2538,7 @@ def reports():
                 "%d %b %Y, %I:%M:%S %p %z"
             )
         except Exception as exc:
-            print(f"City environmental report failed for {selected_city}: {exc}")
+            current_app.logger.exception("City environmental report failed for %s", selected_city)
             error = (
                 "The city report could not be generated. Please retry; "
                 "unavailable measurements are not replaced with sample values."
@@ -2586,7 +2579,7 @@ def download_report():
         rows = build_city_report_rows(locations)
         findings = build_city_report_findings(summary, rankings)
     except Exception as exc:
-        print(f"City environmental PDF failed for {selected_city}: {exc}")
+        current_app.logger.exception("City environmental PDF failed for %s", selected_city)
         return (
             "The city report could not be generated because the source data "
             "could not be loaded. Please retry.",
