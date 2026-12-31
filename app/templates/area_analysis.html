@@ -40,6 +40,18 @@
     <span>AI Predictions</span>
 </a>
 
+            <a href="{{ url_for('main.environmental_intelligence', city=selected_city|default('Nashik')) }}"
+               class="nav-link {% if request.endpoint == 'main.environmental_intelligence' %}active{% endif %}">
+                <i class="bi bi-globe2"></i>
+                <span>Environmental Profiles</span>
+            </a>
+
+            <a href="{{ url_for('main.city_comparison', city=selected_city|default('Nashik')) }}"
+               class="nav-link {% if request.endpoint == 'main.city_comparison' %}active{% endif %}">
+                <i class="bi bi-bar-chart-steps"></i>
+                <span>City Comparison</span>
+            </a>
+
             <a href="{{ url_for('main.recommendations') }}" class="nav-link">
     <i class="bi bi-lightbulb"></i>
     <span data-i18n="recommendations">Recommendations</span>
@@ -78,6 +90,25 @@
             <div>
                 <h2>Area Analysis</h2>
                 <p>Explore neighbourhood-level heat information.</p>
+            </div>
+
+            <div class="topbar-actions">
+                <select id="languageSelect"
+                        class="control-select"
+                        aria-label="Select language"
+                        data-i18n-aria="selectLanguage">
+                    <option value="en">English</option>
+                    <option value="mr">मराठी</option>
+                    <option value="hi">हिन्दी</option>
+                </select>
+
+                <button id="themeToggle"
+                        class="theme-button"
+                        type="button"
+                        aria-label="Toggle dark mode"
+                        data-i18n-aria="toggleTheme">
+                    <i id="themeIcon" class="bi bi-moon-stars"></i>
+                </button>
             </div>
 
         </header>
@@ -334,26 +365,31 @@
 
 <div class="stats-grid">
 
- <!-- LIVE TEMPERATURE -->
-<td>
-    {% if area.live_temp is not none %}
-        <strong>{{ area.live_temp }}°C</strong>
-        <span style="color:#10b981;">(Live)</span>
-    {% else %}
-        Unavailable
-    {% endif %}
-</td>
+    <!-- LIVE TEMPERATURE -->
+    <div class="stat-card">
+        <div class="stat-heading">
+            Live Temperature
+            <i class="bi bi-thermometer-half"></i>
+        </div>
 
-<!-- SAMPLE TEMPERATURE -->
-<td>
-    {{ area.temp }}°C
-    <span class="text-muted">(Sample)</span>
-</td>
+        {% if weather and weather.is_live and weather.temperature is not none %}
+            <h2>{{ weather.temperature }}°C</h2>
+            <p>Current observed air temperature</p>
+        {% else %}
+            <h2>--</h2>
+            <p>Live temperature unavailable</p>
+        {% endif %}
+    </div>
 
-<!-- HEAT RISK -->
-<td>
-    {{ area.risk }}
-</td>
+    <!-- SAMPLE REFERENCE TEMPERATURE -->
+    <div class="stat-card">
+        <div class="stat-heading">
+            Sample Reference Temperature
+            <i class="bi bi-thermometer-sun"></i>
+        </div>
+        <h2>{{ selected_area.temp }}°C</h2>
+        <p>Demonstration reference value, not a live measurement</p>
+    </div>
 
     <!-- FEELS LIKE -->
     <div class="stat-card">
@@ -459,39 +495,60 @@
             </p>
         </div>
 
-        <span class="status-tag">SATELLITE DATA</span>
+        {% if satellite %}
+            <span class="status-tag">SATELLITE DATA</span>
+        {% else %}
+            <span class="status-tag">DATA UNAVAILABLE</span>
+        {% endif %}
     </div>
 
-    <div class="stats-grid">
+    {% if satellite %}
 
-        <div class="stat-card">
-            <div class="stat-heading">Mean NDVI</div>
-            <h2>0.238</h2>
-            <p>Average vegetation index</p>
+        <div class="stats-grid">
+
+            <div class="stat-card">
+                <div class="stat-heading">Mean NDVI</div>
+                <h2>{{ satellite.mean_ndvi }}</h2>
+                <p>Average vegetation index</p>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-heading">Vegetation Coverage</div>
+                <h2>{{ satellite.vegetation_percentage }}%</h2>
+                <p>Valid clear-land pixels with NDVI greater than 0.3</p>
+            </div>
+
         </div>
 
-        <div class="stat-card">
-            <div class="stat-heading">Vegetation Coverage</div>
-            <h2>32.54%</h2>
-            <p>NDVI greater than 0.3</p>
+        {% if satellite.image %}
+            <div style="margin-top:20px;">
+                <img
+                    src="{{ url_for('static', filename=satellite.image) }}"
+                    alt="{{ selected_area.name }} Sentinel-2 NDVI vegetation map"
+                    style="width:100%; max-width:800px; display:block;
+                           margin:auto; border-radius:12px;"
+                    loading="lazy"
+                >
+            </div>
+        {% endif %}
+
+        <p style="font-size:12px; color:var(--muted); margin-top:15px;">
+            Source: {{ satellite.source }} |
+            Acquisition date: {{ satellite.satellite_date[:10] }} |
+            Location: {{ selected_area.name }}, {{ selected_city }}
+            {% if satellite.cloud_cover is not none %}
+                | Scene cloud cover: {{ satellite.cloud_cover }}%
+            {% endif %}
+        </p>
+
+    {% else %}
+
+        <div class="alert alert-warning" role="status">
+            {{ satellite_error or "Usable Sentinel-2 vegetation measurements are currently unavailable for this neighbourhood." }}
+            Missing satellite measurements are not replaced with sample values.
         </div>
 
-    </div>
-
-    <div style="margin-top:20px;">
-        <img
-            src="{{ url_for('static', filename='images/college_road_ndvi.png') }}"
-            alt="College Road satellite NDVI vegetation map"
-            style="width:100%; max-width:800px; display:block;
-                   margin:auto; border-radius:12px;"
-        >
-    </div>
-
-    <p style="font-size:12px; color:#8290a5; margin-top:15px;">
-        Source: Sentinel-2 L2A |
-        Acquisition date: 2 October 2026 |
-        Location: College Road, Nashik
-    </p>
+    {% endif %}
 
 </div>
 

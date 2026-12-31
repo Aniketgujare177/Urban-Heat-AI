@@ -1,0 +1,595 @@
+{% extends "base.html" %}
+
+{% block title %}City Environmental Comparison | Urban Heat AI{% endblock %}
+
+{% block extra_css %}
+<style>
+.metric-chart-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 4px 0 20px;
+}
+
+.metric-chart-tab {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 9px 15px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+
+.metric-chart-tab:hover,
+.metric-chart-tab.is-active {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.metric-chart-tab:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
+    box-shadow: var(--focus-ring);
+}
+
+.metric-chart-panel[hidden] {
+    display: none !important;
+}
+
+.metric-chart-panel {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    background: var(--surface);
+    color: var(--text);
+}
+
+.metric-chart-panel-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.metric-chart-panel-heading h4 {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0 0 5px;
+    color: var(--text);
+}
+
+.metric-chart-unit {
+    flex: 0 0 auto;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.metric-comparison-row {
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+}
+
+.metric-comparison-row-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: var(--text);
+}
+
+.metric-comparison-row-heading strong {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+}
+
+.metric-comparison-name {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.metric-comparison-rank {
+    display: inline-flex;
+    width: 25px;
+    height: 25px;
+    flex: 0 0 25px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.metric-comparison-track {
+    height: 10px;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--border);
+}
+
+.metric-comparison-fill {
+    height: 100%;
+    min-width: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+    transition: width .3s ease;
+}
+
+.metric-chart-note {
+    margin: 14px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+@media (max-width: 576px) {
+    .metric-chart-panel {
+        padding: 13px;
+    }
+
+    .metric-chart-tab {
+        padding: 8px 11px;
+        font-size: 12px;
+    }
+
+    .metric-comparison-row-heading {
+        font-size: 12px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-wrapper">
+    <aside class="sidebar">
+        <div class="brand">
+            <i class="bi bi-leaf-fill brand-icon"></i>
+            <span>Urban Heat AI</span>
+        </div>
+        <div class="sidebar-label">WORKSPACE</div>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('main.home') }}" class="nav-link"><i class="bi bi-grid-1x2"></i><span>Dashboard</span></a>
+            <a href="{{ url_for('main.heat_map', city=selected_city) }}" class="nav-link"><i class="bi bi-map"></i><span>Heat Map</span></a>
+            <a href="{{ url_for('main.area_analysis', city=selected_city) }}" class="nav-link"><i class="bi bi-bar-chart-line"></i><span>Area Analysis</span></a>
+            <a href="{{ url_for('main.predictions', city=selected_city) }}" class="nav-link"><i class="bi bi-cpu"></i><span>AI Predictions</span></a>
+
+            <a href="{{ url_for('main.environmental_intelligence', city=selected_city|default('Nashik')) }}"
+               class="nav-link {% if request.endpoint == 'main.environmental_intelligence' %}active{% endif %}">
+                <i class="bi bi-globe2"></i>
+                <span>Environmental Profiles</span>
+            </a>
+
+            <a href="{{ url_for('main.city_comparison', city=selected_city|default('Nashik')) }}"
+               class="nav-link {% if request.endpoint == 'main.city_comparison' %}active{% endif %}">
+                <i class="bi bi-bar-chart-steps"></i>
+                <span>City Comparison</span>
+            </a>
+            
+            
+            <a href="{{ url_for('main.recommendations', city=selected_city) }}" class="nav-link"><i class="bi bi-lightbulb"></i><span>Recommendations</span></a>
+            <a href="{{ url_for('main.reports', city=selected_city) }}" class="nav-link"><i class="bi bi-file-earmark-text"></i><span>Reports</span></a>
+        </nav>
+        <div class="sidebar-bottom">
+            <div class="sidebar-label">SYSTEM</div>
+            <a href="#" class="nav-link"><i class="bi bi-gear"></i><span>Settings</span></a>
+            <div class="project-version">Urban Heat AI v1.0</div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <h2>City-wide Environmental Comparison</h2>
+                <p>Compare live weather, satellite land cover and experimental AI indicators across neighbourhoods.</p>
+            </div>
+            <div class="topbar-actions">
+                <select id="languageSelect" class="control-select" aria-label="Select language" data-i18n-aria="selectLanguage">
+                    <option value="en">English</option>
+                    <option value="mr">मराठी</option>
+                    <option value="hi">हिन्दी</option>
+                </select>
+                <button id="themeToggle" class="theme-button" type="button" aria-label="Toggle dark mode" data-i18n-aria="toggleTheme">
+                    <i id="themeIcon" class="bi bi-moon-stars"></i>
+                </button>
+            </div>
+        </header>
+
+        <section class="location-section">
+            <div>
+                <span class="section-label">CITY COMPARISON</span>
+                <h3><i class="bi bi-geo-alt-fill"></i> {{ selected_city }}, Maharashtra</h3>
+                <p>{{ locations|length if run_requested else "Select a city and run the comparison" }}{% if run_requested %} neighbourhoods included in this run{% endif %}</p>
+            </div>
+            <a class="btn btn-outline-secondary" href="{{ url_for('main.heat_map', city=selected_city, mode='ai') }}">
+                <i class="bi bi-map"></i> Open AI heat map
+            </a>
+        </section>
+
+        <section class="content-card" style="margin-bottom:24px;">
+            <div class="card-heading">
+                <div>
+                    <h3><i class="bi bi-sliders"></i> Comparison settings</h3>
+                    <p>Choose a supported city. External weather and satellite measurements are fetched only after you run the comparison.</p>
+                </div>
+            </div>
+            <form id="city-comparison-form" class="city-comparison-settings-form" data-loading-feedback method="get"
+                  action="{{ url_for('main.city_comparison') }}"
+                  style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;">
+                <div style="min-width:220px;flex:1;">
+                    <label class="form-label" for="city">City</label>
+                    <select class="form-select" id="city" name="city">
+                        {% for city in cities %}
+                        <option value="{{ city }}" {% if city == selected_city %}selected{% endif %}>{{ city }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <input type="hidden" name="run" value="1">
+                <button class="btn btn-success" id="run-comparison-button" type="submit">
+                    <i class="bi bi-play-circle"></i> Run city comparison
+                </button>
+            </form>
+            <p class="small text-secondary" style="margin:12px 0 0;">
+                This comparison uses live Open-Meteo weather, Sentinel-2 vegetation and
+                ESA WorldCover 2021 built-up coverage when available. It does not run
+                a historical Landsat archive scan for every neighbourhood.
+            </p>
+        </section>
+
+        {% if error %}
+        <div class="alert alert-warning" role="alert">{{ error }}</div>
+        {% endif %}
+
+        {% if summary %}
+        <section class="content-card" style="margin-bottom:24px;">
+            <div class="card-heading">
+                <div>
+                    <h3>{{ selected_city }} environmental overview</h3>
+                    <p>Run time: {{ comparison_generated_at }} · {{ summary.total_neighbourhoods }} configured neighbourhoods</p>
+                </div>
+                <span class="status-tag">EXPERIMENTAL AI SUMMARY</span>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-heading">Live weather available</div>
+                    <h2>{{ summary.weather_count }} / {{ summary.total_neighbourhoods }}</h2>
+                    <p>Neighbourhood observations</p>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-heading">Complete satellite inputs</div>
+                    <h2>{{ summary.complete_environment_count }} / {{ summary.total_neighbourhoods }}</h2>
+                    <p>Sentinel-2 and WorldCover</p>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-heading">AI predictions</div>
+                    <h2>{{ summary.predicted_count }} / {{ summary.total_neighbourhoods }}</h2>
+                    <p>Experimental model outputs</p>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-heading">Unavailable predictions</div>
+                    <h2>{{ summary.unavailable_count }}</h2>
+                    <p>No substitute labels used</p>
+                </div>
+            </div>
+
+            <div class="stats-grid" style="margin-top:14px;">
+                <div class="stat-card">
+                    <div class="stat-heading">Average live air temperature</div>
+                    <h2>{% if summary.average_temperature is not none %}{{ summary.average_temperature }}°C{% else %}—{% endif %}</h2>
+                    <p>Available live weather observations</p>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-heading">Average vegetation coverage</div>
+                    <h2>{% if summary.average_vegetation is not none %}{{ summary.average_vegetation }}%{% else %}—{% endif %}</h2>
+                    <p>Neighbourhoods with measured inputs</p>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-heading">Average built-up coverage</div>
+                    <h2>{% if summary.average_built_up is not none %}{{ summary.average_built_up }}%{% else %}—{% endif %}</h2>
+                    <p>ESA WorldCover 2021 v200</p>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-heading">Average expected risk intensity</div>
+                    <h2>{% if summary.average_intensity is not none %}{{ summary.average_intensity }} / 100{% else %}—{% endif %}</h2>
+                    <p>Only successful model predictions</p>
+                </div>
+            </div>
+
+            <div style="margin-top:18px;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--primary-soft);color:var(--text);">
+                <strong>Experimental AI risk distribution</strong>
+                <div style="display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--border);margin-top:12px;">
+                    {% if summary.predicted_count > 0 %}
+                    <div title="High Risk" style="width:{{ summary.high_count / summary.predicted_count * 100 }}%;background:#dc3545;"></div>
+                    <div title="Medium Risk" style="width:{{ summary.medium_count / summary.predicted_count * 100 }}%;background:#f59e0b;"></div>
+                    <div title="Low Risk" style="width:{{ summary.low_count / summary.predicted_count * 100 }}%;background:#198754;"></div>
+                    {% endif %}
+                </div>
+                <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:9px;font-size:13px;">
+                    <span><strong style="color:#dc3545;">●</strong> High: {{ summary.high_count }}</span>
+                    <span><strong style="color:#f59e0b;">●</strong> Medium: {{ summary.medium_count }}</span>
+                    <span><strong style="color:#198754;">●</strong> Low: {{ summary.low_count }}</span>
+                </div>
+                <p class="small text-secondary" style="margin:10px 0 0;">
+                    These classes come from the Random Forest trained on synthetic data.
+                    They are experimental model labels, not validated measurements of
+                    neighbourhood heat-health risk.
+                </p>
+            </div>
+        </section>
+
+
+
+
+        <section class="content-card" style="margin-bottom:24px;">
+            <div class="card-heading">
+                <div>
+                    <h3><i class="bi bi-trophy"></i> Neighbourhood environmental rankings</h3>
+                    <p>Independent metric rankings using only available measurements from this comparison run.</p>
+                </div>
+                <span class="status-tag">NO COMPOSITE SCORE</span>
+            </div>
+            <div class="stats-grid city-ranking-grid">
+                {% for board in rankings %}
+                <div class="stat-card">
+                    <div class="stat-heading">{{ board.title }}</div>
+                    <p class="small text-secondary" style="margin:4px 0 12px;">
+                        {{ board.available_count }} of {{ summary.total_neighbourhoods }} neighbourhoods
+                    </p>
+                    {% if board["items"] %}
+                    <ol class="city-ranking-list" style="list-style:none;padding:0;margin:0;">
+                        {% for item in board["items"] %}
+                        <li class="city-ranking-row">
+                            <span class="city-ranking-position">{{ item.rank }}</span>
+                            <span class="city-ranking-name">{{ item.name }}</span>
+                            <strong class="city-ranking-value">{{ item.value }} {{ board.unit }}</strong>
+                        </li>
+                        {% endfor %}
+                    </ol>
+                    {% else %}
+                    <p class="text-secondary small mb-0">No usable measurements for this ranking.</p>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            <p class="small text-secondary" style="margin:14px 0 0;">
+                Temperature ranks use live air-temperature readings. Vegetation ranks use
+                Sentinel-2 coverage, built-up ranks use ESA WorldCover 2021 v200, and AI
+                intensity ranks use the experimental model index. Source dates can differ.
+                Lower vegetation or higher built-up coverage indicates a screening priority
+                for review, not a confirmed heat-health outcome. Rankings are separate;
+                they are not combined into an overall neighbourhood score.
+            </p>
+        </section>
+
+
+
+
+        <section class="content-card city-metric-chart-card" style="margin-bottom:24px;">
+            <div class="card-heading">
+                <div>
+                    <h3><i class="bi bi-graph-up"></i> Interactive environmental comparison</h3>
+                    <p>Select a metric to compare neighbourhood measurements visually.</p>
+                </div>
+                <span class="status-tag">LIVE COMPARISON DATA</span>
+            </div>
+            <div class="metric-chart-tabs" role="tablist" aria-label="Environmental comparison metrics">
+                <button type="button" class="metric-chart-tab is-active" role="tab"
+                        id="metric-tab-temperature" aria-controls="metric-panel-temperature"
+                        aria-selected="true" tabindex="0"
+                        data-metric-chart-tab="temperature">Air temperature</button>
+                <button type="button" class="metric-chart-tab" role="tab"
+                        id="metric-tab-vegetation" aria-controls="metric-panel-vegetation"
+                        aria-selected="false" tabindex="-1"
+                        data-metric-chart-tab="vegetation">Vegetation</button>
+                <button type="button" class="metric-chart-tab" role="tab"
+                        id="metric-tab-built-up" aria-controls="metric-panel-built_up"
+                        aria-selected="false" tabindex="-1"
+                        data-metric-chart-tab="built_up">Built-up</button>
+                <button type="button" class="metric-chart-tab" role="tab"
+                        id="metric-tab-intensity" aria-controls="metric-panel-intensity"
+                        aria-selected="false" tabindex="-1"
+                        data-metric-chart-tab="intensity">AI intensity</button>
+            </div>
+            {% for board in rankings %}
+            <div class="metric-chart-panel" id="metric-panel-{{ board.key }}"
+                 role="tabpanel" aria-labelledby="metric-tab-{{ board.key }}"
+                 data-metric-chart-panel="{{ board.key }}"
+                 {% if not loop.first %}hidden{% endif %}>
+                <div class="metric-chart-panel-heading">
+                    <div>
+                        <h4>{{ board.title }}</h4>
+                        <p class="small text-secondary mb-0">
+                            {{ board.available_count }} of {{ summary.total_neighbourhoods }} neighbourhoods with usable data ·
+                            {% if board.direction == "asc" %}Lowest value first{% else %}Highest value first{% endif %}
+                        </p>
+                    </div>
+                    <span class="metric-chart-unit">{{ board.unit }}</span>
+                </div>
+                {% if board["items"] %}
+                <div class="metric-comparison-bars">
+                    {% for item in board["items"] %}
+                    <div class="metric-comparison-row">
+                        <div class="metric-comparison-row-heading">
+                            <span class="metric-comparison-name">
+                                <span class="metric-comparison-rank">#{{ item.rank }}</span>{{ item.name }}
+                            </span>
+                            <strong>{{ item.value }} {{ board.unit }}</strong>
+                        </div>
+                        <div class="metric-comparison-track" role="img"
+                             aria-label="{{ item.name }}: {{ item.value }} {{ board.unit }}">
+                            <div class="metric-comparison-fill"
+                                 style="width:{{ (item.value / board.max_value * 100) if board.max_value > 0 else 0 }}%;"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-secondary small mb-0">
+                    No usable measurements are available for this metric in the current comparison.
+                </p>
+                {% endif %}
+            </div>
+            {% endfor %}
+            <p class="metric-chart-note">
+                Bar length represents the measured value within the selected metric.
+                Rows are ordered by that metric's ranking direction. Each metric has
+                its own scale; bar lengths should not be compared between different units.
+                Missing readings are excluded, not estimated.
+            </p>
+        </section>
+
+        <section class="content-card" style="margin-bottom:24px;">
+            <div class="card-heading">
+                <div>
+                    <h3><i class="bi bi-map"></i> {{ selected_city }} neighbourhood risk map</h3>
+                    <p>Clustered AI markers and the model-derived intensity layer. Missing predictions are not shown as risk labels.</p>
+                </div>
+            </div>
+            <div class="interactive-map">
+                {{ map_html|safe }}
+            </div>
+        </section>
+
+        <section class="content-card" style="margin-bottom:24px;">
+            <div class="card-heading">
+                <div>
+                    <h3><i class="bi bi-table"></i> Neighbourhood comparison</h3>
+                    <p>Measurements are shown only where the live or satellite source returned usable data.</p>
+                </div>
+            </div>
+            <div style="overflow-x:auto;">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Neighbourhood</th>
+                            <th>Live air temp.</th>
+                            <th>Vegetation</th>
+                            <th>Built-up</th>
+                            <th>AI risk</th>
+                            <th>Top-class probability</th>
+                            <th>Expected intensity</th>
+                            <th>Profile</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for area in locations %}
+                        {% set inputs = area.ai_prediction_inputs or {} %}
+                        {% set pred = area.ai_prediction or {} %}
+                        {% set probs = pred.probabilities or {} %}
+                        <tr>
+                            <td><strong>{{ area.name }}</strong></td>
+                            <td>{% if area.weather.is_live and area.weather.temperature is not none %}{{ area.weather.temperature }}°C{% else %}—{% endif %}</td>
+                            <td>{% if inputs.vegetation is defined %}{{ inputs.vegetation }}%{% else %}—{% endif %}</td>
+                            <td>{% if inputs.built_up_density is defined %}{{ inputs.built_up_density }}%{% else %}—{% endif %}</td>
+                            <td>
+                                {% if pred.risk == "High" %}<span class="badge bg-danger">High</span>
+                                {% elif pred.risk == "Medium" %}<span class="badge bg-warning text-dark">Medium</span>
+                                {% elif pred.risk == "Low" %}<span class="badge bg-success">Low</span>
+                                {% else %}<span class="badge bg-secondary">Unavailable</span>{% endif %}
+                            </td>
+                            <td>{% if pred.confidence is defined %}{{ pred.confidence }}%{% else %}—{% endif %}</td>
+                            <td>
+                                {% if pred.probabilities is defined %}
+                                    {{ (probs.get("High", 0) + 0.5 * probs.get("Medium", 0))|round(1) }} / 100
+                                {% else %}—{% endif %}
+                            </td>
+                            <td>
+                                <a class="btn btn-sm btn-outline-success"
+                                   href="{{ url_for('main.environmental_intelligence', city=selected_city, area=area.name) }}">
+                                    View profile
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="small text-secondary">
+                Sentinel-2 vegetation observations and ESA WorldCover 2021 v200
+                built-up reference data may represent different acquisition years.
+                Average values use only available measurements. Landsat surface
+                temperature history is available separately in each neighbourhood profile.
+            </p>
+        </section>
+        {% elif run_requested and not error %}
+        <section class="content-card">
+            <div class="alert alert-warning mb-0">
+                The comparison did not return usable neighbourhood data. Retry
+                later; unavailable sources are not replaced with sample values.
+            </div>
+        </section>
+        {% else %}
+        <section class="content-card">
+            <div style="padding:28px 12px;text-align:center;">
+                <i class="bi bi-bar-chart-steps" style="font-size:42px;color:var(--primary);"></i>
+                <h3 style="margin-top:12px;">Ready to compare neighbourhoods</h3>
+                <p class="text-secondary">
+                    Run the comparison to fetch current weather and satellite
+                    environmental measurements for the selected city.
+                </p>
+            </div>
+        </section>
+        {% endif %}
+
+        <footer class="dashboard-footer">
+            Urban Heat AI © 2026 · Climate Intelligence Platform
+        </footer>
+    </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const chartTabs = Array.from(document.querySelectorAll("[data-metric-chart-tab]"));
+    const chartPanels = Array.from(document.querySelectorAll("[data-metric-chart-panel]"));
+
+    function activateMetricChart(metric, moveFocus) {
+        chartTabs.forEach(function (tab) {
+            const isActive = tab.dataset.metricChartTab === metric;
+            tab.classList.toggle("is-active", isActive);
+            tab.setAttribute("aria-selected", String(isActive));
+            tab.tabIndex = isActive ? 0 : -1;
+            if (isActive && moveFocus) tab.focus();
+        });
+        chartPanels.forEach(function (panel) {
+            panel.hidden = panel.dataset.metricChartPanel !== metric;
+        });
+    }
+
+    chartTabs.forEach(function (tab, index) {
+        tab.addEventListener("click", function () {
+            activateMetricChart(tab.dataset.metricChartTab, false);
+        });
+        tab.addEventListener("keydown", function (event) {
+            let nextIndex = index;
+            if (event.key === "ArrowRight") nextIndex = (index + 1) % chartTabs.length;
+            else if (event.key === "ArrowLeft") nextIndex = (index - 1 + chartTabs.length) % chartTabs.length;
+            else if (event.key === "Home") nextIndex = 0;
+            else if (event.key === "End") nextIndex = chartTabs.length - 1;
+            else return;
+            event.preventDefault();
+            activateMetricChart(chartTabs[nextIndex].dataset.metricChartTab, true);
+        });
+    });
+});
+</script>
+{% endblock %}

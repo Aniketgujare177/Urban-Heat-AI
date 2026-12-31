@@ -1,6 +1,21 @@
-Flask
-pandas
-numpy
-scikit-learn
-folium
-plotly
+# Core web application
+gunicorn>=22.0,<24.0; sys_platform != "win32"
+Flask>=3.0
+requests>=2.31
+
+# Data processing and machine learning
+numpy>=1.26
+pandas>=2.2
+# Keep aligned with the serialized Random Forest classifier pickle.
+scikit-learn==1.9.1
+plotly>=5.20
+
+# Maps and PDF reports
+folium>=0.16
+reportlab>=4.0
+
+# Sentinel-2 / geospatial analysis
+pystac-client>=0.8
+planetary-computer>=1.0
+rasterio>=1.3
+matplotlib>=3.8

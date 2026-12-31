@@ -39,6 +39,23 @@
                 <span>AI Predictions</span>
             </a>
 
+            <a href="{{ url_for('main.environmental_intelligence', city=selected_city|default('Nashik')) }}"
+               class="nav-link {% if request.endpoint == 'main.environmental_intelligence' %}active{% endif %}">
+                <i class="bi bi-globe2"></i>
+                <span>Environmental Profiles</span>
+            </a>
+
+            <a href="{{ url_for('main.city_comparison', city=selected_city|default('Nashik')) }}"
+               class="nav-link {% if request.endpoint == 'main.city_comparison' %}active{% endif %}">
+                <i class="bi bi-bar-chart-steps"></i>
+                <span>City Comparison</span>
+            </a>
+
+            <a href="{{ url_for('main.historical_analysis', city=selected_city) }}" class="nav-link">
+                <i class="bi bi-graph-up-arrow"></i>
+                <span>Historical Analysis</span>
+            </a>
+
             <a href="{{ url_for('main.recommendations') }}" class="nav-link">
                 <i class="bi bi-lightbulb"></i>
                 <span>Recommendations</span>
@@ -114,7 +131,7 @@
                 </div>
             </div>
 
-            <form method="GET" action="{{ url_for('main.predictions') }}">
+            <form method="GET" data-loading-feedback action="{{ url_for('main.predictions') }}">
 
                 <div class="stats-grid">
 
@@ -155,7 +172,7 @@
 
                 <div style="margin-top:20px;">
                     <button type="submit" class="btn btn-success">
-                        Load Live Weather
+                        Load Weather & Satellite Data
                     </button>
                 </div>
 
@@ -228,85 +245,179 @@
 
         </section>
 
-        <!-- ENVIRONMENTAL INPUTS -->
+        <!-- SATELLITE ENVIRONMENTAL ANALYSIS -->
         <section class="content-card" style="margin-bottom:24px;">
 
             <div class="card-heading">
                 <div>
                     <h3>
-                        <i class="bi bi-sliders"></i>
-                        Environmental Parameters
+                        <i class="bi bi-globe-asia-australia"></i>
+                        Satellite Environmental Analysis
                     </h3>
-                    <p>Provide the remaining environmental information.</p>
+                    <p>Land-cover measurements calculated for the selected neighbourhood.</p>
+                </div>
+
+                {% if vegetation_data and built_up_data %}
+                    <span class="status-tag">SATELLITE DATA READY</span>
+                {% else %}
+                    <span class="status-tag">DATA INCOMPLETE</span>
+                {% endif %}
+            </div>
+
+            {% if vegetation_data %}
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-heading">Vegetation Coverage</div>
+                    <h2>{{ vegetation_data.vegetation_percentage }}%</h2>
+                    <p>Sentinel-2 L2A · NDVI above 0.3</p>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-heading">Mean NDVI</div>
+                    <h2>{{ vegetation_data.mean_ndvi }}</h2>
+                    <p>Sentinel-2 L2A</p>
                 </div>
             </div>
 
-            {% if weather and weather.is_live %}
+            <p style="font-size:12px;color:#8290a5;margin-top:12px;">
+                Sentinel-2 image date: {{ vegetation_data.satellite_date }}
+                · Cloud cover: {{ vegetation_data.cloud_cover }}%
+            </p>
+            {% endif %}
 
-            <form method="POST" action="{{ url_for('main.predictions') }}">
+            {% if built_up_data %}
+            <div class="stats-grid" style="margin-top:16px;">
+                <div class="stat-card">
+                    <div class="stat-heading">Built-up Coverage</div>
+                    <h2>{{ built_up_data.built_up_percentage }}%</h2>
+                    <p>ESA WorldCover class 50 · 10 m map</p>
+                    <p style="font-size:12px;color:#8290a5;">
+                        Share of valid mapped pixels classified as built-up.
+                    </p>
+                </div>
+            </div>
 
+            <p style="font-size:12px;color:#8290a5;margin-top:12px;">
+                Reference dataset: ESA WorldCover {{ built_up_data.dataset_year }}
+                {{ built_up_data.product_version }}.
+                This is a static land-cover reference map, not live data.
+            </p>
+            {% if built_up_data.attribution %}
+            <p style="font-size:11px;color:#8290a5;">
+                {{ built_up_data.attribution }}
+            </p>
+            {% endif %}
+            {% endif %}
+
+            <!-- LANDSAT LAND SURFACE TEMPERATURE -->
+            {% if lst_data %}
+            <div style="margin-top:24px;">
+                <h3>Land Surface Temperature (Landsat)</h3>
+                <p style="font-size:12px;color:#8290a5;">
+                    Surface temperature from a Landsat daytime satellite overpass.
+                    This is different from live atmospheric air temperature.
+                </p>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-heading">Mean Surface Temperature</div>
+                        <h2>{{ lst_data.mean_lst_c }}°C</h2>
+                        <p>Landsat 8/9 · 30 m product grid</p>
+                        <p style="font-size:12px;color:#8290a5;">
+                            TIRS thermal measurement native resolution: 100 m; resampled to the 30 m product grid.
+                        </p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-heading">Median Surface Temperature</div>
+                        <h2>{{ lst_data.median_lst_c }}°C</h2>
+                        <p>Median of valid pixels</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-heading">90th Percentile</div>
+                        <h2>{{ lst_data.p90_lst_c }}°C</h2>
+                        <p>Upper-tail surface temperature</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-heading">Valid LST Pixels</div>
+                        <h2>{{ lst_data.valid_pixels }} / {{ lst_data.total_pixels }}</h2>
+                        <p>{{ lst_data.valid_pixel_percentage }}% passed quality checks</p>
+                    </div>
+                </div>
+
+                <p style="font-size:12px;color:#8290a5;margin-top:12px;">
+                    Acquisition: {{ lst_data.observation_date }}
+                    · Scene: {{ lst_data.scene_id }}
+                    · Scene cloud cover: {{ lst_data.scene_cloud_cover|default('N/A', true) }}%
+                </p>
+
+                {% if lst_data.image %}
+                <img
+                    src="{{ url_for('static', filename=lst_data.image) }}"
+                    alt="Landsat land surface temperature map for {{ selected_area_name }}"
+                    style="display:block;width:100%;max-width:720px;border-radius:12px;margin-top:16px;"
+                >
+                {% endif %}
+
+                <p style="font-size:12px;color:#8290a5;margin-top:12px;">
+                    Scene selection: {{ lst_data.selection_strategy }}.
+                    Evaluated {{ lst_data.scenes_evaluated }} scene(s);
+                    compared {{ lst_data.usable_scenes_compared }} usable candidate(s).
+                </p>
+
+                <p style="font-size:12px;color:#8290a5;margin-top:12px;">
+                    Product grid: {{ lst_data.product_grid_resolution_m }} m;
+                    native thermal resolution: {{ lst_data.native_thermal_resolution_m }} m.
+                </p>
+
+                <p style="font-size:12px;color:#8290a5;margin-top:12px;">
+                    Quality filtering: {{ lst_data.qa_mask }}.
+                    Maximum accepted ST_QA uncertainty:
+                    {{ lst_data.max_st_uncertainty_k }} K.
+                    This is a project-selected quality threshold, not a USGS-mandated cutoff.
+                </p>
+
+                <p style="font-size:12px;color:#8290a5;">
+                    This is a historical satellite surface-temperature observation,
+                    not current air temperature. It is displayed for analysis only
+                    and is not yet an input to the existing Random Forest model.
+                </p>
+            </div>
+            {% elif lst_error %}
+            <p style="color:#dc3545;margin-top:12px;">
+                <i class="bi bi-exclamation-circle"></i>
+                {{ lst_error }}
+            </p>
+            {% endif %}
+
+            {% if satellite_error %}
+            <p style="color:#dc3545;margin-top:12px;">
+                <i class="bi bi-exclamation-circle"></i>
+                {{ satellite_error }}
+            </p>
+            {% endif %}
+
+            {% if weather and weather.is_live and vegetation_data and built_up_data %}
+            <form method="POST" data-loading-feedback action="{{ url_for('main.predictions') }}"
+                  style="margin-top:24px;">
                 <input type="hidden" name="city" value="{{ selected_city }}">
                 <input type="hidden" name="area" value="{{ selected_area_name }}">
 
-                <div class="stats-grid">
-
-                    <!-- VEGETATION -->
-                    <div class="stat-card">
-                        <div class="stat-heading">
-                            Vegetation Coverage (%)
-                            <i class="bi bi-tree"></i>
-                        </div>
-
-                        <input type="number"
-                               class="form-control"
-                               name="vegetation"
-                               min="5"
-                               max="80"
-                               step="0.1"
-                               value="{{ form_values.vegetation }}"
-                               required>
-
-                        <p>Allowed range: 5–80%</p>
-                    </div>
-
-                    <!-- BUILT-UP DENSITY -->
-                    <div class="stat-card">
-                        <div class="stat-heading">
-                            Built-up Density (%)
-                            <i class="bi bi-buildings"></i>
-                        </div>
-
-                        <input type="number"
-                               class="form-control"
-                               name="built_up_density"
-                               min="10"
-                               max="100"
-                               step="0.1"
-                               value="{{ form_values.built_up_density }}"
-                               required>
-
-                        <p>Allowed range: 10–100%</p>
-                    </div>
-
-                </div>
-
-                <p style="font-size:12px;color:#8290a5;margin-top:15px;">
-                    Temperature, humidity and wind speed will be taken
-                    automatically from the live weather service.
-                    Vegetation and built-up density are manual inputs for now.
-                </p>
-
-                <div style="margin-top:24px;">
-
-                    <button type="submit" class="btn btn-success btn-lg">
-                        <i class="bi bi-cpu"></i>
-                        Predict Heat Risk
-                    </button>
-
-                </div>
-
+                <button type="submit" class="btn btn-success btn-lg">
+                    <i class="bi bi-cpu"></i>
+                    Predict Heat Risk Using Satellite Data
+                </button>
             </form>
-
+            {% elif not (weather and weather.is_live) %}
+            <p style="margin-top:16px;color:#8290a5;">
+                A prediction requires live weather data and both satellite measurements.
+            </p>
+            {% elif not (vegetation_data and built_up_data) %}
+            <p style="margin-top:16px;color:#8290a5;">
+                Prediction is disabled until both satellite measurements are available.
+            </p>
             {% endif %}
 
         </section>
@@ -373,9 +484,9 @@
                 </div>
 
                 <div class="stat-card">
-                    <div class="stat-heading">Model Confidence</div>
+                    <div class="stat-heading">Top-class probability</div>
                     <h2>{{ prediction.confidence }}%</h2>
-                    <p>Estimated class probability</p>
+                    <p>Probability assigned to the predicted category</p>
                 </div>
 
             </div>
@@ -419,6 +530,48 @@
                 {% endfor %}
 
             </div>
+
+            <!-- INPUT DATA USED -->
+            {% if prediction_inputs %}
+            <div style="margin-top:28px;">
+                <h3>Input Data Used</h3>
+                <p style="font-size:12px;color:#8290a5;">
+                    These are the exact values passed to the Random Forest model.
+                </p>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-heading">Air Temperature</div>
+                        <h2>{{ prediction_inputs.temperature }}°C</h2>
+                        <p>Open-Meteo · Live weather</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-heading">Relative Humidity</div>
+                        <h2>{{ prediction_inputs.humidity }}%</h2>
+                        <p>Open-Meteo · Live weather</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-heading">Wind Speed</div>
+                        <h2>{{ prediction_inputs.wind_speed }} km/h</h2>
+                        <p>Open-Meteo · Live weather</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-heading">Vegetation Coverage</div>
+                        <h2>{{ prediction_inputs.vegetation }}%</h2>
+                        <p>Sentinel-2 L2A · NDVI above 0.3</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-heading">Built-up Density</div>
+                        <h2>{{ prediction_inputs.built_up_density }}%</h2>
+                        <p>ESA WorldCover 2021 v200 · Static reference map</p>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
 
             <!-- MODEL INFORMATION -->
             <div style="margin-top:28px;padding:16px;background:var(--card-bg);border-radius:12px;">
